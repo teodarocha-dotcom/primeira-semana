@@ -865,18 +865,41 @@ async function pracaPlaca() {
     toast('Agora dá para explicar o nome da cidade a quem vem de fora. Ânimo +4');
   }
 }
-function pracaMatriz() {
-  const n = !S.done.pmt;
-  S.done.pmt = 1;
+/* dentro da Matriz: silêncio, vela, vitral e a pia batismal */
+async function matrizBanco() {
+  if (!once('mbn', 'Você já teve o seu silêncio de hoje. Ele continua aqui amanhã.')) return;
+  await ask(
+    '<h2>Banco da Matriz</h2><p>Madeira encerada, eco de passos e ninguém esperando resposta. Acompanhe o círculo: ele cresce, você inspira; ele diminui, você solta o ar.</p><div class="resp"><i></i></div>',
+    ['Levantar'],
+  );
+  fecha();
+  gasta(20, 4, 12);
+  toast('Vinte minutos sem ninguém precisar de você. Ânimo +12, energia +4');
+}
+function matrizVela() {
+  if (S.done.vela) return toast('A sua vela de hoje ainda está acesa.');
+  if (caro(2)) return;
+  S.done.vela = 1;
+  gasta(5, 0, 5, -2);
+  toast('Você acende uma vela. Não é pedido nem promessa: é um jeito de pensar em alguém com calma. Ânimo +5', 4400);
+}
+function matrizVitral() {
+  const n = !S.done.vit;
+  S.done.vit = 1;
   if (n) gasta(5, 0, 4);
   toast(
-    [
-      'Azul e branca, com a agulha dourada lá em cima. O relógio da torre marca ' + hm(S.t) + '.',
-      'A porta está aberta. Lá dentro, cheiro de madeira encerada e um silêncio fresco.',
-      'Um casal tira foto na escadaria. O fotógrafo pede “mais um passinho para trás”.',
-    ][S.day % 3] + (n ? ' Ânimo +4' : ''),
-    3600,
+    (nightK(S.t) > 0.5
+      ? 'De noite o vitral apaga, e dá para ver só o chumbo desenhando as figuras.'
+      : [
+          'A luz atravessa o vidro e cai colorida no piso xadrez. Um quadrado fica azul, o outro, vermelho.',
+          'O sol anda e a mancha de cor anda junto, um banco por hora.',
+        ][S.day % 2]) + (n ? ' Ânimo +4' : ''),
+    4200,
   );
+}
+function matrizPia() {
+  S.fe.pia = 1;
+  toast('Pedra gasta e uma plaquinha de bronze: foi nesta pia que batizaram o menino que virou Rei do futebol.', 4600);
 }
 function pracaCoreto() {
   if (!bandaOn()) return toast('Domingo de manhã tem banda no coreto. Hoje, só um pardal ensaiando.');
@@ -1563,8 +1586,26 @@ const PORTA = {
     feira: 1352,
     boteco: 1945,
     praca: 262,
+    matriz: 262,
+    cultura: 262,
   },
-  SAIDA = { home: 46, padaria: 46, caps: 50, cafe: 46, discos: 46, bar: 46, feira: 40, boteco: 46, praca: 40 };
+  SAIDA = {
+    home: 46,
+    padaria: 46,
+    caps: 50,
+    cafe: 46,
+    discos: 46,
+    bar: 46,
+    feira: 40,
+    boteco: 46,
+    praca: 40,
+    matriz: 46,
+    cultura: 46,
+  },
+  // lugares que ficam dentro da praça: por onde se entra neles
+  NAPRACA = { matriz: 560, cultura: 1290 },
+  // para onde andar, na cena atual, para chegar à cena sc
+  rumo = (sc) => (NAPRACA[sc] && S.sc == 'praca' ? NAPRACA[sc] : S.sc != 'street' ? SAIDA[S.sc] : PORTA[sc]);
 let gx = null,
   KZ = 1,
   KY = 0;
@@ -1639,7 +1680,7 @@ function guiaUI() {
     return;
   }
   const m = meta();
-  gx = !m.sc ? null : S.sc == m.sc ? m.x : S.sc != 'street' ? SAIDA[S.sc] : PORTA[m.sc];
+  gx = !m.sc ? null : S.sc == m.sc ? m.x : rumo(m.sc);
   const d = gx == null ? 0 : gx - S.x,
     dir = gx == null ? '' : Math.abs(d) < 36 ? 'aqui' : d < 0 ? 'esq' : 'dir',
     tx = m.t + (dir == 'aqui' && P.r ? ' (estacione)' : '');
@@ -2058,6 +2099,7 @@ function trilha() {
   if (previa && S.sc == 'discos') return Som.play(previa);
   previa = '';
   if (S.sc == 'bar') return Som.play('r2');
+  if (S.sc == 'matriz') return Som.play('');
   if (S.fone != 'auto') return Som.play(S.fone);
   Som.play(P.r ? S.disc.at(-1) : SC[S.sc].mus);
 }
@@ -3324,6 +3366,9 @@ function quadro(ts) {
     } else if (S.sc == 'feira' && S.t >= 790) {
       toast('Uma da tarde: as bancas começam a desmontar.');
       go('street', 1352);
+    } else if (S.sc == 'matriz' && S.t >= 1175) {
+      toast('O sacristão balança as chaves: hora de fechar a Matriz.');
+      go('praca', 560);
     } else if (S.sc == 'boteco' && S.t >= 1438) {
       toast('O Russo baixa a porta de aço. “Amanhã tem mais, doutor.”');
       go('street', 1945);

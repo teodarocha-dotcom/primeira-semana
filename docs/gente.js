@@ -433,6 +433,7 @@ const LOOK = {
     sh: '#ffffff',
   },
   // gente da praça e da cidade
+  beata: { s: '#c98f68', h: '#e6e1da', hs: 'bun', c: '#5a4a6a', ct: 'xale', c2: '#3b3246', p: '#2f2a33', velho: 1 },
   pipoq: {
     s: '#8a5a3c',
     h: '#1f1714',
