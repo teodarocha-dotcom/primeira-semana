@@ -171,6 +171,15 @@ const PMSG = {
 // recados de quem tem vínculo firme com você (no máximo dois por dia)
 function extras() {
   const l = [];
+  // no dia seguinte a uma viagem, alguém comenta
+  if (S.ult && S.ultd == S.day - 1 && S.ult.km > 5)
+    l.push(
+      S.ult.mar
+        ? 'Mãe: “Você foi até o mar de moto? Liga para mim. Com calma, mas liga.”'
+        : S.ult.km > 16
+          ? 'Lu, da Lado B: “Te vi pegando a estrada ontem. Rock no fone e vento no peito, é isso aí.”'
+          : 'Nair: “Disseram que o senhor foi passear na serra. Trouxe queijo?”',
+    );
   if (S.volta && S.volta.d == S.day)
     l.push(curto(S.volta.k) + ': “Obrigad' + ART[S.volta.k] + ' por não cobrar. Na próxima eu vou.”');
   Object.keys(PMSG).forEach((k, i) => {

@@ -55,6 +55,20 @@ const BL = -60,
   TAM = { 1: [1, 1.05], '-1': [0.92, 0.88] },
   trilho = (d, k) => TRILHO[d][0] + (TRILHO[d][1] - TRILHO[d][0]) * k,
   naPista = () => !!V && !V.pe,
+  // no meio de cada trecho de vale, a estrada cruza o rio por uma ponte
+  PONTE = [5600, 8300],
+  ponte = (x) => {
+    const i = Math.floor(x / LT),
+      u = x - i * LT;
+    return i % 4 == 2 && u > PONTE[0] && u < PONTE[1];
+  },
+  // trecho da ponte que aparece na tela, se houver
+  vaoPonte = (L, D) => {
+    const i = Math.floor((L + D) / 2 / LT),
+      a = Math.max(L, i * LT + PONTE[0]),
+      b = Math.min(D, i * LT + PONTE[1]);
+    return i % 4 == 2 && a < b ? [a, b, i * LT + PONTE[0], i * LT + PONTE[1]] : null;
+  },
   novaViagem = () => ({
     x: 150,
     y: piso(150),
@@ -110,7 +124,7 @@ async function pegaEstrada() {
     padEstrada();
   });
   mode = 'road';
-  toast('Segure → para acelerar e ← para frear. Toque na tela para desviar: pista ou acostamento.', 5200);
+  toast('Segure → para acelerar. Toque na tela para desviar dos buracos.', 4600);
 }
 // Obstáculos de um trecho. k diz onde está: 0 na pista, 1 no acostamento. As notas marcam o lado livre.
 function gera(q, i) {
@@ -158,7 +172,7 @@ function transito(q, dt, doisLados) {
     q.tr.push({
       x: s < 0 ? cam + vw + far : cam - far,
       v: s * rnd(210, 300),
-      t: [0, 0, 2, 0, 1][Math.floor(Math.random() * 5)],
+      t: [0, 0, 2, 0, 1, 3, 3][Math.floor(Math.random() * 7)],
       c: ['#3c6fb0', '#d8432f', '#f3ede2', '#c98f0c', '#5d6470', '#2f7d5b'][Math.floor(Math.random() * 6)],
       inv: s < 0,
     });
@@ -282,6 +296,24 @@ function estrada(dt) {
         vib(30);
       }
     }
+  // desvio limpo: passou por um obstáculo pelo lado livre
+  for (const o of q.ob) {
+    if (o.h || o.p || (q.x - (o.t == 8 && d > 0 ? o.x + o.w : o.x)) * d < 34) continue;
+    o.p = 1;
+    if (o.k == lado || (o.k == 1 && q.t - (q.td || -9) > 1.8)) continue;
+    q.desv = (q.desv || 0) + 1;
+    snd(1320, 0.05, 'sine', 0.035);
+    for (let i = 0; i < 5; i++)
+      q.fx.push({
+        x: q.x - d * 20,
+        y: g + ty - 30,
+        vx: -d * rnd(30, 110),
+        vy: rnd(-60, 20),
+        l: 0.4,
+        r: 1.8,
+        c: '#fff6e6',
+      });
+  }
   for (const o of q.no)
     if (!o.g && o.k == lado && Math.abs(o.x - q.x) < 36) {
       o.g = 1;
@@ -341,6 +373,8 @@ function desviaEstrada(lado) {
   const k = lado == null ? 1 - q.tk : lado;
   if (k == q.tk) return;
   q.tk = k;
+  q.td = q.t;
+  vib(6);
   snd(k ? 250 : 330, 0.09, 'triangle', 0.05, k ? 190 : 430);
 }
 const carga = (v) => (S.moto.bat = Math.min(100, S.moto.bat + v));
@@ -362,7 +396,8 @@ function chegaParada(p) {
     q.vis[p.i] = {};
     S.an = cl(S.an + 3, 0, 100);
   }
-  if (p.k == 'praia') S.fe.mar = 1;
+  if (p.k == 'praia') S.fe.mar = q.mar = 1;
+  (S.vp = S.vp || {})[p.k] = 1;
   S.sc = 'parada';
   S.x = 330 + q.dir * 194;
   P.f = -q.dir;
@@ -463,8 +498,10 @@ function fimViagem(casa) {
   const q = V;
   if (q) {
     S.longe = Math.max(S.longe || 0, q.longe);
-    S.ult = { km: q.kmv, no: q.got, tr: q.tranco };
+    S.ult = { km: q.kmv, no: q.got, tr: q.tranco, dv: q.desv || 0, mar: q.mar || 0 };
+    S.ultd = S.day;
     if (q.kmv >= 3) S.done.est = 1;
+    if (q.desv >= 15) S.fe.dv = 1;
   }
   V = null;
   S.via = null;
@@ -512,7 +549,7 @@ async function chegaCidade() {
   await fade(() => fimViagem(false));
   if (q.kmv >= TRECHO) {
     await say(
-      `<h2>De volta à cidade</h2><p>${kmTxt(q.kmv)} km de estrada, ${q.got} ${q.got == 1 ? 'nota' : 'notas'} no caminho e ${q.tranco ? q.tranco + (q.tranco > 1 ? ' trancos' : ' tranco') : 'nenhum tranco'}. O ponto mais longe foi o km ${kmTxt(q.longe)}.</p><p class="sm">Total na estrada: ${Math.round(S.km)} km.</p>`,
+      `<h2>De volta à cidade</h2><p>${kmTxt(q.kmv)} km de estrada, ${q.got} ${q.got == 1 ? 'nota' : 'notas'} no caminho, ${q.desv || 0} ${q.desv == 1 ? 'desvio limpo' : 'desvios limpos'} e ${q.tranco ? q.tranco + (q.tranco > 1 ? ' trancos' : ' tranco') : 'nenhum tranco'}. O ponto mais longe foi o km ${kmTxt(q.longe)}.</p><p class="sm">Total na estrada: ${Math.round(S.km)} km.</p>`,
       0,
       1,
       'Estacionar',
@@ -861,6 +898,7 @@ function predio(p, n) {
     O(c, x - 86, by - 5, 12, mix('#c98d57', '#3a3430', n), 5);
     O(c, x - 76, by - 8, 5, mix('#c98d57', '#3a3430', n), 4);
     if (n > 0.3) glow(x - 40, by - 46, 90, '#ffd98a55', n);
+    person(c, 'tonho', x + 166, by + 4, 0.97, { f: -1, gole: 'media' });
   } else if (p.k == 'mirante') {
     arv(x + 132, by, 1.35, n, 1);
     arv(x - 170, by, 1.05, n, 1);
@@ -881,6 +919,23 @@ function predio(p, n) {
     R(c, x - 40, by - 22, 52, 5, 2, mad);
     R(c, x - 36, by - 18, 4, 14, 1, mad2);
     R(c, x + 4, by - 18, 4, 14, 1, mad2);
+    // a bicicleta da Jana, encostada no deque
+    {
+      const bx = x + 96,
+        cor = mix('#d8432f', '#5a2a30', n * 0.5);
+      for (const dx of [-17, 17]) {
+        c.strokeStyle = mix('#2b2320', '#14181c', n);
+        c.lineWidth = 2.4;
+        c.beginPath();
+        c.arc(bx + dx, by - 11, 11, 0, 7);
+        c.stroke();
+      }
+      Ln(c, 2.6, cor, bx - 17, by - 11, bx - 5, by - 28, bx + 11, by - 28, bx + 17, by - 11);
+      Ln(c, 2.6, cor, bx - 5, by - 28, bx + 2, by - 11, bx + 11, by - 28);
+      Ln(c, 2.4, '#2b2320', bx - 9, by - 32, bx - 1, by - 32);
+      Ln(c, 2.4, '#2b2320', bx + 11, by - 28, bx + 9, by - 35, bx + 15, by - 36);
+    }
+    person(c, 'ciclista', x + 132, by + 4, 0.95, { f: 1 });
   } else if (p.k == 'posto') {
     const vd = mix('#2f9a5b', '#1a4a3c', n * 0.6),
       cz = mix('#6b727c', '#27363e', n);
@@ -926,6 +981,7 @@ function predio(p, n) {
       'Z',
     ]);
     R(c, x - 20, by - 16, 40, 4, 2, mad);
+    person(c, 'frentista', x - 122, by + 4, 0.97, { f: 1, ler: 'cel' });
     if (n > 0.3) {
       glow(x, by - 70, 150, '#eafff055', n);
       glow(x - 180, by - 40, 60, '#ffd98a55', n);
@@ -985,6 +1041,7 @@ function predio(p, n) {
     R(c, -1, -70, 2, 66, 1, '#d8432f');
     c.restore();
     arv(x - 262, by + 6, 1, n, 2);
+    person(c, 'pescador', x + 62, by + 4, 0.95, { f: -1 });
     arv(x + 286, by + 6, 0.9, n, 2);
   }
 }
@@ -1066,7 +1123,25 @@ function estFundo(q, X) {
       h = hx(i),
       y = piso(x) + ch - hx(i + 3) * 8,
       s2 = 0.8 + hx(i + 5) * 0.45;
-    if (x < 520 || (ip > 0 && Math.abs(x - ip * LT) < 400)) continue;
+    if (x < 520 || (ip > 0 && Math.abs(x - ip * LT) < 400) || ponte(x) || ponte(x + 150)) continue;
+    if (h > 0.93) {
+      // placa de trânsito: curva na serra, velocidade no resto
+      const cz = mix('#6b727c', '#27363e', n);
+      R(c, x - 2, y - 58, 4, 58, 1, cz);
+      if (b == 1) {
+        c.save();
+        c.translate(x, y - 70);
+        c.rotate(0.7854);
+        R(c, -15, -15, 30, 30, 4, mix('#f6b93b', '#6a5a2a', n * 0.5));
+        c.restore();
+        Pt(c, 0, ['M', x - 5, y - 62, 'Q', x - 6, y - 74, x + 4, y - 76, 'L', x + 7, y - 76], '#2b2320', 2.6);
+      } else {
+        O(c, x, y - 70, 15, mix('#d8432f', '#5a2a30', n * 0.5));
+        O(c, x, y - 70, 11, mix('#fff6e6', '#6a7a80', n * 0.5));
+        txt(b == 3 ? '40' : '60', x, y - 65.5, 12.5, '#2b2320');
+      }
+      continue;
+    }
     if (Math.abs(((x + KM / 2) % KM) - KM / 2) < 80) continue;
     if (b == 0 || b == 2) {
       if (h < 0.28) arv(x, y, s2, n, 0);
@@ -1140,6 +1215,29 @@ function estFundo(q, X) {
         R(c, x - 26, y - 3, 56, 3, 1, mix('#fff6e6', '#6a7a80', n));
       }
     }
+  }
+  // ponte: água no lugar da margem e mureta do lado de lá
+  const vao = vaoPonte(L, D);
+  if (vao) {
+    const [a, bz, a0] = vao,
+      conc = mix('#d9d6cf', '#3a4a50', n),
+      agua = mix('#8fc9d3', '#235564', n);
+    c.fillStyle = agua;
+    c.beginPath();
+    c.moveTo(a, piso(a) + BL + 5);
+    for (let x = a; x <= bz; x += 16) c.lineTo(x, piso(x) + BL - 30);
+    c.lineTo(bz, piso(bz) + BL - 30);
+    c.lineTo(bz, piso(bz) + BL + 5);
+    for (let x = bz; x >= a; x -= 16) c.lineTo(x, piso(x) + BL + 5);
+    c.fill();
+    for (let x = Math.ceil((a - a0) / 90) * 90 + a0; x < bz; x += 90) R(c, x - 3, piso(x) + BL - 20, 6, 22, 1, conc);
+    c.strokeStyle = conc;
+    c.lineWidth = 5;
+    c.beginPath();
+    for (let x = a; x <= bz + 8; x += 16)
+      x == a ? c.moveTo(x, piso(x) + BL - 18) : c.lineTo(Math.min(x, bz), piso(Math.min(x, bz)) + BL - 18);
+    c.stroke();
+    if (vis(a0 - 120, 80)) placa(a0 - 120, piso(a0 - 120) + ch, 'Ponte do Rio Manso', 'devagar', n);
   }
   // marcos de quilômetro, placas das paradas e avisos de obra
   for (let i = Math.max(1, Math.floor(L / KM)); i * KM < D + 40; i++) {
@@ -1294,6 +1392,19 @@ function estPista(q, X) {
     const x = i * 96;
     Ln(c, 2.6, mix('#f2c230', '#8a7a3a', n * 0.5), x, piso(x) + LC, x + 46, piso(x + 46) + LC);
   }
+  // sonorizadores: risquinhos que separam a pista do acostamento
+  c.strokeStyle = '#f3ede255';
+  c.lineWidth = 1.6;
+  c.beginPath();
+  for (let i = Math.floor(L / 18); i * 18 < D; i++) {
+    const x = i * 18,
+      y = piso(x);
+    c.moveTo(x, y + LL - 3);
+    c.lineTo(x - 3, y + LL - 9);
+    c.moveTo(x, y + LN + 3);
+    c.lineTo(x + 3, y + LN + 9);
+  }
+  c.stroke();
   // de trás para a frente: o que está mais longe da câmera primeiro
   const lado = q.kp > 0.5 ? 1 : 0,
     fila = [];
@@ -1363,6 +1474,94 @@ function estPista(q, X) {
     Ln(c, 1.7, tufo, x, y, x - 2 + Math.sin(T * 2 + i) * 1.6, y - 7 - ((i * 7) % 6));
     if (i % 9 == 4 && bB != 3) O(c, x + 6, y - 2, 2.6, ['#f6b93b', '#fff6e6', '#c2417a'][m3(i)]);
   }
+  const vao = vaoPonte(L, D);
+  if (vao) {
+    // ponte: o rio passa por baixo, com pilares e mureta
+    const [a, bz, a0, b0] = vao,
+      conc = mix('#d9d6cf', '#3a4a50', n),
+      conc2 = mix('#a9a69f', '#27363c', n),
+      agua = mix('#8fc9d3', '#235564', n);
+    c.fillStyle = agua;
+    c.beginPath();
+    c.moveTo(a, piso(a) + BN + 8);
+    for (let x = a; x <= bz; x += 16) c.lineTo(x, piso(x) + BN + 8);
+    c.lineTo(bz, piso(bz) + BN + 8);
+    c.lineTo(bz, 900);
+    c.lineTo(a, 900);
+    c.fill();
+    for (let i = 0; i < 22; i++) {
+      const x = a + ((((i * 137 + T * 26) % (bz - a)) + (bz - a)) % (bz - a)),
+        y = piso(x) + BN + 40 + ((i * 53) % 220);
+      if (x + 30 < bz) Ln(c, 1.6, '#ffffff55', x, y, x + 14 + (i % 3) * 8, y);
+    }
+    for (let x = Math.ceil((a - a0) / 420) * 420 + a0 + 210; x < bz; x += 420) {
+      R(c, x - 15, piso(x) + BN + 6, 30, 500, 0, conc2);
+      O(c, x, piso(x) + BN + 150, 30, '#ffffff33', 4);
+    }
+    c.strokeStyle = conc2;
+    c.lineWidth = 12;
+    c.beginPath();
+    for (let x = a; x <= bz + 8; x += 16) {
+      const X2 = Math.min(x, bz);
+      x == a ? c.moveTo(X2, piso(X2) + BN + 7) : c.lineTo(X2, piso(X2) + BN + 7);
+    }
+    c.stroke();
+    for (let x = Math.ceil((a - a0) / 90) * 90 + a0; x < bz; x += 90) R(c, x - 3, piso(x) + BN - 14, 6, 16, 1, conc);
+    c.strokeStyle = conc;
+    c.lineWidth = 4;
+    c.beginPath();
+    for (let x = a; x <= bz + 8; x += 16) {
+      const X2 = Math.min(x, bz);
+      x == a ? c.moveTo(X2, piso(X2) + BN - 13) : c.lineTo(X2, piso(X2) + BN - 13);
+    }
+    c.stroke();
+    // as margens do rio descem em rampa até a água
+    for (const [x, s] of [
+      [a0, -1],
+      [b0, 1],
+    ])
+      if (vis(x, 260)) {
+        const y = piso(x) + BN + 2;
+        Pt(c, vg, [
+          'M',
+          x + s * 24,
+          y,
+          'L',
+          x - s * 20,
+          y,
+          'Q',
+          x - s * 70,
+          y + 150,
+          x - s * 190,
+          900,
+          'L',
+          x + s * 24,
+          900,
+          'Z',
+        ]);
+        Pt(c, 0, ['M', x - s * 20, y, 'Q', x - s * 70, y + 150, x - s * 190, 900], mix(vg, '#0b2a2a', 0.25), 5);
+        for (let j = 0; j < 4; j++)
+          for (let k2 = 0; k2 < 5; k2++)
+            Ln(
+              c,
+              2,
+              mix('#5f9044', '#12302c', n),
+              x - s * (30 + j * 22) + k2 * 4,
+              y + 30 + j * 60,
+              x - s * (30 + j * 22) + k2 * 4 + Math.sin(T * 1.5 + k2) * 3,
+              y + 6 + j * 60 - (k2 % 3) * 6,
+            );
+      }
+  }
+  // riscos de vento quando a moto corre
+  if (!q.pe && q.vx > 280) {
+    const a = cl((q.vx - 280) / 150, 0, 1);
+    for (let i = 0; i < 7; i++) {
+      const x = L + ((((i * 173 - T * 950 * d) % Wd) + Wd) % Wd),
+        y = piso(x) - 150 + ((i * 53) % 190);
+      Ln(c, 1.6, `rgba(255,255,255,${(0.3 * a).toFixed(2)})`, x, y, x - d * (40 + (i % 3) * 24), y);
+    }
+  }
   c.fillStyle = grad(290, 540, '#0b2a2a00', '#0b2a2a40');
   c.fillRect(L, 286, Wd, 700);
   // primeiro plano: moitas e pedras passam mais depressa que a pista
@@ -1370,6 +1569,7 @@ function estPista(q, X) {
   for (let i = Math.floor((L - 240 + cam * 0.35) / 380); ; i++) {
     const x = i * 380 - cam * 0.35 + hx(i + 40) * 160;
     if (x > D + 240) break;
+    if (vao) continue;
     const h = hx(i + 11),
       y = 330 + hx(i + 23) * 120,
       z = 1.05 + (y - 330) / 170;
@@ -1577,6 +1777,97 @@ LOOK.zefa = {
   bg: '#d9a05c',
   tom: 280,
 };
+Object.assign(LOOK, {
+  tonho: {
+    s: '#c98f68',
+    h: '#3a2a22',
+    hs: 'cap',
+    bone: '#3c6fb0',
+    bd: 'ralo',
+    c: '#b5533c',
+    ct: 'camisa',
+    c2: '#fff6e6',
+    p: '#3b4a5e',
+    n: 'Tonho, caminhoneiro',
+    bg: '#8fbf9a',
+    tom: 170,
+  },
+  ciclista: {
+    s: '#8f5b3c',
+    h: '#1c1412',
+    hs: 'rabo',
+    c: '#f6b93b',
+    ct: 'camiseta',
+    c2: '#2b2320',
+    p: '#2b2320',
+    n: 'Jana, ciclista',
+    bg: '#9fc6d6',
+    tom: 330,
+  },
+  frentista: {
+    s: '#d8a27a',
+    h: '#54321f',
+    hs: 'curto',
+    c: '#2f9a5b',
+    ct: 'polo',
+    c2: '#fff6e6',
+    p: '#3b3b46',
+    n: 'Edu, do posto',
+    bg: '#b9d6c0',
+    tom: 210,
+  },
+  pescador: {
+    s: '#74482f',
+    h: '#dcd7d2',
+    hs: 'boina',
+    bd: 'big',
+    c: '#fff6e6',
+    ct: 'camiseta',
+    c2: '#3c6fb0',
+    p: '#5a6a7a',
+    velho: 1,
+    n: 'Seu Dito, pescador',
+    bg: '#8fd0d6',
+    tom: 140,
+  },
+});
+// prosa de beira de estrada: quem está na parada e o que tem para dizer
+const PROSA = {
+  tonho: [
+    'Trinta anos de estrada, moço. O segredo é parar antes de cansar, não depois.',
+    'Essa sua moto não bebe nada? Então sobra para o café.',
+    'Na serra, quem tem pressa chega por último. Ou não chega.',
+    'Minha mulher diz que eu converso mais com o rádio do que com ela. Ela tem razão.',
+  ],
+  ciclista: [
+    'Subi pedalando, você subiu sentado. Mas a vista é a mesma, então estamos quites.',
+    'Daqui de cima os problemas têm tamanho. E é menor do que parecia lá embaixo.',
+    'Dica: no eletroposto do vale tem sombra e tomada. A praia fica logo depois.',
+    'Eu venho aqui quando a cabeça enche. Funciona melhor que celular.',
+  ],
+  frentista: [
+    'Carro elétrico, moto elétrica... Daqui a pouco só eu funciono a café.',
+    'A máquina de café é ruim, mas é honesta: avisa no primeiro gole.',
+    'Dali para a frente é reta até o mar. Dá para ir cantando.',
+    'Já vi gente chegar aqui empurrando. Bateria é igual gente: tem que parar para carregar.',
+  ],
+  pescador: [
+    'O mar hoje está de bom humor. Aproveita, que isso muda.',
+    'Peixe e gente são parecidos: se você puxa com força, foge.',
+    'Senta e olha a onda, moço. É de graça e resolve metade.',
+    'O barco se chama Dona Zefa. Ela não sabe. Não conta.',
+  ],
+};
+async function prosa(k, vira) {
+  const f = V.vis[V.pe];
+  P.f = vira;
+  f.pn = (f.pn || 0) + 1;
+  await say(PROSA[k][(V.pe + f.pn + S.day) % 4], k);
+  if (f.pn == 1) {
+    guardaViagem();
+    gasta(5, 0, 3);
+  }
+}
 const LX = 330,
   PMUS = { cafe: 'parque', mirante: 'parque', posto: 'rua', praia: 'padaria' },
   // o que já foi feito nesta visita à parada
@@ -1589,16 +1880,22 @@ const LX = 330,
     cafe: [
       { x: LX - 39, l: 'Entrar no café', h: -112, f: () => entraCafe() },
       { x: LX - 84, l: 'Fazer carinho', h: -62, f: () => caoEstrada(), if: () => !feito('c') },
+      { x: LX + 128, l: 'Puxar conversa', h: -104, f: () => prosa('tonho', 1) },
     ],
-    mirante: [{ x: LX, l: 'Subir no mirante', h: -112, f: () => go('mirante', 70) }],
+    mirante: [
+      { x: LX, l: 'Subir no mirante', h: -112, f: () => go('mirante', 70) },
+      { x: LX + 168, l: 'Puxar conversa', h: -104, f: () => prosa('ciclista', -1) },
+    ],
     posto: [
       { x: LX - 41, l: 'Carregar a moto', h: -112, f: () => cargaPosto() },
       { x: LX - 179, l: 'Lojinha', h: -112, f: () => lojinha() },
       { x: LX, l: 'Sentar no banco', h: -70, f: () => bancoPosto() },
+      { x: LX - 86, l: 'Puxar conversa', h: -104, f: () => prosa('frentista', -1) },
     ],
     praia: [
       { x: LX - 25, l: 'Quiosque', h: -112, f: () => quiosque() },
       { x: LX - 171, l: 'Descer para a areia', h: -112, f: () => go('praia', 70) },
+      { x: LX + 26, l: 'Puxar conversa', h: -104, f: () => prosa('pescador', 1) },
     ],
   };
 // O pátio da parada é a própria estrada, vista de perto: a cena só muda o ponto de vista.

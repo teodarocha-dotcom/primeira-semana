@@ -14,7 +14,11 @@ const Som = (() => {
     vol = 0.7,
     fxOn = true,
     mot,
-    mg2;
+    mg2,
+    af,
+    ag,
+    ak = '',
+    av = 0;
   const hz = (m) => 440 * 2 ** ((m - 69) / 12);
   // mesa: seco + reverb + guitarra (distorção, caixa e duas pistas abertas no estéreo)
   function mesa(X) {
@@ -125,6 +129,20 @@ const Som = (() => {
       mg2.gain.value = 0;
       mot.connect(mg2).connect(fg);
       mot.start();
+      // som de ambiente: ruído filtrado que vira mar, vento ou o chiado do fogão
+      const nb = x.createBuffer(1, x.sampleRate * 3, x.sampleRate),
+        nd = nb.getChannelData(0);
+      for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+      const as = x.createBufferSource();
+      as.buffer = nb;
+      as.loop = true;
+      af = x.createBiquadFilter();
+      af.type = 'lowpass';
+      af.frequency.value = 600;
+      ag = x.createGain();
+      ag.gain.value = 0;
+      as.connect(af).connect(ag).connect(fg);
+      as.start();
       setInterval(tick, 50);
     }
     if (x.state != 'running') x.resume();
@@ -154,14 +172,14 @@ const Som = (() => {
     o.stop(t + d + 0.03);
     return o;
   }
-  function rui(t, d, v, ty, fq, q = 0.7, send = 0) {
+  function rui(t, d, v, ty, fq, q = 0.7, send = 0, out = 0) {
     const s = x.createBufferSource(),
       f = x.createBiquadFilter();
     s.buffer = nz;
     f.type = ty;
     f.frequency.value = fq;
     f.Q.value = q;
-    s.connect(f).connect(env(t, d, v, 0, send, 0.002));
+    s.connect(f).connect(env(t, d, v, out, send, 0.002));
     s.start(t, Math.random() * 0.2);
     s.stop(t + d + 0.02);
   }
@@ -655,7 +673,37 @@ const Som = (() => {
     st++;
     nx += s16;
   }
+  // ambiente do lugar, atualizado vinte vezes por segundo
+  function clima() {
+    const t = x.currentTime,
+      r = Math.random();
+    let g = 0,
+      f = 600;
+    if (ak == 'mar') {
+      const w = 0.5 + 0.5 * Math.sin(t * 0.55);
+      g = (0.014 + 0.034 * w * w) * av;
+      f = 500 + 700 * w;
+    } else if (ak == 'vento') {
+      g = 0.004 + 0.03 * av * av;
+      f = 300 + 900 * av + 120 * Math.sin(t * 1.7);
+    } else if (ak == 'fogo') {
+      g = 0.01 * av;
+      f = 260;
+      if (r < 0.3) rui(t + r * 0.1, 0.01 + r * 0.05, (0.03 + r * 0.16) * av, 'bandpass', 1500 + r * 9000, 2, 0, fg);
+    } else if (ak == 'mata') {
+      g = 0.006 * av;
+      f = 900;
+      if (r < 0.022) {
+        const b = 2300 + r * 60000;
+        for (let i = 0; i < 2 + (((r * 1e4) % 3) | 0); i++)
+          osc('sine', b, t + i * 0.11, 0.07, env(t + i * 0.11, 0.07, 0.022 * av, fg), b * (1.15 + (i % 2) * 0.2));
+      }
+    }
+    ag.gain.setTargetAtTime(g, t, 0.25);
+    af.frequency.setTargetAtTime(f, t, 0.2);
+  }
   function tick() {
+    if (x && x.state == 'running' && !document.hidden && (ak || ag.gain.value > 0.0005)) clima();
     if (!x || x.state != 'running' || !cur || document.hidden) return;
     if (nx < x.currentTime) nx = x.currentTime + 0.05;
     while (nx < x.currentTime + 0.2) passo(TR[cur]);
@@ -691,6 +739,11 @@ const Som = (() => {
       if (!mg2) return;
       mg2.gain.setTargetAtTime(v > 0.03 ? 0.012 + 0.014 * v : 0, x.currentTime, 0.08);
       mot.frequency.setTargetAtTime(90 + v * 260, x.currentTime, 0.1);
+    },
+    // ambiente: 'mar', 'vento', 'fogo', 'mata' ou vazio; v vai de 0 a 1
+    amb(k, v = 1) {
+      ak = k;
+      av = v;
     },
     gt(m, d = 0.3) {
       ctx();

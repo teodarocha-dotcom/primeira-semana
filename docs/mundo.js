@@ -107,13 +107,18 @@ function moto(g, x, y, f = 1, roll = 0, on = 0, lean = 0) {
   g.restore();
   if (on && nightK(S.t) > 0.2) {
     const n = nightK(S.t);
+    // facho do farol: forte perto da lanterna, sumindo aos poucos
+    const fa = c.createLinearGradient(x + f * 28, 0, x + f * 210, 0);
+    fa.addColorStop(0, '#fff1c066');
+    fa.addColorStop(0.5, '#fff1c026');
+    fa.addColorStop(1, '#fff1c000');
     c.save();
-    c.globalAlpha = 0.17 * n;
-    c.fillStyle = '#fff1c0';
+    c.globalAlpha = n;
+    c.fillStyle = fa;
     c.beginPath();
     c.moveTo(x + f * 28, y - 53);
-    c.lineTo(x + f * 150, y - 74);
-    c.lineTo(x + f * 150, y + 4);
+    c.lineTo(x + f * 210, y - 86);
+    c.lineTo(x + f * 210, y + 8);
     c.lineTo(x + f * 28, y - 47);
     c.fill();
     c.restore();
@@ -1386,7 +1391,7 @@ function vida(dt) {
   }
 }
 // Trânsito na pista da frente, em proporção com a moto: carro com cerca de 200 de comprimento, ônibus com 420.
-function carro(q, y = FL + 124, e = 1) {
+function carro(q, y = FL + 138, e = 1) {
   const n = nightK(S.t),
     // letreiro legível mesmo quando o veículo vem no sentido contrário
     letra = (s, x, yy, z, f) => {
@@ -1430,6 +1435,48 @@ function carro(q, y = FL + 124, e = 1) {
     R(c, -210, -54, 6, 14, 2, '#d8432f');
     roda(-128, 21);
     roda(138, 21);
+  } else if (q.t == 3) {
+    // caminhão baú
+    O(c, 0, 2, 152, '#0003', 8);
+    R(c, -148, -128, 198, 108, 5, mix('#f3ede2', '#2a3a40', n * 0.5));
+    for (let i = 1; i < 6; i++) Ln(c, 1.2, '#0000001a', -148 + i * 33, -126, -148 + i * 33, -22);
+    R(c, -148, -34, 198, 14, [0, 0, 4, 4], esc);
+    letra('FRETES SERRA', -49, -72, 16, mix('#3c6fb0', '#22384a', n * 0.5));
+    Pt(c, cor, [
+      'M',
+      56,
+      -20,
+      'L',
+      56,
+      -98,
+      'Q',
+      56,
+      -106,
+      66,
+      -106,
+      'L',
+      106,
+      -106,
+      'Q',
+      130,
+      -102,
+      142,
+      -68,
+      'L',
+      148,
+      -46,
+      'L',
+      148,
+      -20,
+      'Z',
+    ]);
+    Pt(c, vidro, ['M', 102, -98, 'Q', 122, -94, 132, -68, 'L', 102, -68, 'Z']);
+    Ln(c, 1.6, '#00000030', 96, -100, 96, -22);
+    R(c, 138, -52, 10, 10, 3, '#fff6d8');
+    R(c, -148, -54, 6, 14, 2, '#d8432f');
+    roda(-100, 19);
+    roda(-58, 19);
+    roda(100, 19);
   } else if (q.t == 2) {
     // van de entregas
     O(c, 0, 2, 112, '#0003', 7);
@@ -1545,7 +1592,8 @@ function carro(q, y = FL + 124, e = 1) {
     roda(66, 17);
   }
   c.restore();
-  if (n > 0.3) glow(q.x + (q.inv ? -e : e) * (q.t == 1 ? 222 : 112), y - 40 * e, 80 * e, '#fff1c088', n);
+  if (n > 0.3)
+    glow(q.x + (q.inv ? -e : e) * (q.t == 1 ? 222 : q.t == 3 ? 158 : 112), y - 40 * e, 80 * e, '#fff1c088', n);
 }
 
 function relogio(x, y) {

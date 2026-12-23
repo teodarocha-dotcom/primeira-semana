@@ -995,6 +995,7 @@ const VIT = [
   ['Pé na estrada', '30 km rodados na estrada', () => (S.km || 0) >= 30],
   ['Pé na areia', 'chegar de moto até o mar', () => S.fe.mar],
   ['Estradeiro', '150 km de estrada', () => (S.km || 0) >= 150],
+  ['Mão leve', '15 desvios limpos numa viagem', () => S.fe.dv],
 ];
 function celular() {
   const mx = maximos(),
@@ -1076,7 +1077,16 @@ function celular() {
       .map((q) => `<li><span>${q[0]}</span><em>${q[1]}</em></li>`)
       .join(
         '',
-      )}</ul><p class="sm">Bateria da moto: ${Math.round(S.moto.bat)}%. Ela carrega à noite, se dormir na porta de casa.</p>`;
+      )}</ul><p class="sm">Bateria da moto: ${Math.round(S.moto.bat)}%. Ela carrega à noite, se dormir na porta de casa.</p><h2 class="h3">Na estrada</h2><ul class="ag">${[
+      1, 2, 3, 4,
+    ]
+      .map((i) => {
+        const p = parada(i);
+        return `<li><span>${p.n}</span><em>km ${i * TRECHO}${S.vp && S.vp[p.k] ? ' · já esteve lá' : ''}</em></li>`;
+      })
+      .join(
+        '',
+      )}</ul><p class="sm">${Math.round(S.km || 0)} km rodados${S.longe ? '. Ponto mais longe: km ' + kmTxt(S.longe) : ''}.</p>`;
   abre(
     `<div class="abas" role="tablist">${Object.keys(abas)
       .map((k) => `<button role="tab" aria-selected="${k == aba}" data-a="${k}">${abas[k]}</button>`)
@@ -1215,6 +1225,7 @@ function mapa(m) {
   g.fillText('moto', 66, h - 8);
 }
 $('ag').onclick = () => {
+  if (mode == 'road') return toast('Pilotando não dá. Desça numa parada para olhar o celular.');
   if (mode != 'walk' || (P.r && Math.abs(P.v) > 20)) return;
   click();
   celular();
@@ -1228,6 +1239,19 @@ function maximos() {
   m.lurdes += 8;
   m.grupo = 120;
   return m;
+}
+// som de ambiente do lugar: vento na estrada, mar na praia, fogo no café, passarinho no mirante e no parque
+function ambiente() {
+  if (mode == 'road' && V) return Som.amb('vento', cl(V.vx / VMAX, 0, 1));
+  if (mode == 'title' || D || E || !SC[S.sc]) return Som.amb('');
+  const k = V && V.pe ? parada(V.pe).k : '',
+    dia = S.t > 380 && S.t < 1120;
+  if (S.sc == 'praia') Som.amb('mar', 1);
+  else if (S.sc == 'parada' && k == 'praia') Som.amb('mar', 0.45);
+  else if (S.sc == 'cafeserra') Som.amb('fogo', 1);
+  else if (S.sc == 'mirante' || (S.sc == 'parada' && k != 'posto')) Som.amb(dia ? 'mata' : 'vento', dia ? 1 : 0.25);
+  else if (S.sc == 'street' && S.x > 3080 && S.x < 3960 && dia && !chuva()) Som.amb('mata', 0.7);
+  else Som.amb('');
 }
 function trilha() {
   if (mode == 'title') return Som.play('casa');
@@ -2381,7 +2405,12 @@ function quadro(ts) {
   const dt = Math.min(0.04, Math.max(0, bruto) / 1e3);
   frame.l = ts;
   T += dt;
-  const alvo = mode == 'sit' ? 1.32 : naPista() && !D && mode != 'title' ? cl(W / sk / 520, 0.68, 1) : 1;
+  const alvo =
+    mode == 'sit'
+      ? 1.32
+      : naPista() && !D && mode != 'title'
+        ? cl(W / sk / 520, 0.68, 1) * (1 - 0.1 * cl(V.vx / VMAX, 0, 1))
+        : 1;
   Z = calm || Math.abs(alvo - Z) < 0.002 ? alvo : Z + (alvo - Z) * Math.min(1, dt * 2.4);
   const kz = sk * Z;
   vw = W / kz;
@@ -2390,6 +2419,7 @@ function quadro(ts) {
   KY = oy + FL * sk - FL * kz - (Z - 1) * H * 0.12 + (naPista() && !D && mode != 'title' && H < W ? 42 * kz : 0);
   const sc = SC[S.sc];
   trilha();
+  ambiente();
   if (mode == 'walk') {
     let v = (keys.r ? 1 : 0) - (keys.l ? 1 : 0);
     if (v) P.alvo = null;
