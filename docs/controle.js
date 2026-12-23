@@ -137,6 +137,8 @@ function mandaTecla(k, baixo, repete) {
   );
 }
 function ctl(k, on) {
+  // com o jogo na TV, o comando segue para lá
+  if (TX) return txCtl(k, on);
   if (!!seg[k] == !!on) return;
   clearTimeout(rep[k]);
   if (!on) {
@@ -219,7 +221,7 @@ addEventListener(
   'pointerdown',
   (e) => {
     // (os toques que o próprio controle fabrica para apertar um botão passam direto)
-    if (!TV || !e.isTrusted) return;
+    if (!(TV || TX) || !e.isTrusted) return;
     const t = e.target;
     // no modo TV a tela inteira é o controle: quem joga está olhando para a TV, não para os botões.
     // Só o campo de texto e o botão de sair do modo TV continuam de toque direto.
@@ -286,7 +288,7 @@ addEventListener('pointerup', largaDedo, true);
 addEventListener(
   'click',
   (e) => {
-    if (!TV || !e.isTrusted || !e.pointerType) return;
+    if (!(TV || TX) || !e.isTrusted || !e.pointerType) return;
     if (e.target.closest && e.target.closest('input,[data-direto]')) return;
     e.preventDefault();
     e.stopPropagation();
@@ -297,7 +299,7 @@ addEventListener(
 addEventListener(
   'pointerup',
   () => {
-    if (TV && !tvTentou) {
+    if ((TV || TX) && !tvTentou) {
       tvTentou = 1;
       tvTela();
     }
@@ -384,7 +386,25 @@ const TVPG = () => [
       '<p class="tecl">A tela inteira vira controle, para jogar olhando só para a TV. Para voltar ao normal: “Sair do modo TV”, no alto da tela.</p>',
   },
 ];
-$('btvt').onclick = () => intro(() => tvLiga(!TV), 1, TVPG(), TV ? 'Desligar o modo TV' : 'Ligar o modo TV');
+const tvEspelho = () => intro(() => tvLiga(!TV), 1, TVPG(), TV ? 'Desligar o modo TV' : 'Ligar o modo TV'),
+  TVCON = () => [
+    {
+      cena: { capa: 1, t: 1050 },
+      h: 'Jogar na TV',
+      t:
+        '<p>Toque em <b>Conectar à TV</b> e escolha a sua TV ou Chromecast. O jogo abre nela e o celular vira o controle.</p>' +
+        '<p class="tecl">Celular e TV no mesmo Wi-Fi. O jogo continua de onde você parou, e o progresso fica salvo neste celular.</p>' +
+        '<p class="tecl" id="tvsem" hidden>Este navegador não mostrou o botão de transmitir. Abra o jogo no Chrome do Android, ou use o outro jeito.</p>' +
+        '<p><button class="lk" id="besp" data-direto="1">Outro jeito: espelhar a tela do celular</button></p>',
+      pos() {
+        $('besp').onclick = tvEspelho;
+        // o toque neste botão precisa ser de verdade: é ele que autoriza o navegador a procurar as TVs
+        $('isegue').dataset.direto = 1;
+        castSDK().then((ok) => $('tvsem') && ($('tvsem').hidden = ok));
+      },
+    },
+  ];
+$('btvt').onclick = () => (TV ? tvEspelho() : intro(txConecta, 1, TVCON(), 'Conectar à TV'));
 tvRotulo();
 
 /* o foco acompanha as telas que abrem e fecham */

@@ -14,7 +14,11 @@ A cidade é inspirada em Três Corações, sem copiar rua por rua: a Matriz azul
 
 **Abertura.** A tela inicial leva a uma introdução de seis páginas, que conta a história, explica as missões e mostra os controles. Dá para pular, e para rever em “Como se joga”.
 
-**Jogar na TV.** Em “Jogar na TV”, o celular (Android) espelha a tela num Chromecast pelo app Google Home e vira o controle: tela cheia deitada, a metade esquerda é o direcional (deslizar o dedo anda, escolhe respostas e move pelos menus) e a metade direita é o botão de agir. Deslizar para baixo na rua abre o celular do jogo. Os minijogos e a estrada também respondem ao controle. “Sair do modo TV”, no alto da tela, volta ao toque direto. No computador, setas, Enter e Esc fazem o mesmo.
+**Jogar na TV.** Em “Jogar na TV”, o botão “Conectar à TV” abre o seletor de transmissão do Chrome (Android). Escolhida a TV ou o Chromecast, o jogo roda nela e o celular vira só o controle: a metade esquerda é o direcional (deslizar o dedo anda, escolhe respostas e move pelos menus) e a metade direita é o botão de agir. O progresso continua salvo no celular.
+
+Por baixo: como o jogo não tem cadastro próprio no Google Cast, a TV abre a página `tv.html` pelo DashCast, um receptor público de páginas feito por terceiros. Os comandos do controle seguem por um canal direto na rede de casa (WebRTC) quando o aparelho permite e, sempre, por um corretor público de mensagens (MQTT sobre WebSocket), que serve de reserva. O progresso viaja cifrado, com uma chave que só passa pela rede local. São serviços gratuitos e sem garantia: se um deles sair do ar, resta o outro jeito.
+
+O outro jeito é espelhar a tela pelo app Google Home e ligar o modo TV: tela cheia deitada, com a tela inteira servindo de controle. No computador, setas, Enter e Esc andam pelos menus.
 
 Roda direto no navegador, sem instalar nada e sem servidor: é só HTML, JavaScript e desenho em canvas. O progresso fica salvo no aparelho de quem joga.
 
@@ -31,6 +35,7 @@ Roda direto no navegador, sem instalar nada e sem servidor: é só HTML, JavaScr
   - `falas.js`: todos os textos e diálogos.
   - `jogo.js`: regras, minijogos, celular e laço principal.
   - `controle.js`: modo TV (o celular como controle), foco navegável nos menus e teclado.
+  - `elo.js` e `tv.html`: transmissão para a TV pelo botão de Cast, com o celular de controle.
   - `som.js`: trilha sonora de rock e efeitos, gerados na hora.
   - `sw.js` e `manifest.json`: instalar na tela inicial e jogar sem internet.
 - `wrangler.jsonc`: configuração opcional, para publicar também na Cloudflare.

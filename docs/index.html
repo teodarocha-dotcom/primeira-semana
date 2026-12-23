@@ -63,6 +63,8 @@ h1,h2{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;margin:0}
 <button id="guia" hidden aria-label="Próximo passo"><svg viewBox="0 0 24 24"><path d="M4 9.5h9V4l8 8-8 8v-5.5H4z"/></svg><span id="gtxt"></span></button>
 <div id="bat" hidden></div>
 <div id="toast" role="status"></div>
+<div id="rxs" role="status"></div>
+<div id="ctr" hidden><div class="ctop"><span id="cst"></span><button id="cpara" data-direto="1">Parar</button></div><div class="czl"><i><b></b></i><strong>Deslize</strong><small>para os lados: anda<br>para cima e para baixo: escolhe</small></div><div class="czr"><i id="cab">Agir</i><small>toque em qualquer ponto deste lado</small></div><p class="cdica">Na rua, deslizar para baixo abre o celular do jogo.</p></div>
 <div id="flo" aria-hidden="true"></div>
 <div id="fade"></div>
 <style>
@@ -188,7 +190,39 @@ body.tv #pad:not([hidden])::after{content:'◀  ▶';position:absolute;left:calc
 #itx ol.pas{margin:4px 0 0;padding:0;list-style:none;counter-reset:p;display:grid;gap:6px}#itx ol.pas li{counter-increment:p;display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:start;padding:4px 0;border:0;font-size:14.5px;font-weight:600;line-height:1.35}#itx ol.pas li b{display:inline;font:inherit;font-weight:800;color:inherit}#itx ol.pas li::before{content:counter(p);display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--teal);color:#fff;font:700 15px 'Baloo 2',sans-serif}
 .ck i.st{width:40px;height:40px;min-width:0;padding:0;border-radius:50%;background:#2b232022;box-shadow:inset 0 0 0 2px #2b232055}.ck i.st b{width:18px;height:18px;border-radius:50%;background:var(--ink);translate:6px 0}
 @media(orientation:landscape) and (max-height:520px){#itx ol.pas li{font-size:13px;padding:2px 0}#itx ol.pas{gap:3px}.ck i.st{width:30px;height:30px}.ck i.st b{width:13px;height:13px}}
+/* jogo na TV: aviso de ligação e, no celular, a tela de controle */
+#rxs{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:8;max-width:86%;background:#2b2320eb;color:#fff6e6;border-radius:14px;padding:9px 18px;font:800 15px/1.3 Nunito,sans-serif;text-align:center;pointer-events:none}
+#rxs:empty{display:none}#rxs.g{top:50%;transform:translate(-50%,-50%);font:700 24px/1.25 'Baloo 2',sans-serif;padding:16px 28px;border-radius:20px}
+body.rx #tvx,body.rx #pad #L,body.rx #pad #R,body.rx #inst,body.rx #btvt,body.rx #ipula{display:none!important}
+body.rx #pad:not([hidden])::before,body.rx #pad:not([hidden])::after{display:none}
+#ctr{position:absolute;left:0;top:0;right:0;bottom:0;z-index:5;background:#0b3336;color:#fff6e6;display:grid;grid-template:auto 1fr auto/1fr 1fr;gap:10px;padding:calc(12px + var(--st)) calc(14px + var(--sr)) calc(12px + var(--sb)) calc(14px + var(--sl));touch-action:none}
+#ctr[hidden]{display:none}
+.ctop{grid-column:1/-1;display:flex;align-items:center;gap:12px;min-height:46px}
+#cst{flex:1;font:800 15px/1.25 Nunito,sans-serif;display:flex;align-items:center;gap:9px}#cst::before{content:'';width:11px;height:11px;border-radius:50%;background:#7fd6a0;flex:none}#cst.ruim::before{background:var(--sun)}
+#cpara{min-height:44px;padding:0 20px;border-radius:14px;background:#fff6e6;color:var(--ink);font:700 16px 'Baloo 2',sans-serif;box-shadow:0 4px 0 #0005}
+.czl,.czr{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border-radius:26px;background:#ffffff0d;box-shadow:inset 0 0 0 2px #ffffff1f;text-align:center;padding:12px;pointer-events:none}
+.czl i{width:min(34vmin,150px);height:min(34vmin,150px);border-radius:50%;box-shadow:inset 0 0 0 3px #fff6e688;display:grid;place-items:center}.czl i b{width:42%;height:42%;border-radius:50%;background:#fff6e6;box-shadow:0 4px 0 #0005}
+.czr i{width:min(34vmin,150px);height:min(34vmin,150px);border-radius:50%;background:var(--red);box-shadow:0 7px 0 #a82f20;display:grid;place-items:center;font:700 clamp(15px,5vmin,22px)/1.1 'Baloo 2',sans-serif;font-style:normal;padding:10px;box-sizing:border-box;overflow:hidden}
+#ctr strong{font:700 20px/1 'Baloo 2',sans-serif}#ctr small{font:700 12.5px/1.35 Nunito,sans-serif;color:#fff6e6b0}
+.cdica{grid-column:1/-1;margin:0;text-align:center;font:700 13px/1.3 Nunito,sans-serif;color:#fff6e6b0}
+@media(orientation:landscape) and (max-height:520px){.czl i,.czr i{width:min(40vh,150px);height:min(40vh,150px)}#ctr{gap:8px}}
 </style>
+<script>
+// este navegador pode ser a TV (rx na URL) ou o celular que controla a TV (TX)
+var RXQ = new URLSearchParams(location.search), RXC = RXQ.get('rx') || '', ESC = +RXQ.get('e') || 1, TX = null;
+// remendos para o navegador de Chromecasts mais antigos
+Array.prototype.at || (Array.prototype.at = function (i) { i = Math.trunc(i) || 0; return this[i < 0 ? i + this.length : i]; });
+String.prototype.at || (String.prototype.at = function (i) { i = Math.trunc(i) || 0; return this.charAt(i < 0 ? i + this.length : i) || undefined; });
+CanvasRenderingContext2D.prototype.roundRect || (CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+  r = r == null ? [0] : typeof r == 'number' ? [r] : r;
+  var a = r[0], b = r.length > 1 ? r[1] : a, c = r.length > 2 ? r[2] : a, d = r.length > 3 ? r[3] : b, m = Math.min(Math.abs(w), Math.abs(h)) / 2;
+  a = Math.min(a, m); b = Math.min(b, m); c = Math.min(c, m); d = Math.min(d, m);
+  this.moveTo(x + a, y); this.lineTo(x + w - b, y); this.arcTo(x + w, y, x + w, y + b, b);
+  this.lineTo(x + w, y + h - c); this.arcTo(x + w, y + h, x + w - c, y + h, c);
+  this.lineTo(x + d, y + h); this.arcTo(x, y + h, x, y + h - d, d);
+  this.lineTo(x, y + a); this.arcTo(x, y, x + a, y, a); this.closePath();
+});
+</script>
 <script src="som.js"></script>
 <script src="gente.js"></script>
 <script src="mundo.js"></script>
@@ -198,4 +232,5 @@ body.tv #pad:not([hidden])::after{content:'◀  ▶';position:absolute;left:calc
 <script src="estrada.js"></script>
 <script src="missoes.js"></script><script src="jogo.js"></script>
 <script src="controle.js"></script>
+<script src="elo.js"></script>
 </body></html>

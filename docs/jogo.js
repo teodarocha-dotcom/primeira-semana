@@ -211,6 +211,8 @@ function save() {
   try {
     localStorage.setItem(CHAVE, JSON.stringify(S));
   } catch {}
+  // na TV, o progresso segue para o celular, que é quem guarda
+  if (RXC) rxSalva();
 }
 function carrega() {
   for (const k of [CHAVE, 'primeira-semana', CHAVE + '-ontem'])
@@ -3381,7 +3383,8 @@ function size(manter) {
   const c0 = cam;
   W = $('game').clientWidth;
   H = $('game').clientHeight;
-  const d = Math.min(QD, devicePixelRatio || 1);
+  // na TV o quadro é ampliado: o desenho acompanha a ampliação para não borrar
+  const d = Math.min(QD, (devicePixelRatio || 1) * ESC);
   cv.width = W * d;
   cv.height = H * d;
   sk = Math.min(H / 300, W / 270);
@@ -3392,6 +3395,8 @@ function size(manter) {
 }
 let nErr = 0;
 function frame(ts) {
+  // com o jogo rodando na TV, o celular é só o controle: não desenha nada
+  if (TX) return requestAnimationFrame(frame);
   try {
     quadro(ts);
   } catch (e) {
@@ -3415,7 +3420,7 @@ function socorro() {
 let VITR = null;
 const deitado = () => W > H * 1.15,
   // onde fica o centro da cena e a linha do chão: a arte termina logo acima da folha de botões
-  vitCx = () => (deitado() ? 0.74 : 0.5),
+  vitCx = () => (deitado() && !($('title').hidden && $('intro').hidden) ? 0.74 : 0.5),
   vitAlvo = () => {
     if (deitado()) return 0.74;
     const f = document.querySelector(VITR ? '#intro .folha' : '#title .folha'),
@@ -3534,7 +3539,8 @@ const marcaMis = (x, y) => {
   ];
 // passa as páginas; no fim, começa o jogo (ou volta para a tela inicial, quando é só para rever)
 function intro(aoFim, soVer, outras, rotulo) {
-  const pgs = outras || INTRO.filter((p) => !(soVer && p.nome)),
+  // na TV não há teclado: o nome vem do celular
+  const pgs = outras || INTRO.filter((p) => !((soVer || RXC) && p.nome)),
     I = $('intro');
   let i = 0;
   const mostra = () => {
@@ -3547,6 +3553,8 @@ function intro(aoFim, soVer, outras, rotulo) {
       $('itx').innerHTML = p.t;
       $('inm').hidden = !p.nome;
       $('ivolta').hidden = !i;
+      delete $('isegue').dataset.direto;
+      if (p.pos) p.pos();
       $('isegue').textContent = i < pgs.length - 1 ? 'Continuar' : rotulo || (soVer ? 'Voltar ao início' : 'Começar');
       for (const k of ['ith', 'itx']) {
         const e = $(k);
