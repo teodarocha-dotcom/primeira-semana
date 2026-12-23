@@ -1,4 +1,5 @@
 // Estrada: viagem longa de moto. Não tem fim: a cada 6 km há uma parada, e a paisagem muda (campo, serra, vale, mar).
+// Na pista, a moto desvia entre a faixa e o acostamento. Nas paradas, o piloto desce e anda a pé.
 'use strict';
 let V = null;
 const KM = 2400,
@@ -14,11 +15,11 @@ const KM = 2400,
     { k: 'posto', nm: ['Eletroposto do Vale', 'Eletroposto Ponte Velha', 'Eletroposto Rio Manso'] },
     { k: 'praia', nm: ['Praia do Farol', 'Praia das Conchas', 'Praia Brava'] },
   ],
-  PDESC = {
-    cafe: 'Fogão a lenha, toalha xadrez e um cachorro dormindo na porta. O café vem no bule.',
-    mirante: 'A serra inteira lá embaixo. O vento sobe o morro e esfria o capacete.',
-    posto: 'Dois carregadores, uma máquina de café ruim e um banco na sombra.',
-    praia: 'Fim do asfalto. Dali para a frente é areia, mar e um farol branco.',
+  DICAP = {
+    cafe: 'A porta do café está aberta.',
+    mirante: 'O mirante fica logo ali, no deque.',
+    posto: 'Tem carregador, lojinha e sombra.',
+    praia: 'A areia fica depois do quiosque.',
   },
   hx = (i) => {
     const v = Math.sin(i * 127.1 + 311.7) * 43758.5453;
@@ -40,12 +41,50 @@ const KM = 2400,
         (0.62 * Math.sin(x * 0.0034 + i * 1.7) + 0.28 * Math.sin(x * 0.0083 + 1.3) + 0.1 * Math.sin(x * 0.019))
     );
   },
-  kmTxt = (v) => v.toFixed(1).replace('.', ',');
+  kmTxt = (v) => v.toFixed(1).replace('.', ','),
+  m3 = (i) => ((i % 3) + 3) % 3;
+// A pista em corte, em relação à altura do asfalto: acostamento de lá, pista de lá, pista de cá, acostamento de cá.
+const BL = -60,
+  LL = -44,
+  LC = -13,
+  LN = 22,
+  BN = 42,
+  PATIO = -74,
+  // onde as rodas ficam: [na pista, no acostamento], na ida (1) e na volta (-1)
+  TRILHO = { 1: [3, 33], '-1': [-27, -52] },
+  TAM = { 1: [1, 1.05], '-1': [0.92, 0.88] },
+  trilho = (d, k) => TRILHO[d][0] + (TRILHO[d][1] - TRILHO[d][0]) * k,
+  naPista = () => !!V && !V.pe,
+  novaViagem = () => ({
+    x: 150,
+    y: piso(150),
+    vx: 0,
+    vy: 0,
+    a: 0,
+    gr: true,
+    dir: 1,
+    t: 0,
+    od: 0,
+    tk: 0,
+    kp: 0,
+    fx: [],
+    ob: [],
+    no: [],
+    tr: [],
+    seg: {},
+    vis: {},
+    got: 0,
+    tranco: 0,
+    kmv: 0,
+    longe: 0,
+    pe: 0,
+    px: 0,
+  });
 
 function padEstrada() {
   $('pad').hidden = false;
   $('A').disabled = false;
-  $('A').textContent = 'Pular';
+  $('A').textContent = 'Desviar';
 }
 async function pegaEstrada() {
   if (Math.abs(S.moto.x - S.x) > 320) return toast('A estrada é longa: venha com a moto.');
@@ -54,7 +93,7 @@ async function pegaEstrada() {
   if (cansado(12)) return;
   P.v = 0;
   const i = await ask(
-    `<canvas class="vista" data-v="estrada"></canvas><h2>Pegar a estrada</h2><p>Campo, serra, vale e, lá adiante, o mar. A cada ${TRECHO} km tem uma parada para café, recarga ou vista. Você decide até onde vai e quando volta.</p><p class="sm">Cada trecho gasta uns 20% da bateria e 20 minutos. Bateria agora: ${Math.round(S.moto.bat)}%.</p>`,
+    `<canvas class="vista" data-v="estrada"></canvas><h2>Pegar a estrada</h2><p>Campo, serra, vale e, lá adiante, o mar. A cada ${TRECHO} km tem uma parada para descer da moto: café, mirante, recarga, praia. Você decide até onde vai e quando volta.</p><p class="sm">Cada trecho gasta uns 20% da bateria e 20 minutos. Bateria agora: ${Math.round(S.moto.bat)}%.</p>`,
     [{ t: 'Pegar a estrada', go: 1 }, 'Fica para outro dia'],
     0,
     1,
@@ -63,27 +102,7 @@ async function pegaEstrada() {
   fecha();
   if (i) return;
   await fade(() => {
-    V = {
-      x: 150,
-      y: piso(150),
-      vx: 0,
-      vy: 0,
-      a: 0,
-      gr: true,
-      dir: 1,
-      t: 0,
-      od: 0,
-      fx: [],
-      ob: [],
-      no: [],
-      tr: [],
-      seg: {},
-      vis: {},
-      got: 0,
-      tranco: 0,
-      kmv: 0,
-      longe: 0,
-    };
+    V = novaViagem();
     P.r = false;
     P.alvo = null;
     keys = {};
@@ -91,23 +110,61 @@ async function pegaEstrada() {
     padEstrada();
   });
   mode = 'road';
-  toast('Segure → para acelerar e ← para frear. Toque na tela para pular.', 4600);
+  toast('Segure → para acelerar e ← para frear. Toque na tela para desviar: pista ou acostamento.', 5200);
 }
-// buracos, cones e notas de um trecho
+// Obstáculos de um trecho. k diz onde está: 0 na pista, 1 no acostamento. As notas marcam o lado livre.
 function gera(q, i) {
   if (i < 0 || q.seg[i]) return;
   q.seg[i] = 1;
-  const b = i % 4;
-  let n = i * 5;
-  for (let x = i * LT + 1300 + rnd(0, 300); x < (i + 1) * LT - 1300; x += rnd(640, 1080)) {
-    const r = Math.random(),
-      t = chuva() && r < 0.3 ? 2 : b == 1 && r < 0.42 ? 3 : b == 3 && r < 0.34 ? 4 : r < 0.64 ? 0 : 1,
-      raso = t == 2 || t == 4;
-    q.ob.push({ x, t, s: i });
-    q.no.push({ x, y: raso ? -44 : -86, i: n++, s: i });
-    q.no.push({ x: x + 240, y: -44, i: n++, s: i });
-    q.no.push({ x: x + 420, y: -44, i: n++, s: i });
+  const b = i % 4,
+    fim = (i + 1) * LT - 1300,
+    nota = (x, k) => q.no.push({ x, k, i: n++, s: i }),
+    beira = () => (b == 3 && Math.random() < 0.5 ? 4 : 5 + Math.floor(Math.random() * 3));
+  let n = i * 5,
+    obra = i * LT + 3200 + rnd(0, LT - 8200);
+  for (let x = i * LT + 1300 + rnd(0, 300); x < fim; x += rnd(600, 980)) {
+    if (obra && x > obra && x + 1100 < fim) {
+      // um trecho em obras: a pista fecha e o caminho é o acostamento
+      const w = 420 + rnd(0, 240);
+      q.ob.push({ x, t: 8, k: 0, w, s: i });
+      for (let j = 0; j * 150 < w; j++) nota(x + 40 + j * 150, 1);
+      obra = 0;
+      x += w + 200;
+      nota(x, 0);
+      continue;
+    }
+    const r = Math.random();
+    if (r < 0.68) {
+      q.ob.push({ x, t: chuva() && r < 0.2 ? 2 : b == 1 && r < 0.3 ? 3 : r < 0.5 ? 0 : 1, k: 0, s: i });
+      nota(x, 1);
+      if (Math.random() < 0.38 && x + 440 < fim) {
+        // logo depois, algo no acostamento: é preciso voltar para a pista
+        x += 330;
+        q.ob.push({ x, t: beira(), k: 1, s: i });
+        nota(x, 0);
+      } else nota(x + 260, 0);
+    } else {
+      q.ob.push({ x, t: beira(), k: 1, s: i });
+      nota(x, 0);
+      nota(x + 220, 0);
+    }
   }
+}
+// carros nas duas pistas: quem vai para a direita usa a pista de cá; quem vem, a de lá
+function transito(q, dt, doisLados) {
+  while (q.tr.length < 3) {
+    const s = doisLados ? (Math.random() < 0.5 ? 1 : -1) : -q.dir,
+      far = 500 + q.tr.length * 1100 + rnd(0, 700);
+    q.tr.push({
+      x: s < 0 ? cam + vw + far : cam - far,
+      v: s * rnd(210, 300),
+      t: [0, 0, 2, 0, 1][Math.floor(Math.random() * 5)],
+      c: ['#3c6fb0', '#d8432f', '#f3ede2', '#c98f0c', '#5d6470', '#2f7d5b'][Math.floor(Math.random() * 6)],
+      inv: s < 0,
+    });
+  }
+  for (const o of q.tr) o.x += o.v * dt;
+  q.tr = q.tr.filter((o) => (o.v < 0 ? o.x > cam - 700 : o.x < cam + vw + 700));
 }
 function estrada(dt) {
   const q = V,
@@ -130,26 +187,19 @@ function estrada(dt) {
       );
     q.sg = sg;
   }
-  // trânsito na outra pista
-  while (q.tr.length < 3)
-    q.tr.push({
-      x: d > 0 ? cam + vw + 500 + q.tr.length * 1100 + rnd(0, 700) : cam - 500 - q.tr.length * 1100 - rnd(0, 700),
-      v: -d * rnd(210, 300),
-      t: [0, 0, 2, 0, 1][Math.floor(Math.random() * 5)],
-      c: ['#3c6fb0', '#d8432f', '#f3ede2', '#c98f0c', '#5d6470', '#2f7d5b'][Math.floor(Math.random() * 6)],
-      inv: d > 0,
-    });
-  for (const o of q.tr) o.x += o.v * dt;
-  q.tr = q.tr.filter((o) => (d > 0 ? o.x > cam - 700 : o.x < cam + vw + 700));
-  // moto
+  transito(q, dt);
   // a seta do lado para onde a moto vai acelera; a outra freia
   const ac = d > 0 ? keys.r : keys.l,
     fr = d > 0 ? keys.l : keys.r,
     freia = q.fim || q.enc || fr,
-    alvo = freia || S.moto.bat <= 0 ? 0 : ac ? (chuva() ? 360 : VMAX) : 250,
+    topo = (chuva() ? 360 : VMAX) * (q.kp > 0.5 ? 0.8 : 1),
+    alvo = freia || S.moto.bat <= 0 ? 0 : ac ? topo : 250,
     sl = (d * (piso(q.x + 6) - piso(q.x - 6))) / 12;
   if (q.gr) q.vx += (alvo - q.vx) * Math.min(1, dt * (freia ? 3.2 : alvo > q.vx ? 0.95 : 0.7)) + sl * 150 * dt;
   q.vx = cl(q.vx, 0, VMAX + 40);
+  // desvio: a moto escorrega de um lado para o outro em um quinto de segundo
+  q.kp += (q.tk - q.kp) * Math.min(1, dt * 11);
+  if (Math.abs(q.tk - q.kp) < 0.01) q.kp = q.tk;
   const dx = q.vx * dt,
     km = dx / KM;
   q.x = Math.max(110, q.x + d * dx);
@@ -177,37 +227,51 @@ function estrada(dt) {
     if (q.y >= g) {
       q.y = g;
       q.gr = true;
-      if (q.vy > 180) {
-        for (let i = 0; i < 6; i++)
-          q.fx.push({ x: q.x + rnd(-26, 26), y: g, vx: rnd(-50, 30), vy: rnd(-40, -10), l: 0.45, r: rnd(2, 4.5) });
-        snd(90, 0.12, 'triangle', 0.12, 50);
-      }
+      if (q.vy > 180) snd(90, 0.12, 'triangle', 0.12, 50);
       q.vy = sl * q.vx;
     }
   }
   q.a += ((q.gr ? Math.atan(sl) : cl(q.vy / 900, -0.35, 0.3)) - q.a) * Math.min(1, dt * (q.gr ? 14 : 4));
-  if (chuva() && q.gr && q.vx > 120 && Math.random() < 0.5)
-    q.fx.push({ x: q.x - d * 32, y: g - 2, vx: -d * rnd(10, 60), vy: -rnd(20, 60), l: 0.4, r: 2, c: '#cfe9f0' });
+  const lado = q.kp > 0.5 ? 1 : 0,
+    ty = trilho(d, q.kp);
+  if (q.gr && q.vx > 120 && (chuva() || lado) && Math.random() < 0.5)
+    q.fx.push({
+      x: q.x - d * 32,
+      y: g + ty - 2,
+      vx: -d * rnd(10, 60),
+      vy: -rnd(14, 50),
+      l: 0.4,
+      r: 2,
+      c: chuva() ? '#cfe9f0' : '#cdbf9f',
+    });
   if (!q.fim)
     for (const o of q.ob) {
-      if (o.h || Math.abs(o.x - q.x) > 27) continue;
-      if (o.t == 2 || o.t == 4) {
-        if (!q.gr) continue;
-        o.h = 1;
-        q.vx *= 0.78;
-        snd(500, 0.2, 'sine', 0.07, 200);
+      if (
+        o.t == 8 &&
+        !o.av &&
+        (d > 0 ? o.x - q.x : q.x - o.x - o.w) > 0 &&
+        (d > 0 ? o.x - q.x : q.x - o.x - o.w) < 640
+      ) {
+        o.av = 1;
+        toast('Obras na pista: vá pelo acostamento.', 2600);
+      }
+      if (o.h || o.k != lado) continue;
+      if (o.t == 8 ? q.x < o.x - 6 || q.x > o.x + o.w + 6 : Math.abs(o.x - q.x) > 27) continue;
+      o.h = 1;
+      if (o.t == 2 || o.t == 4 || o.t == 5) {
+        q.vx *= 0.76;
+        snd(o.t == 2 ? 500 : 160, 0.2, o.t == 2 ? 'sine' : 'sawtooth', 0.06, o.t == 2 ? 200 : 90);
         for (let i = 0; i < 14; i++)
           q.fx.push({
             x: q.x + rnd(-30, 30),
-            y: g,
+            y: g + ty,
             vx: rnd(-90, 60),
             vy: rnd(-130, -40),
             l: 0.6,
             r: 2.4,
-            c: o.t == 2 ? '#a9dbe6' : '#e3cf9a',
+            c: o.t == 2 ? '#a9dbe6' : o.t == 4 ? '#e3cf9a' : '#b9b2a4',
           });
-      } else if (g - q.y < 12) {
-        o.h = 1;
+      } else {
         q.tranco++;
         q.vx *= o.t == 0 ? 0.5 : 0.4;
         q.vy = -120;
@@ -219,13 +283,21 @@ function estrada(dt) {
       }
     }
   for (const o of q.no)
-    if (!o.g && Math.hypot(o.x - q.x, piso(o.x) + o.y - (q.y - 50)) < 46) {
+    if (!o.g && o.k == lado && Math.abs(o.x - q.x) < 36) {
       o.g = 1;
       Som.gt(RIFF[q.got % 16] - 12, 0.5);
       snd(hzn(RIFF[q.got % 16] + 24), 0.25, 'triangle', 0.08);
       q.got++;
       for (let i = 0; i < 8; i++)
-        q.fx.push({ x: o.x, y: piso(o.x) + o.y, vx: rnd(-70, 70), vy: rnd(-70, 40), l: 0.55, r: 2.2, c: '#ffe2a0' });
+        q.fx.push({
+          x: o.x,
+          y: piso(o.x) + ty - 46,
+          vx: rnd(-70, 70),
+          vy: rnd(-70, 40),
+          l: 0.55,
+          r: 2.2,
+          c: '#ffe2a0',
+        });
       if (q.got % 16 == 0) {
         S.an = cl(S.an + 3, 0, 100);
         pop('an', 3);
@@ -247,9 +319,9 @@ function estrada(dt) {
   q.perto = zona && ip != q.saiu ? ip : 0;
   if (q.perto && !q.enc && fr && q.vx < 30) q.enc = q.perto;
   const A = $('A'),
-    l = q.perto && !q.enc ? 'Parar' : 'Pular';
+    l = q.perto && !q.enc ? 'Parar' : 'Desviar';
   if (A.textContent != l) A.textContent = l;
-  if (q.enc && q.vx < 36 && q.gr) return paradaUI(parada(q.enc));
+  if (q.enc && q.vx < 36 && q.gr) return apeia(parada(q.enc));
   if (d < 0 && q.x < 340) q.fim = 1;
   if (q.fim && (q.vx < 40 || q.x < 150)) return chegaCidade();
   if (!q.fim && !q.enc) {
@@ -257,113 +329,135 @@ function estrada(dt) {
     if (S.t >= 1400 || S.en <= 1) return tarde();
   }
 }
-function pulaEstrada() {
+// Toque na tela ou botão: troca de lado. Com `lado`, vai direto para a pista (0) ou para o acostamento (1).
+function desviaEstrada(lado) {
   const q = V;
-  if (!q || q.fim || q.enc) return;
-  if (q.perto) {
+  if (!q || q.pe || q.fim || q.enc) return;
+  if (lado == null && q.perto) {
     q.enc = q.perto;
     click();
     return;
   }
-  if (!q.gr) return;
-  q.vy = -300 + Math.min(0, q.vy) * 0.35;
-  q.gr = false;
-  q.y -= 2;
-  snd(300, 0.16, 'triangle', 0.08, 520);
+  const k = lado == null ? 1 - q.tk : lado;
+  if (k == q.tk) return;
+  q.tk = k;
+  snd(k ? 250 : 330, 0.09, 'triangle', 0.05, k ? 190 : 430);
 }
 const carga = (v) => (S.moto.bat = Math.min(100, S.moto.bat + v));
-async function paradaUI(p) {
+
+/* ---------- paradas: descer da moto e andar ---------- */
+const guardaViagem = () =>
+  (S.via = V
+    ? { i: V.pe, dir: V.dir, kmv: V.kmv, got: V.got, tranco: V.tranco, longe: V.longe, vis: V.vis[V.pe] || {} }
+    : null);
+function chegaParada(p) {
   const q = V;
+  q.pe = p.i;
+  q.px = p.x + q.dir * 240;
   q.enc = 0;
   q.vx = 0;
-  mode = 'ui';
+  q.tr = [];
+  q.fx = [];
   if (!q.vis[p.i]) {
     q.vis[p.i] = {};
     S.an = cl(S.an + 3, 0, 100);
-    good();
   }
   if (p.k == 'praia') S.fe.mar = 1;
+  S.sc = 'parada';
+  S.x = 330 + q.dir * 194;
+  P.f = -q.dir;
+  P.r = false;
+  P.v = 0;
+  P.alvo = null;
+  keys = {};
+  cam = -1e4;
+  guardaViagem();
+  hud();
   save();
-  const f = q.vis[p.i],
-    km = p.i * TRECHO,
-    prox = parada(p.i + 1);
-  for (;;) {
-    const bat = Math.round(S.moto.bat),
-      falta = S.moto.bat < km * 1.5,
-      ops = [];
-    if (p.k == 'cafe')
-      ops.push(
-        {
-          t: f.a ? 'Café tomado' : 'Café coado e pão na chapa · R$ 9',
-          off: f.a || S.m < 9,
-          a: () => gasta(25, 14, 6, -9),
-          k: 'a',
-        },
-        {
-          t: f.b ? 'Bateria carregada no balcão' : 'Carregar na tomada do balcão · +30% · 30 min',
-          off: f.b || bat >= 99,
-          a: () => (carga(30), gasta(30)),
-          k: 'b',
-        },
-      );
-    if (p.k == 'mirante')
-      ops.push(
-        { t: f.a ? 'Vista guardada' : 'Sentar e olhar a serra · 20 min', off: f.a, a: () => gasta(20, 4, 12), k: 'a' },
-        { t: f.b ? 'Foto enviada' : 'Mandar uma foto para a mãe · 5 min', off: f.b, a: () => gasta(5, 0, 4), k: 'b' },
-      );
-    if (p.k == 'posto')
-      ops.push(
-        {
-          t: bat >= 99 ? 'Bateria cheia' : 'Carga rápida até 100% · R$ 6 · 25 min',
-          off: bat >= 99 || S.m < 6,
-          a: () => (carga(100), gasta(25, 0, 0, -6)),
-        },
-        { t: f.b ? 'Lanche feito' : 'Água e paçoca · R$ 5', off: f.b || S.m < 5, a: () => gasta(5, 8, 2, -5), k: 'b' },
-      );
-    if (p.k == 'praia')
-      ops.push(
-        { t: f.a ? 'Pés salgados' : 'Molhar os pés no mar · 30 min', off: f.a, a: () => gasta(30, 5, 16), k: 'a' },
-        {
-          t: f.b ? 'Coco tomado' : 'Água de coco no quiosque · R$ 7 · carrega +25%',
-          off: f.b || S.m < 7,
-          a: () => (carga(25), gasta(20, 10, 4, -7)),
-          k: 'b',
-        },
-      );
-    ops.push(
-      { t: `Seguir para ${prox.n} · ${TRECHO} km`, go: 1, r: 1 },
-      { t: `Voltar pilotando · ${km} km até a cidade`, r: -1 },
-      { t: `Voltar direto · ${Math.round(km * 2.2)} min${falta ? ' · guincho R$ 30' : ''}`, r: 0 },
-    );
-    const i = await ask(
-        `<canvas class="vista" data-v="${p.k}"></canvas><h2>${p.n}</h2><p>${PDESC[p.k]}</p><p class="sm">Km ${km} · ${hm(S.t)} · bateria ${bat}%${S.moto.bat < GASTO * TRECHO + 2 ? '. <b>Bateria curta para mais um trecho.</b>' : ''}</p>`,
-        ops,
-        0,
-        1,
-        1,
-      ),
-      o = ops[i];
-    if (o.a) {
-      if (o.k) f[o.k] = 1;
-      o.a();
-      good();
-      continue;
-    }
-    if (o.r) {
-      fecha();
-      if (q.dir != o.r) {
-        q.dir = o.r;
-        q.tr = [];
-      }
-      q.saiu = p.i;
-      q.fim = 0;
-      mode = 'road';
-      padEstrada();
-      toast(o.r > 0 ? 'Segure → para acelerar.' : 'Na volta, é ← que acelera e → que freia.', 3200);
-      return;
-    }
-    return voltaDireto(km, falta);
+}
+async function apeia(p) {
+  V.enc = 0;
+  V.vx = 0;
+  mode = 'ui';
+  await fade(() => chegaParada(p));
+  mode = 'walk';
+  good();
+  toast(`${p.n}. ${DICAP[p.k]}`, 4200);
+}
+// depois de recarregar a página no meio de uma parada: volta para a parada
+function retomaViagem() {
+  if (!SC[S.sc] || !SC[S.sc].est) return;
+  const v = S.via;
+  if (!v || !(v.i > 0)) {
+    S.sc = 'street';
+    S.x = 4168;
+    S.via = null;
+    return;
   }
+  V = novaViagem();
+  Object.assign(V, {
+    x: v.i * LT,
+    y: piso(v.i * LT),
+    dir: v.dir < 0 ? -1 : 1,
+    kmv: +v.kmv || 0,
+    got: v.got | 0,
+    tranco: v.tranco | 0,
+    longe: +v.longe || v.i * TRECHO,
+    pe: v.i,
+  });
+  V.px = V.x + V.dir * 240;
+  V.vis[v.i] = v.vis || {};
+}
+// de volta ao asfalto, no sentido escolhido
+function voltaPista(dir) {
+  const q = V,
+    i = q.pe;
+  q.pe = 0;
+  q.dir = dir;
+  q.x = q.px;
+  q.y = piso(q.x);
+  q.vx = q.vy = 0;
+  q.gr = true;
+  q.tk = q.kp = 0;
+  q.saiu = i;
+  q.fim = 0;
+  q.tr = [];
+  q.sg = undefined;
+  S.sc = 'street';
+  S.x = 4168;
+  S.via = null;
+  P.alvo = null;
+  keys = {};
+  cam = -1e4;
+  padEstrada();
+  save();
+}
+async function partida() {
+  const q = V,
+    p = parada(q.pe),
+    km = p.i * TRECHO,
+    falta = S.moto.bat < km * 1.5,
+    i = await ask(
+      `<canvas class="vista" data-v="${p.k}"></canvas><h2>${p.n}</h2><p class="sm">Km ${km} · ${hm(S.t)} · bateria ${Math.round(S.moto.bat)}%${S.moto.bat < GASTO * TRECHO + 2 ? '. <b>Bateria curta para mais um trecho.</b>' : ''}</p>`,
+      [
+        { t: `Seguir para ${parada(p.i + 1).n} · ${TRECHO} km`, go: 1 },
+        `Voltar pilotando · ${km} km até a cidade`,
+        `Voltar direto · ${Math.round(km * 2.2)} min${falta ? ' · guincho R$ 30' : ''}`,
+        'Ficar mais um pouco',
+      ],
+      0,
+      1,
+      1,
+    );
+  if (i == 3) return fecha();
+  if (i == 2) return voltaDireto(km, falta);
+  await fade(() => {
+    fecha();
+    mode = 'ui';
+    voltaPista(i ? -1 : 1);
+  });
+  mode = 'road';
+  toast(i ? 'Na volta, é ← que acelera e → que freia.' : 'Segure → para acelerar.', 3200);
 }
 function fimViagem(casa) {
   const q = V;
@@ -373,6 +467,7 @@ function fimViagem(casa) {
     if (q.kmv >= 3) S.done.est = 1;
   }
   V = null;
+  S.via = null;
   S.sc = 'street';
   S.moto.x = casa ? 215 : 4100;
   S.moto.f = -1;
@@ -380,10 +475,12 @@ function fimViagem(casa) {
   P.r = false;
   P.f = -1;
   P.v = 0;
+  P.sit = 0;
   P.alvo = null;
   keys = {};
   cam = -1e4;
   S.t = Math.min(S.t, 1436);
+  $('pad').classList.remove('so');
   $('hud').hidden = false;
   hud();
   save();
@@ -453,7 +550,7 @@ async function tarde() {
   mode = 'ui';
   q.vx = 0;
   await ask(
-    `<h2>${sono ? 'Cansado demais' : 'Ficou tarde'}</h2><p>${sono ? 'Os olhos pesam dentro do capacete. Melhor não insistir.' : 'A estrada à noite é bonita, mas amanhã tem gente esperando.'} ${esc(S.nm)} pega o caminho mais curto para casa.</p>`,
+    `<h2>${sono ? 'Cansado demais' : 'Ficou tarde'}</h2><p>${sono ? 'Os olhos pesam. Melhor não insistir.' : 'A estrada à noite é bonita, mas amanhã tem gente esperando.'} ${esc(S.nm)} pega o caminho mais curto para casa.</p>`,
     ['Voltar para casa'],
     0,
     1,
@@ -689,7 +786,7 @@ function fundoBio(b, n) {
 // construções das paradas, do outro lado da pista
 function predio(p, n) {
   const x = p.x,
-    by = piso(x) - 58,
+    by = piso(x) + PATIO,
     luz = n > 0.35 ? '#ffd98a' : '#cfe6e2',
     mad = mix('#8f5a3b', '#2c2a2c', n * 0.8),
     mad2 = mix('#5b3a2e', '#22201f', n * 0.8),
@@ -907,22 +1004,33 @@ function placa(x, y, a, b, n) {
   txt(a, x, y - 97, z, '#fff6e6');
   txt(b, x, y - 81, 12, '#cfe9d6');
 }
-function drawEstrada(q) {
+// o que a paisagem precisa saber: bordas da tela, noite e a mistura entre a paisagem que sai e a que entra
+function estCtx(q) {
   const n = nightK(S.t),
-    s = sky(S.t),
     L = cam - 20,
     Wd = vw + 40,
-    D = L + Wd,
-    d = q.dir,
-    ly = d > 0 ? 0 : -26,
-    es = d > 0 ? 1 : 0.92,
     meio = cam + vw / 2,
     // a paisagem só começa a mudar depois da parada, para a parada aparecer inteira
     iB = Math.max(0, Math.floor((meio - 700) / LT)),
     tr = iB > 0 ? cl((meio - 700 - iB * LT) / 2400, 0, 1) : 1,
     bA = iB > 0 ? (iB - 1) % 4 : 0,
     bB = iB % 4,
-    k = iB > 0 ? tr * tr * (3 - 2 * tr) : 1;
+    k = iB > 0 ? tr * tr * (3 - 2 * tr) : 1,
+    VG = ['#79b25a', '#5d9a56', '#84ba60', '#e6d5a4'];
+  return { n, L, Wd, D: L + Wd, meio, bA, bB, k, d: q.dir, vg: mix(mix(VG[bA], VG[bB], k), '#173e3a', n) };
+}
+function poli(X, f1, f2, cor) {
+  c.fillStyle = cor;
+  c.beginPath();
+  c.moveTo(X.L, f1(X.L));
+  for (let x = X.L; x <= X.D + 16; x += 16) c.lineTo(x, f1(x));
+  for (let x = X.D + 16; x >= X.L - 16; x -= 16) c.lineTo(x, f2(x));
+  c.fill();
+}
+// céu, paisagem, margem de lá e tudo o que fica atrás do asfalto
+function estFundo(q, X) {
+  const { n, L, Wd, D, meio, bA, bB, k, d, vg } = X,
+    s = sky(S.t);
   c.fillStyle = grad(-300, 260, s[0], s[1]);
   c.fillRect(L, -900, Wd, 1500);
   const sx = cam + vw * 0.7,
@@ -943,29 +1051,20 @@ function drawEstrada(q) {
     fundoBio(bB, n);
     c.globalAlpha = 1;
   }
-  // margem de lá
-  const VG = ['#79b25a', '#5d9a56', '#84ba60', '#e6d5a4'],
-    vg = mix(mix(VG[bA], VG[bB], k), '#173e3a', n),
-    poli = (f1, f2, cor) => {
-      c.fillStyle = cor;
-      c.beginPath();
-      c.moveTo(L, f1(L));
-      for (let x = L; x <= D + 16; x += 16) c.lineTo(x, f1(x));
-      for (let x = D + 16; x >= L - 16; x -= 16) c.lineTo(x, f2(x));
-      c.fill();
-    };
   poli(
-    (x) => piso(x) - 57 - 3 * Math.sin(x * 0.007),
-    (x) => piso(x) - 40,
+    X,
+    (x) => piso(x) + BL - 13 - 3 * Math.sin(x * 0.007),
+    (x) => piso(x) + BL + 4,
     mix(vg, '#0b2a2a', 0.12),
   );
-  const i0 = Math.round(meio / LT);
+  const i0 = Math.round(meio / LT),
+    ch = BL - 2;
   for (let i = Math.floor((L - 260) / 190); i * 190 < D + 260; i++) {
     const x = i * 190 + hx(i + 7) * 90,
       ip = Math.round(x / LT),
       b = Math.max(0, Math.floor((x - 900) / LT)) % 4,
       h = hx(i),
-      y = piso(x) - 46 - hx(i + 3) * 8,
+      y = piso(x) + ch - hx(i + 3) * 8,
       s2 = 0.8 + hx(i + 5) * 0.45;
     if (x < 520 || (ip > 0 && Math.abs(x - ip * LT) < 400)) continue;
     if (Math.abs(((x + KM / 2) % KM) - KM / 2) < 80) continue;
@@ -977,9 +1076,10 @@ function drawEstrada(q) {
       } else if (h < 0.7) {
         const pc = mix('#8f6a45', '#2a3032', n);
         for (let j = 0; j < 4; j++) {
-          const X = x + j * 48;
-          R(c, X - 2, piso(X) - 70, 4, 26, 1, pc);
-          if (j < 3) for (const dy of [-66, -56]) Ln(c, 1.3, pc, X, piso(X) + dy, X + 48, piso(X + 48) + dy);
+          const Xp = x + j * 48;
+          R(c, Xp - 2, piso(Xp) + ch - 24, 4, 26, 1, pc);
+          if (j < 3)
+            for (const dy of [-20, -10]) Ln(c, 1.3, pc, Xp, piso(Xp) + ch + dy, Xp + 48, piso(Xp + 48) + ch + dy);
         }
       } else if (h < 0.8 && b == 0) {
         O(c, x, y - 12, 15, mix('#e3c56a', '#4a4a3a', n));
@@ -1041,41 +1141,150 @@ function drawEstrada(q) {
       }
     }
   }
-  // marcos de quilômetro e placas das paradas
+  // marcos de quilômetro, placas das paradas e avisos de obra
   for (let i = Math.max(1, Math.floor(L / KM)); i * KM < D + 40; i++) {
     const x = i * KM,
-      y = piso(x) - 46;
+      y = piso(x) + ch;
     if (i % TRECHO == 0) continue;
     R(c, x - 7, y - 24, 14, 26, [4, 4, 0, 0], mix('#f3ede2', '#55666c', n));
     R(c, x - 7, y - 24, 14, 6, [4, 4, 0, 0], mix('#d8432f', '#5a2a30', n));
     txt(String(i), x, y - 5, 10, '#2b2320');
   }
+  for (const o of q.ob) {
+    if (o.t != 8) continue;
+    const x = d > 0 ? o.x - 520 : o.x + o.w + 520,
+      y = piso(x) + ch;
+    if (!vis(x, 60)) continue;
+    R(c, x - 2.5, y - 62, 5, 62, 1, mix('#6b727c', '#27363e', n));
+    c.save();
+    c.translate(x, y - 78);
+    c.rotate(0.7854);
+    R(c, -21, -21, 42, 42, 5, mix('#f0921e', '#7a4a1e', n * 0.5));
+    c.strokeStyle = '#2b2320';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.roundRect(-17, -17, 34, 34, 3);
+    c.stroke();
+    c.restore();
+    txt('OBRAS', x, y - 74, 10.5, '#2b2320');
+  }
   for (const ip of [i0 - 1, i0, i0 + 1]) {
     if (ip < 0) continue;
     const x = ip * LT - d * KM,
-      y = piso(x) - 46;
-    if (x > L - 80 && x < D + 80 && x > 300) placa(x, y, ip ? parada(ip).n : 'Cidade', '1 km', n);
+      y = piso(x) + ch;
+    if (x > L - 80 && x < D + 80 && x > 300 && !(q.pe && ip == q.pe))
+      placa(x, y, ip ? parada(ip).n : 'Cidade', '1 km', n);
     if (ip > 0 && ip * LT > L - 420 && ip * LT < D + 420) predio(parada(ip), n);
   }
   if (L < 420) {
-    for (const x of [8, 218]) R(c, x, piso(x) - 220, 8, 178, 2, mix('#6b727c', '#1d3a44', n));
+    for (const x of [8, 218]) R(c, x, piso(x) - 220, 8, 162, 2, mix('#6b727c', '#1d3a44', n));
     R(c, -2, piso(100) - 226, 238, 10, 3, mix('#6b727c', '#1d3a44', n));
     R(c, 30, piso(100) - 214, 172, 60, 6, mix('#1f7a4a', '#0f3f33', n * 0.6));
     txt('Boa viagem', 116, piso(100) - 186, 18, '#fff6e6');
     txt('volte sempre', 116, piso(100) - 167, 12, '#cfe9d6');
   }
-  // asfalto
+}
+// um obstáculo, desenhado no lado em que está
+function obstaculo(q, o, n) {
+  const d = q.dir,
+    y = piso(o.x) + trilho(d, o.k),
+    cone = (x, yy, caido) => {
+      c.save();
+      c.translate(x, yy);
+      if (caido) c.rotate(1.35);
+      R(c, -11, -3, 22, 4, 1, '#f0921e');
+      Pt(c, '#f0921e', ['M', -7, -3, 'L', -2.5, -30, 'L', 2.5, -30, 'L', 7, -3, 'Z']);
+      Pt(c, '#fff6e6', ['M', -5.2, -14, 'L', -3.8, -22, 'L', 3.8, -22, 'L', 5.2, -14, 'Z']);
+      c.restore();
+    },
+    cavalete = (x, yy, caido) => {
+      c.save();
+      c.translate(x, yy);
+      if (caido) c.rotate(-1.3);
+      for (const dx of [-15, 13]) Ln(c, 3, mix('#6b727c', '#27363e', n), dx - 3, 0, dx + 1, -30, dx + 5, 0);
+      R(c, -22, -34, 44, 13, 2, '#fff6e6');
+      for (let i = 0; i < 4; i++)
+        Pt(c, '#f0921e', [
+          'M',
+          -20 + i * 11,
+          -21,
+          'L',
+          -14 + i * 11,
+          -34,
+          'L',
+          -8 + i * 11,
+          -34,
+          'L',
+          -14 + i * 11,
+          -21,
+          'Z',
+        ]);
+      c.restore();
+    };
+  if (o.t == 0) {
+    O(c, o.x, y + 1, 23, mix('#3a3c42', '#141c22', n), 6);
+    O(c, o.x + 2, y + 2, 16, mix('#202126', '#0c1216', n), 3.8);
+    Ln(c, 1.2, '#00000055', o.x - 22, y, o.x - 34, y - 3, o.x - 40, y + 2);
+    Ln(c, 1.2, '#00000055', o.x + 22, y + 1, o.x + 33, y + 4);
+  } else if (o.t == 1) cone(o.x, y, o.h);
+  else if (o.t == 2) O(c, o.x, y + 2, 36, mix('#8fc4cf', '#2a5a66', n) + 'cc', 5);
+  else if (o.t == 3) {
+    O(c, o.x, y - 6, 15, mix('#7d7f86', '#2c3a40', n), 11);
+    O(c, o.x - 4, y - 10, 6, mix('#9a9ca3', '#3a4a50', n), 3.6);
+    O(c, o.x + 17, y - 3, 6, mix('#6d6f76', '#27353a', n), 4.4);
+  } else if (o.t == 4) O(c, o.x, y + 1, 34, mix('#e3cf9a', '#4a4a3c', n), 4.4);
+  else if (o.t == 5) {
+    O(c, o.x, y + 1, 34, mix('#8d8a84', '#2a3336', n) + 'bb', 4.6);
+    for (let i = 0; i < 12; i++)
+      O(
+        c,
+        o.x - 28 + ((i * 17) % 56),
+        y - 1 + ((i * 7) % 5),
+        1.6 + (i % 3) * 0.6,
+        mix(i % 2 ? '#c9c4b8' : '#6f6c66', '#27343a', n),
+      );
+  } else if (o.t == 6) cavalete(o.x, y, o.h);
+  else if (o.t == 7) {
+    const tri = mix('#d8432f', '#5a2a30', n * 0.5);
+    O(c, o.x + 12, y - 5, 16, mix('#1b1b1f', '#0c1014', n), 6);
+    O(c, o.x + 12, y - 6, 8, mix('#62656d', '#22313b', n), 2.6);
+    Pt(c, 0, ['M', o.x - 22, y, 'L', o.x - 12, y - 19, 'L', o.x - 2, y, 'Z'], tri, 3.4);
+  } else {
+    const ini = d > 0 ? o.x : o.x + o.w;
+    cavalete(ini, y, o.h);
+    for (let x = o.x + 34; x < o.x + o.w - 20; x += 62) cone(x, y, o.h && Math.abs(x - ini) < 230);
+    cavalete(d > 0 ? o.x + o.w : o.x, y, 0);
+  }
+}
+// asfalto, trânsito, obstáculos, a moto e tudo o que fica na frente dela
+function estPista(q, X) {
+  const { n, L, Wd, D, bA, bB, k, d, vg } = X,
+    asf = mix('#62656d', '#22313b', n),
+    acost = mix('#74777d', '#293840', n);
   poli(
-    (x) => piso(x) - 44,
-    (x) => piso(x) + 22,
-    mix('#62656d', '#22313b', n),
+    X,
+    (x) => piso(x) + BL,
+    (x) => piso(x) + BN,
+    asf,
+  );
+  poli(
+    X,
+    (x) => piso(x) + BL,
+    (x) => piso(x) + LL,
+    acost,
+  );
+  poli(
+    X,
+    (x) => piso(x) + LN,
+    (x) => piso(x) + BN,
+    acost,
   );
   c.lineCap = 'butt';
-  for (const [dy, lw, cor] of [
-    [-40.5, 2, '#f3ede2cc'],
-    [18.5, 2.6, '#f3ede2dd'],
+  for (const [dy, lw] of [
+    [LL, 2],
+    [LN, 2.6],
   ]) {
-    c.strokeStyle = cor;
+    c.strokeStyle = '#f3ede2dd';
     c.lineWidth = lw;
     c.beginPath();
     for (let x = L; x <= D + 16; x += 16) x == L ? c.moveTo(x, piso(x) + dy) : c.lineTo(x, piso(x) + dy);
@@ -1083,100 +1292,87 @@ function drawEstrada(q) {
   }
   for (let i = Math.floor(L / 96) - 1; i * 96 < D; i++) {
     const x = i * 96;
-    Ln(c, 2.6, mix('#f2c230', '#8a7a3a', n * 0.5), x, piso(x) - 13, x + 46, piso(x + 46) - 13);
+    Ln(c, 2.6, mix('#f2c230', '#8a7a3a', n * 0.5), x, piso(x) + LC, x + 46, piso(x + 46) + LC);
   }
-  const carros = () => {
-      for (const o of q.tr) if (vis(o.x, 300)) carro(o, piso(o.x) + (d > 0 ? -22 : 13), d > 0 ? 0.94 : 1.08);
-    },
-    cena = () => {
-      for (const o of q.ob) {
-        if (!vis(o.x, 70)) continue;
-        const y = piso(o.x) + ly;
-        if (o.t == 0) {
-          O(c, o.x, y + 1, 23, mix('#3a3c42', '#141c22', n), 6);
-          O(c, o.x + 2, y + 2, 16, mix('#202126', '#0c1216', n), 3.8);
-          Ln(c, 1.2, '#00000055', o.x - 22, y, o.x - 34, y - 3, o.x - 40, y + 2);
-          Ln(c, 1.2, '#00000055', o.x + 22, y + 1, o.x + 33, y + 4);
-        } else if (o.t == 1) {
-          c.save();
-          c.translate(o.x, y);
-          if (o.h) c.rotate(1.35);
-          R(c, -11, -3, 22, 4, 1, '#f0921e');
-          Pt(c, '#f0921e', ['M', -7, -3, 'L', -2.5, -30, 'L', 2.5, -30, 'L', 7, -3, 'Z']);
-          Pt(c, '#fff6e6', ['M', -5.2, -14, 'L', -3.8, -22, 'L', 3.8, -22, 'L', 5.2, -14, 'Z']);
-          c.restore();
-        } else if (o.t == 3) {
-          O(c, o.x, y - 6, 15, mix('#7d7f86', '#2c3a40', n), 11);
-          O(c, o.x - 4, y - 10, 6, mix('#9a9ca3', '#3a4a50', n), 3.6);
-          O(c, o.x + 17, y - 3, 6, mix('#6d6f76', '#27353a', n), 4.4);
-        } else O(c, o.x, y + 2, 36, o.t == 2 ? mix('#8fc4cf', '#2a5a66', n) + 'cc' : mix('#e3cf9a', '#4a4a3c', n), 5);
-      }
-      for (const o of q.no)
-        if (!o.g && vis(o.x, 40)) {
-          const y = piso(o.x) + ly + o.y + Math.sin(T * 2.4 + o.i) * 4;
+  // de trás para a frente: o que está mais longe da câmera primeiro
+  const lado = q.kp > 0.5 ? 1 : 0,
+    fila = [];
+  for (const o of q.tr)
+    if (vis(o.x, 300))
+      fila.push([o.v < 0 ? -22 : 13, () => carro(o, piso(o.x) + (o.v < 0 ? -22 : 13), o.v < 0 ? 0.94 : 1.08)]);
+  for (const o of q.ob)
+    if (vis(o.t == 8 ? o.x + o.w / 2 : o.x, o.t == 8 ? o.w / 2 + 60 : 70))
+      fila.push([trilho(d, o.k) - 0.5, () => obstaculo(q, o, n)]);
+  for (const o of q.no)
+    if (!o.g && vis(o.x, 40))
+      fila.push([
+        trilho(d, o.k) - 0.2,
+        () => {
+          const y = piso(o.x) + trilho(d, o.k) - 46 + Math.sin(T * 2.4 + o.i) * 4;
           glow(o.x, y, 24, '#ffd98a77');
           Ln(c, 2.6, '#fff6e6', o.x + 4, y + 4, o.x + 4, y - 12, o.x + 13, y - 9);
           O(c, o.x, y + 5, 5.4, '#f0921e', 4.2);
-        }
-      c.save();
-      c.translate(q.x, q.y + ly);
-      c.scale(d * es, es);
-      c.rotate(q.a);
-      moto(c, 0, 2, 1, q.od / 13, 1);
-      person(c, 'teo', -9, -13.5, 0.95, { sit: 1, ride: 1, arm: 'bar', helm: 1, mood: 1 });
-      c.restore();
-      if (n > 0.3) glow(q.x + d * 86, q.y + ly - 34, 96, '#fff1c066', n);
-    };
-  if (d > 0) {
-    carros();
-    cena();
-  } else {
-    cena();
-    carros();
+        },
+      ]);
+  if (!q.pe)
+    fila.push([
+      trilho(d, lado),
+      () => {
+        const ty = trilho(d, q.kp),
+          es = TAM[d][0] + (TAM[d][1] - TAM[d][0]) * q.kp;
+        c.save();
+        c.translate(q.x, q.y + ty);
+        c.scale(d * es, es);
+        c.rotate(q.a + (q.tk - q.kp) * (d > 0 ? 0.07 : -0.07));
+        moto(c, 0, 2, 1, q.od / 13, 1);
+        person(c, 'teo', -9, -13.5, 0.95, { sit: 1, ride: 1, arm: 'bar', helm: 1, mood: 1 });
+        c.restore();
+        if (n > 0.3) glow(q.x + d * 86, q.y + ty - 34, 96, '#fff1c066', n);
+      },
+    ]);
+  fila.sort((a, b) => a[0] - b[0]);
+  for (const f of fila) f[1]();
+  for (const f of q.fx) {
+    c.globalAlpha = cl(f.l * 1.6, 0, 0.8);
+    O(c, f.x, f.y, f.r || 3, f.c || '#c9ccd2');
   }
+  c.globalAlpha = 1;
   // margem de cá
   poli(
-    (x) => piso(x) + 22,
+    X,
+    (x) => piso(x) + BN,
     () => 900,
     vg,
   );
   c.strokeStyle = mix(mix('#b9a98c', '#d9c690', bB == 3 ? k : 0), '#2a3a3c', n);
   c.lineWidth = 6;
   c.beginPath();
-  for (let x = L; x <= D + 16; x += 16) x == L ? c.moveTo(x, piso(x) + 25) : c.lineTo(x, piso(x) + 25);
+  for (let x = L; x <= D + 16; x += 16) x == L ? c.moveTo(x, piso(x) + BN + 3) : c.lineTo(x, piso(x) + BN + 3);
   c.stroke();
   for (let i = Math.floor(L / 300); i * 300 < D + 20; i++) {
     const x = i * 300 + 60,
-      y = piso(x) + 26;
+      y = piso(x) + BN + 4;
     R(c, x - 2, y - 15, 4, 17, 1, mix('#f3ede2', '#5a6a70', n));
     R(c, x - 2, y - 12, 4, 4, 0, n > 0.3 ? '#ff6a4a' : '#d8432f');
   }
-  const tufo = mix(
-    mix(['#5b8a40', '#4a7a42', '#5f9044', '#c9b77e'][bA], ['#5b8a40', '#4a7a42', '#5f9044', '#c9b77e'][bB], k),
-    '#12302c',
-    n,
-  );
+  const TF = ['#5b8a40', '#4a7a42', '#5f9044', '#c9b77e'],
+    tufo = mix(mix(TF[bA], TF[bB], k), '#12302c', n);
   for (let i = Math.floor(L / 24); i * 24 < D; i++) {
     const x = i * 24 + ((i * 13) % 11),
-      y = piso(x) + 34 + hx(i) * 70;
+      y = piso(x) + BN + 12 + hx(i) * 70;
     Ln(c, 1.7, tufo, x, y, x - 2 + Math.sin(T * 2 + i) * 1.6, y - 7 - ((i * 7) % 6));
-    if (i % 9 == 4 && bB != 3) O(c, x + 6, y - 2, 2.6, ['#f6b93b', '#fff6e6', '#c2417a'][i % 3]);
+    if (i % 9 == 4 && bB != 3) O(c, x + 6, y - 2, 2.6, ['#f6b93b', '#fff6e6', '#c2417a'][m3(i)]);
   }
-  for (const f of q.fx) {
-    c.globalAlpha = cl(f.l * 1.6, 0, 0.8);
-    O(c, f.x, f.y + ly, f.r || 3, f.c || '#c9ccd2');
-  }
-  c.globalAlpha = 1;
-  c.fillStyle = grad(262, 520, '#0b2a2a00', '#0b2a2a40');
-  c.fillRect(L, 258, Wd, 700);
+  c.fillStyle = grad(290, 540, '#0b2a2a00', '#0b2a2a40');
+  c.fillRect(L, 286, Wd, 700);
   // primeiro plano: moitas e pedras passam mais depressa que a pista
   const bb = k > 0.5 ? bB : bA;
   for (let i = Math.floor((L - 240 + cam * 0.35) / 380); ; i++) {
     const x = i * 380 - cam * 0.35 + hx(i + 40) * 160;
     if (x > D + 240) break;
     const h = hx(i + 11),
-      y = 306 + hx(i + 23) * 120,
-      z = 1.05 + (y - 306) / 170;
+      y = 330 + hx(i + 23) * 120,
+      z = 1.05 + (y - 330) / 170;
     if (bb == 3 || h > 0.66) {
       const cor = mix(bb == 3 ? '#9aae5a' : '#4f8a44', '#12302c', n);
       for (let j = 0; j < 9; j++)
@@ -1199,7 +1395,7 @@ function drawEstrada(q) {
           x - 16 * z + j * 13 * z,
           y - (16 + (j % 2) * 8) * z,
           2.8 * z,
-          ['#f6b93b', '#fff6e6', '#c2417a'][(i + j) % 3],
+          ['#f6b93b', '#fff6e6', '#c2417a'][m3(i + j)],
         );
     } else {
       O(c, x, y - 9 * z, 24 * z, mix('#8b8e95', '#2c3a40', n), 14 * z);
@@ -1207,8 +1403,12 @@ function drawEstrada(q) {
       O(c, x + 26 * z, y - 4 * z, 11 * z, mix('#7d7f86', '#27353a', n), 7 * z);
     }
   }
-  c.globalAlpha = 1;
   if (chuva()) rain();
+}
+function drawEstrada(q) {
+  const X = estCtx(q);
+  estFundo(q, X);
+  estPista(q, X);
 }
 // quadro pequeno de cada parada, para os diálogos
 function vistaEstrada(m, tp) {
@@ -1219,6 +1419,7 @@ function vistaEstrada(m, tp) {
   m.height = h * d;
   const g = m.getContext('2d');
   g.scale(d, d);
+  if (tp == 'luneta') return vistaLuneta(g, w, h);
   const s = sky(S.t),
     n = nightK(S.t),
     q = g.createLinearGradient(0, 0, 0, h),
@@ -1359,4 +1560,751 @@ function vistaEstrada(m, tp) {
     person(g, 'teo', -9, -15.5, 0.95, { sit: 1, ride: 1, arm: 'bar', helm: 1, mood: 1 });
     g.restore();
   }
+}
+
+/* ---------- as paradas, a pé ---------- */
+LOOK.zefa = {
+  s: '#a86b4c',
+  h: '#ecebe6',
+  hs: 'bun',
+  c: '#fff6e6',
+  ct: 'avental',
+  c2: '#b5533c',
+  p: '#4a3f4f',
+  saia: 1,
+  velho: 1,
+  n: 'Dona Zefa',
+  bg: '#d9a05c',
+  tom: 280,
+};
+const LX = 330,
+  PMUS = { cafe: 'parque', mirante: 'parque', posto: 'rua', praia: 'padaria' },
+  // o que já foi feito nesta visita à parada
+  feito = (k) => V.vis[V.pe][k],
+  marca = (k) => {
+    V.vis[V.pe][k] = 1;
+    guardaViagem();
+  },
+  PSPOT = {
+    cafe: [
+      { x: LX - 39, l: 'Entrar no café', h: -112, f: () => entraCafe() },
+      { x: LX - 84, l: 'Fazer carinho', h: -62, f: () => caoEstrada(), if: () => !feito('c') },
+    ],
+    mirante: [{ x: LX, l: 'Subir no mirante', h: -112, f: () => go('mirante', 70) }],
+    posto: [
+      { x: LX - 41, l: 'Carregar a moto', h: -112, f: () => cargaPosto() },
+      { x: LX - 179, l: 'Lojinha', h: -112, f: () => lojinha() },
+      { x: LX, l: 'Sentar no banco', h: -70, f: () => bancoPosto() },
+    ],
+    praia: [
+      { x: LX - 25, l: 'Quiosque', h: -112, f: () => quiosque() },
+      { x: LX - 171, l: 'Descer para a areia', h: -112, f: () => go('praia', 70) },
+    ],
+  };
+// O pátio da parada é a própria estrada, vista de perto: a cena só muda o ponto de vista.
+SC.parada = {
+  est: 1,
+  w: 660,
+  get mus() {
+    return V && V.pe ? PMUS[parada(V.pe).k] : 'rua';
+  },
+  get spots() {
+    if (!V || !V.pe) return [];
+    const p = parada(V.pe);
+    return [...PSPOT[p.k], { x: V.px - p.x + LX, l: 'Subir na moto', h: -100, f: () => partida() }];
+  },
+  // desenha nas coordenadas da estrada, com o chão do pátio na altura do chão das cenas
+  muda(f) {
+    const q = V;
+    if (!q || !q.pe) return;
+    const p = parada(q.pe),
+      ox = p.x - LX,
+      c0 = cam;
+    cam += ox;
+    c.save();
+    c.translate(-ox, FL - piso(p.x) - PATIO);
+    try {
+      f(q, p);
+    } finally {
+      c.restore();
+      cam = c0;
+    }
+  },
+  draw() {
+    this.muda((q) => {
+      const dt = cl(T - (q.tT || T), 0, 0.05);
+      q.tT = T;
+      transito(q, dt, 1);
+      q.X = estCtx(q);
+      estFundo(q, q.X);
+      moto(c, q.px, piso(q.px) + PATIO + 14, q.dir);
+    });
+  },
+  frente() {
+    this.muda((q) => q.X && estPista(q, q.X));
+  },
+};
+function entraCafe() {
+  if (S.t < 360 || S.t >= 1320) return toast('O café abre das 6h às 22h.');
+  go('cafeserra', 72);
+}
+function caoEstrada() {
+  marca('c');
+  gasta(2, 0, 4);
+  snd(520, 0.1, 'triangle', 0.05, 380);
+  toast('O cachorro abre um olho, aprova o carinho e volta a dormir. Ânimo +4', 3800);
+}
+async function balcaoSerra() {
+  const cheia = S.moto.bat >= 99 || feito('b'),
+    i = await ask(
+      [
+        'Veio de moto com esse vento? Senta, que o café é passado na hora.',
+        'Aqui ninguém tem pressa, moço. Só o ônibus das seis.',
+        'Tomada tem, ali atrás do balcão. Moto que não faz barulho, onde já se viu.',
+        'O bolo de milho saiu agora. O cachorro já pediu o dele.',
+      ][(S.day + V.pe) % 4],
+      [
+        { t: cheia ? 'A moto já está carregada' : 'Carregar a moto na tomada: +30%, 30 min', off: cheia },
+        {
+          t: feito('p') ? 'Pão de queijo já no bolso' : 'Pão de queijo para a viagem: R$ 5',
+          off: S.m < 5 || feito('p'),
+        },
+        'Só dar bom dia',
+      ],
+      'zefa',
+      1,
+    );
+  fecha();
+  if (i == 0) {
+    marca('b');
+    carga(30);
+    gasta(30);
+    toast('Meia hora de prosa e a bateria subiu 30%.');
+  } else if (i == 1) {
+    marca('p');
+    gasta(3, 8, 2, -5);
+    good();
+    toast('Quentinho, no saquinho de papel. Energia +8');
+  }
+}
+function fogaoLenha() {
+  if (feito('f')) return toast('A chaleira chia. O fogo vai bem.');
+  marca('f');
+  gasta(5, 2, 5);
+  toast('Mãos no calor do fogão. Ânimo +5');
+}
+async function luneta() {
+  const f = V.vis[V.pe],
+    L = [
+      'Lá embaixo, a cidade cabe entre dois dedos. O CAPS é o pontinho amarelo.',
+      'Um gavião plana na altura dos olhos, sem bater as asas.',
+      'A estrada aparece e some entre os morros, feito linha de costura.',
+      'No rio, um barquinho parado. Alguém pescando, ou só fugindo de casa.',
+    ];
+  f.ln = (f.ln || 0) + 1;
+  await ask(
+    `<canvas class="vista" data-v="luneta"></canvas><h2>Luneta</h2><p>${L[(V.pe + f.ln) % 4]}</p>`,
+    ['Guardar a vista'],
+    0,
+    1,
+    1,
+  );
+  fecha();
+  if (f.ln == 1) {
+    guardaViagem();
+    gasta(5, 0, 5);
+  }
+}
+async function bancoMirante() {
+  if (feito('a')) return toast('Já sentou aqui. A vista continua no lugar.');
+  await ask(
+    '<h2>Banco do mirante</h2><p>Capacete no colo, vento no rosto. Acompanhe o círculo: ele cresce, você inspira; ele diminui, você solta o ar.</p><div class="resp"><i></i></div>',
+    ['Levantar'],
+  );
+  fecha();
+  marca('a');
+  gasta(20, 4, 12);
+  toast('Ânimo +12, energia +4');
+}
+function fotoMae() {
+  if (feito('m')) return toast('A foto já foi. A mãe respondeu com três corações.');
+  marca('m');
+  gasta(5, 0, 4);
+  snd(1200, 0.05, 'square', 0.04);
+  toast('Foto enviada. Mãe: “Que lindo, filho! Está de capacete?” Ânimo +4', 4400);
+}
+function cargaPosto() {
+  if (S.moto.bat >= 99) return toast('Bateria cheia.');
+  if (caro(6)) return;
+  carga(100);
+  gasta(25, 0, 0, -6);
+  good();
+  toast('Carga rápida: 25 minutos e a bateria está em 100%.');
+}
+async function lojinha() {
+  const i = await ask(
+    '<h2>Lojinha do posto</h2><p>Geladeira zumbindo, rádio baixinho e uma máquina de café com o botão gasto.</p>',
+    [
+      { t: feito('p') ? 'Lanche feito' : 'Água e paçoca: R$ 5', off: S.m < 5 || feito('p') },
+      { t: feito('k') ? 'Café tomado' : 'Café da máquina: R$ 3', off: S.m < 3 || feito('k') },
+      'Só olhar',
+    ],
+    0,
+    1,
+    1,
+  );
+  fecha();
+  if (i == 0) {
+    marca('p');
+    gasta(5, 8, 2, -5);
+    toast('Energia +8');
+  } else if (i == 1) {
+    marca('k');
+    gasta(5, 6, -1, -3);
+    toast('Ruim como prometido, mas acorda. Energia +6');
+  }
+}
+function bancoPosto() {
+  if (feito('a')) return toast('O banco continua na sombra.');
+  marca('a');
+  gasta(15, 6, 3);
+  toast('Quinze minutos de sombra. Energia +6');
+}
+async function quiosque() {
+  const i = await ask(
+    '<h2>Quiosque</h2><p>Teto de palha, rádio ligado e uma tomada disputada atrás do balcão.</p>',
+    [
+      { t: feito('b') ? 'Coco tomado' : 'Água de coco: R$ 7, e a moto carrega +25%', off: S.m < 7 || feito('b') },
+      'Só olhar o mar',
+    ],
+    0,
+    1,
+    1,
+  );
+  fecha();
+  if (i == 0) {
+    marca('b');
+    carga(25);
+    gasta(20, 10, 4, -7);
+    good();
+    toast('Coco gelado, canudo de papel. Energia +10');
+  }
+}
+function guardaSol() {
+  if (feito('g')) return toast('A cadeira já tem o seu formato.');
+  marca('g');
+  gasta(25, 10, 6);
+  toast('Cadeira de praia, pé na areia. Energia +10');
+}
+function conchas() {
+  if (feito('h')) return toast('O bolso da jaqueta já está cheio.');
+  marca('h');
+  gasta(10, 0, 6);
+  toast('Três conchas no bolso da jaqueta. Uma é para a Nair. Ânimo +6', 4200);
+}
+function marPes() {
+  if (feito('a')) return toast('A calça ainda está molhada da primeira vez.');
+  marca('a');
+  gasta(30, 5, 16);
+  good();
+  toast('Água fria até o tornozelo. Ânimo +16');
+}
+function cao(x, y, n = 0) {
+  const cor = mix('#c98d57', '#3a3430', n),
+    esc2 = mix('#8f5a3b', '#2a2624', n);
+  O(c, x, y - 1, 24, '#0003', 4);
+  Ln(c, 3.4, cor, x - 17, y - 6, x - 26, y - 3);
+  O(c, x, y - 8, 19, cor, 8.5);
+  O(c, x + 17, y - 7, 8.5, cor, 6.5);
+  O(c, x + 24, y - 5, 4, esc2, 3);
+  Pt(c, esc2, ['M', x + 11, y - 12, 'L', x + 14, y - 1, 'L', x + 19, y - 11, 'Z']);
+  txt('z', x + 28 + Math.sin(T) * 2, y - 20 - ((T * 6) % 12), 9, '#ffffffaa');
+}
+function ceu(n, sy0 = 58) {
+  const s = sky(S.t),
+    L = cam - 20,
+    Wd = vw + 40;
+  c.fillStyle = grad(-300, 230, s[0], s[1]);
+  c.fillRect(L, -900, Wd, 1500);
+  const sx = cam + vw * 0.72,
+    sy = n > 0.5 ? sy0 - 44 : sy0;
+  glow(sx, sy, 130, '#ffe9a866', 0.9);
+  O(c, sx, sy, 25, n > 0.5 ? '#fff6e6' : '#fff3c4');
+  for (let i = 0; i < 5; i++) {
+    const x = L + ((((i * 310 - cam * 0.05 + T * 4) % (Wd + 240)) + Wd + 240) % (Wd + 240)) - 120,
+      y = sy0 - 40 + ((i * 47) % 70),
+      cor = mix('#ffffff', '#3a5a66', n) + (n > 0.5 ? '55' : 'aa');
+    O(c, x, y, 44, cor, 11);
+    O(c, x + 26, y - 8, 28, cor, 11);
+    O(c, x - 28, y + 3, 26, cor, 8);
+  }
+}
+// janela do café: a serra lá fora e, de vez em quando, um caminhão
+function janelaSerra(x, y, w, h) {
+  const s = sky(S.t),
+    n = nightK(S.t),
+    serra = (b, a, f, cor, ph) => {
+      c.fillStyle = cor;
+      c.beginPath();
+      c.moveTo(x, y + h);
+      for (let X = x; X <= x + w + 4; X += 4)
+        c.lineTo(X, y + b - a * Math.sin(X * f + ph) - a * 0.4 * Math.sin(X * f * 2.3 + ph * 2));
+      c.lineTo(x + w + 4, y + h);
+      c.fill();
+    };
+  R(c, x - 7, y - 7, w + 14, h + 14, 4, '#5b3a2e');
+  c.save();
+  c.beginPath();
+  c.rect(x, y, w, h);
+  c.clip();
+  c.fillStyle = grad(y, y + h, s[0], s[1]);
+  c.fillRect(x, y, w, h);
+  O(c, x + w * 0.78, y + h * 0.26, 9, n > 0.5 ? '#fff6e6' : '#fff3c4');
+  serra(h * 0.52, 13, 0.035, mix('#aec6d2', '#1f4a58', n), 1);
+  serra(h * 0.68, 9, 0.05, mix('#8ab2a4', '#1a4850', n), 3);
+  serra(h * 0.86, 4, 0.08, mix('#62997f', '#164246', n), 5);
+  for (let i = 0; i < 5; i++) arv(x + 14 + i * (w / 5) + (i % 2) * 6, y + h + 5, 0.34 + (i % 3) * 0.08, n, 1);
+  const u = (T * 55) % 1100;
+  if (u < w + 90) {
+    const X = x + w + 20 - u,
+      Y = y + h - 5;
+    R(c, X, Y - 20, 46, 17, 2, mix('#d8432f', '#3a2a30', n));
+    R(c, X - 15, Y - 15, 15, 12, 2, mix('#f3ede2', '#3a4c52', n));
+    for (const dx of [-8, 10, 36]) O(c, X + dx, Y - 2, 4, '#1b1b1f');
+  }
+  if (chuva())
+    for (let i = 0; i < 20; i++) {
+      const X = x + ((i * 41) % w),
+        Y = y + ((T * 150 + i * 37) % h);
+      Ln(c, 1, '#ffffff88', X, Y, X - 2, Y + 9);
+    }
+  c.restore();
+  R(c, x + w / 2 - 2, y, 4, h, 0, '#5b3a2e');
+  R(c, x, y + h / 2 - 2, w, 4, 0, '#5b3a2e');
+  R(c, x - 11, y + h + 5, w + 22, 6, 2, '#7b4a2f');
+}
+SC.cafeserra = {
+  est: 1,
+  w: 560,
+  mus: 'cafe',
+  draw() {
+    room(560, '#e7cfa9', '#9a6a44', '#7b4a2f', '#5b3a2e');
+    for (let i = -3; i < 22; i++) Ln(c, 1.2, '#5b3a2e22', i * 38, -500, i * 38, FL - 66);
+    door(46, '#7b4a2f', 'Estrada');
+    janelaSerra(98, 82, 150, 82);
+    // prateleira de compotas e queijos
+    for (const y of [100, 138]) R(c, 276, y, 100, 5, 2, '#7b4a2f');
+    for (let i = 0; i < 5; i++) {
+      R(c, 283 + i * 18, 80, 13, 20, 3, ['#c2573a', '#e3b04b', '#8a4a6a', '#d99a4a', '#7a9a56'][i]);
+      R(c, 282 + i * 18, 77, 15, 5, 2, '#f3ede2');
+    }
+    O(c, 298, 129, 14, '#f0d48a', 8.6);
+    O(c, 298, 126, 14, '#f7e3a6', 6);
+    O(c, 334, 131, 11, '#f0d48a', 6.6);
+    R(c, 352, 118, 16, 20, [6, 6, 2, 2], '#3c6fb0');
+    // quadro do dia
+    R(c, 396, 62, 80, 86, 3, '#7b4a2f');
+    R(c, 401, 67, 70, 76, 2, '#26302c');
+    txt('Hoje tem', 436, 83, 11, '#f3ede2');
+    ['Café no bule  5', 'Pão na chapa  4', 'Bolo de milho  7', 'Queijo fresco  6'].forEach((k, i) =>
+      txt(k, 436, 98 + i * 12, 8.2, i ? '#c9d3c6' : '#f6b93b'),
+    );
+    // Dona Zefa e o balcão
+    person(c, 'zefa', 226, FL - 6, 1, {});
+    R(c, 166, FL - 48, 120, 48, 4, '#8f5a3b');
+    for (let i = 1; i < 6; i++) Ln(c, 1.2, '#00000022', 166 + i * 20, FL - 46, 166 + i * 20, FL - 2);
+    R(c, 160, FL - 54, 132, 8, 3, '#d9a05c');
+    R(c, 176, FL - 80, 22, 26, [7, 7, 3, 3], '#3c6fb0');
+    Ln(c, 3.4, '#3c6fb0', 198, FL - 70, 207, FL - 77);
+    O(c, 187, FL - 81, 5, '#2b4f80', 2.6);
+    for (let i = 0; i < 2; i++)
+      O(c, 208 + Math.sin(T * 1.4 + i) * 2, FL - 84 - ((T * 9 + i * 9) % 18), 2.4, '#ffffff77');
+    R(c, 250, FL - 66, 30, 12, 2, '#e8bd4a');
+    R(c, 246, FL - 56, 38, 3, 1, '#f3ede2');
+    // fogão a lenha, com a chaleira
+    const fx = 318,
+      br = 0.75 + 0.25 * Math.sin(T * 7);
+    R(c, fx + 46, -500, 12, FL - 60 + 500, 0, '#3a3432');
+    R(c, fx, FL - 58, 70, 58, 4, '#4a4340');
+    R(c, fx - 4, FL - 63, 78, 7, 2, '#2b2320');
+    R(c, fx + 9, FL - 42, 32, 26, 3, '#1b1b1f');
+    O(c, fx + 25, FL - 27, 9 + Math.sin(T * 9) * 1.5, '#f0921e', 8);
+    O(c, fx + 25, FL - 25, 5, '#ffe27a', 4.4);
+    glow(fx + 25, FL - 28, 64, '#ff9a3c66', br);
+    R(c, fx + 8, FL - 79, 26, 16, [9, 9, 3, 3], '#c9ced4');
+    Ln(c, 3, '#c9ced4', fx + 34, FL - 70, fx + 42, FL - 76);
+    Ln(c, 2, '#2b2320', fx + 12, FL - 80, fx + 21, FL - 88, fx + 30, FL - 80);
+    for (let i = 0; i < 3; i++)
+      O(c, fx + 44 + Math.sin(T * 1.2 + i) * 3, FL - 82 - ((T * 11 + i * 10) % 30), 2.6 + i * 0.6, '#ffffff66');
+    for (let i = 0; i < 6; i++) {
+      const X = 508 + (i % 3) * 15 + (i > 2 ? 7 : 0),
+        Y = FL - 8 - (i > 2 ? 13 : 0);
+      O(c, X, Y, 7.4, '#8f5a3b');
+      O(c, X, Y, 4.4, '#d9a05c');
+    }
+    // mesa da janela, com toalha xadrez
+    cadeira(426);
+    if (!P.sit) mesa2(462, '#fffaf0', 0);
+    for (let i = 0; i < 6; i++)
+      for (let j = 0; j < 2; j++) R(c, 434 + i * 9, FL - 45 + j * 7, 9, 7, 0, (i + j) % 2 ? '#d8432f' : '#fff6e6');
+    cao(106, FL + 5);
+    for (const q of [226, 462]) lamp(q, 22, 0.3, '#b5533c');
+  },
+  luz: [
+    [226, 42, 170],
+    [462, 42, 180],
+    [343, 222, 120, '#ff9a3c'],
+  ],
+  spots: [
+    { x: 46, l: 'Sair', h: -166, f: () => go('parada', LX - 39) },
+    { x: 226, l: 'Balcão', f: () => balcaoSerra() },
+    { x: 350, l: 'Fogão a lenha', h: -104, f: () => fogaoLenha() },
+    { x: 440, l: 'Sentar', f: () => sentar() },
+  ],
+};
+SC.mirante = {
+  est: 1,
+  w: 720,
+  mus: 'parque',
+  draw() {
+    const n = nightK(S.t),
+      L = cam - 20,
+      Wd = vw + 40,
+      mad = mix('#9a6a44', '#2c2a2c', n * 0.8),
+      mad2 = mix('#5b3a2e', '#22201f', n * 0.8);
+    ceu(n, 10);
+    morro(0.97, 100, 76, mix('#b7ccd6', '#1f4a58', n), 4, 0.0045, 0.012);
+    morro(0.93, 134, 60, mix('#93b6ae', '#1a4850', n), 5, 0.006, 0.016);
+    c.fillStyle = mix('#f1f6f2', '#2a5560', n) + '55';
+    c.fillRect(L, 142, Wd, 14);
+    morro(0.86, 170, 44, mix('#6fa086', '#164246', n), 6, 0.007, 0.018);
+    // o vale lá embaixo: campos, rio e uma cidade pequenininha
+    c.fillStyle = mix('#8fbd76', '#163e3c', n);
+    c.fillRect(L, 188, Wd, 400);
+    camada(0.8, 150, (x, i) => {
+      const y = 196 + hx(i) * 30;
+      Pt(c, mix(['#a6cc7a', '#d9cf7a', '#7fb268'][m3(i)], '#163e3c', n), [
+        'M',
+        x,
+        y,
+        'L',
+        x + 96,
+        y - 4,
+        'L',
+        x + 118,
+        y + 12,
+        'L',
+        x + 18,
+        y + 17,
+        'Z',
+      ]);
+    });
+    const rio = (x, o) => 205 + o + 6 * Math.sin((x - cam * 0.8) * 0.006 + o * 0.2);
+    c.fillStyle = mix('#a3d7de', '#2a6070', n);
+    c.beginPath();
+    c.moveTo(L, rio(L, 0));
+    for (let x = L; x <= L + Wd + 14; x += 14) c.lineTo(x, rio(x, 0));
+    for (let x = L + Wd + 14; x >= L; x -= 14) c.lineTo(x, rio(x, 9));
+    c.fill();
+    camada(0.8, 1000, (x) => {
+      const X = x + 300,
+        cor = mix('#f3ede2', '#35505a', n),
+        tl = mix('#c96a4a', '#3a3238', n);
+      for (let i = 0; i < 9; i++) {
+        const hx2 = X + i * 15 - (i % 2) * 4,
+          hy = 197 - (i % 3) * 3;
+        R(c, hx2, hy - 8, 11, 8, 1, cor);
+        Pt(c, tl, ['M', hx2 - 2, hy - 8, 'L', hx2 + 5.5, hy - 14, 'L', hx2 + 13, hy - 8, 'Z']);
+        if (n > 0.4) R(c, hx2 + 3, hy - 6, 3, 3, 0, '#ffd98a');
+      }
+      R(c, X + 62, 174, 8, 22, 1, cor);
+      Pt(c, tl, ['M', X + 60, 174, 'L', X + 66, 162, 'L', X + 72, 174, 'Z']);
+      R(c, X + 40, 191, 6, 6, 1, mix('#f6b93b', '#6a5a2a', n));
+    });
+    // gavião
+    {
+      const x = cam + vw * 0.5 + Math.sin(T * 0.3) * vw * 0.3,
+        y = 60 + Math.sin(T * 0.47) * 22,
+        a = Math.sin(T * 0.6) * 2;
+      Ln(c, 2.4, mix('#4a3a30', '#1a2226', n), x - 15, y - 4 + a, x - 4, y, x, y + 2, x + 4, y, x + 15, y - 4 - a);
+    }
+    // encosta de cá: as copas dos pinheiros sobem até o deque
+    morro(0.5, 236, 14, mix('#3f7a58', '#12383a', n), 7);
+    camada(0.5, 72, (x, i) => {
+      if (hx(i + 3) < 0.78) arv(x, crista(x, 0.5, 236, 14, 7, 0.0075, 0.019) + 34, 0.75 + hx(i) * 0.5, n, 1);
+    });
+    // deque de madeira
+    c.fillStyle = mix('#4a3f38', '#161c1e', n);
+    c.fillRect(L, FL + 21, Wd, 900);
+    for (let x = -48; x < 800; x += 112) {
+      R(c, x, FL + 21, 10, 300, 0, mad2);
+      Ln(c, 6, mad2, x + 5, FL + 120, x + 117, FL + 26);
+    }
+    for (let x = -40; x < 790; x += 56) R(c, x, FL - 50, 5, 50, 1, mad2);
+    R(c, -60, FL - 53, 880, 6, 2, mad2);
+    R(c, -60, FL - 29, 880, 3, 1, mad2);
+    R(c, -60, FL, 880, 17, 0, mad);
+    for (let x = -52; x < 820; x += 27) Ln(c, 1, '#00000026', x, FL, x - 5, FL + 17);
+    R(c, -60, FL + 17, 880, 5, 0, mad2);
+    // placa para a estrada
+    R(c, 14, FL - 88, 5, 88, 1, mad2);
+    R(c, -8, FL - 110, 92, 26, 5, mix('#0f6b68', '#0c3a40', n * 0.6));
+    txt('← Estrada', 38, FL - 92, 13, '#fff6e6');
+    // luneta
+    R(c, 298, FL - 64, 5, 64, 1, mix('#6b727c', '#27363e', n));
+    c.save();
+    c.translate(300, FL - 68);
+    c.rotate(-0.22);
+    R(c, -20, -8, 42, 16, 6, mix('#3c6fb0', '#1d3a52', n));
+    O(c, 24, 0, 9, mix('#2b2320', '#14181c', n));
+    O(c, 24, 0, 5.4, mix('#9fd4dc', '#2a5a66', n));
+    c.restore();
+    // banco
+    for (const dx of [444, 502]) R(c, dx, FL - 46, 5, 46, 1, mad2);
+    R(c, 438, FL - 26, 76, 7, 2, mad);
+    R(c, 438, FL - 46, 76, 6, 2, mad);
+    // marco de altitude na ponta
+    R(c, 640, FL - 98, 4, 98, 1, mad2);
+    R(c, 608, FL - 122, 68, 28, 5, mix('#fff6e6', '#55666c', n));
+    txt('1.240 m', 642, FL - 103, 12.5, '#2b2320');
+  },
+  spots: [
+    { x: 46, l: 'Voltar para a estrada', h: -124, f: () => go('parada', LX) },
+    { x: 300, l: 'Luneta', h: -104, f: () => luneta() },
+    { x: 476, l: 'Sentar no banco', h: -84, f: () => bancoMirante() },
+    { x: 640, l: 'Foto para a mãe', h: -138, f: () => fotoMae() },
+  ],
+};
+SC.praia = {
+  est: 1,
+  w: 900,
+  mus: 'padaria',
+  draw() {
+    const n = nightK(S.t),
+      L = cam - 20,
+      Wd = vw + 40,
+      hz = 150,
+      mad = mix('#9a6a44', '#2c2a2c', n * 0.8),
+      mad2 = mix('#5b3a2e', '#22201f', n * 0.8);
+    ceu(n, 50);
+    c.fillStyle = grad(hz, FL, mix('#2f86ad', '#0c3044', n), mix('#8fdbd9', '#1d5a66', n));
+    c.fillRect(L, hz, Wd, 500);
+    camada(0.975, 760, (x, i) => {
+      const w = 90 + hx(i) * 80;
+      Pt(c, mix('#6fa58f', '#1a4852', n), [
+        'M',
+        x - w,
+        hz + 1,
+        'Q',
+        x - w * 0.3,
+        hz - 34 - hx(i + 3) * 20,
+        x + w * 0.2,
+        hz - 14,
+        'Q',
+        x + w * 0.7,
+        hz - 22,
+        x + w,
+        hz + 1,
+        'Z',
+      ]);
+    });
+    for (let i = 0; i < 30; i++) {
+      const x = L + ((((i * 97 + T * 7 - cam * 0.1) % Wd) + Wd) % Wd),
+        y = hz + 6 + ((i * 37) % 64);
+      Ln(c, 1.4, '#ffffff55', x, y, x + 10 + (i % 3) * 6, y);
+    }
+    camada(0.9, 820, (x, i) => {
+      const y = hz + 22 + hx(i) * 22 + Math.sin(T * 1.2 + i) * 1.5;
+      Pt(c, mix('#fff6e6', '#9db4ba', n), ['M', x, y - 34, 'L', x + 18, y - 4, 'L', x, y - 4, 'Z']);
+      Pt(c, mix('#f0921e', '#8a6a4a', n), ['M', x - 2, y - 27, 'L', x - 13, y - 4, 'L', x - 2, y - 4, 'Z']);
+      R(c, x - 16, y - 3, 36, 6, [0, 0, 7, 7], mix('#7b4a2f', '#2a3034', n));
+    });
+    for (let k = 0; k < 3; k++) {
+      c.strokeStyle = '#ffffff' + (n > 0.5 ? '44' : ['66', '99', 'dd'][k]);
+      c.lineWidth = 2 + k * 0.5;
+      c.beginPath();
+      for (let x = L; x <= L + Wd + 12; x += 12) {
+        const y = FL - 42 + k * 12 + 3 * Math.sin((x - cam * (0.3 - k * 0.1)) * 0.02 + T * (1.3 + k * 0.2) + k * 2);
+        x == L ? c.moveTo(x, y) : c.lineTo(x, y);
+      }
+      c.stroke();
+    }
+    // areia
+    const beira = (x) => FL - 13 - 3 * Math.sin(x * 0.011) + 2 * Math.sin(T * 1.1 + x * 0.004);
+    c.fillStyle = mix('#d9c690', '#34443f', n);
+    c.beginPath();
+    c.moveTo(L, 900);
+    for (let x = L; x <= L + Wd + 12; x += 12) c.lineTo(x, beira(x));
+    c.lineTo(L + Wd + 12, 900);
+    c.fill();
+    c.fillStyle = mix('#ecdcae', '#3a4a48', n);
+    c.fillRect(L, FL - 4, Wd, 900);
+    for (let i = Math.floor(L / 34); i * 34 < L + Wd; i++)
+      O(c, i * 34 + ((i * 13) % 17), FL + 22 + hx(i) * 120, 5 + hx(i + 4) * 6, '#00000010', 1.6);
+    // passarela que vem da estrada
+    R(c, -60, FL - 5, 150, 8, 2, mad);
+    for (let x = -50; x < 90; x += 22) Ln(c, 1, '#00000030', x, FL - 5, x, FL + 3);
+    R(c, 14, FL - 84, 5, 80, 1, mad2);
+    R(c, -8, FL - 106, 92, 26, 5, mix('#0f6b68', '#0c3a40', n * 0.6));
+    txt('← Estrada', 38, FL - 88, 13, '#fff6e6');
+    arv(160, FL + 2, 1.55, n, 2);
+    arv(590, FL + 2, 1.3, n, 2);
+    // guarda-sol e cadeira
+    R(c, 299, FL - 100, 4, 104, 1, mad2);
+    Pt(c, '#d8432f', ['M', 244, FL - 92, 'Q', 301, FL - 138, 358, FL - 92, 'Z']);
+    Pt(c, '#fff6e6', ['M', 266, FL - 92, 'Q', 284, FL - 130, 301, FL - 121, 'L', 301, FL - 92, 'Z']);
+    Pt(c, '#fff6e6', ['M', 322, FL - 92, 'Q', 330, FL - 116, 318, FL - 122, 'L', 340, FL - 104, 'Z']);
+    Ln(c, 4, mix('#3c6fb0', '#1d3a52', n), 312, FL + 2, 322, FL - 18, 352, FL - 18, 366, FL - 42);
+    Ln(c, 3, mad2, 322, FL - 18, 318, FL + 4);
+    Ln(c, 3, mad2, 352, FL - 18, 358, FL + 4);
+    // castelo de areia, conchas e um barco de pescador
+    const ar = mix('#d9c08a', '#3a443c', n);
+    R(c, 408, FL - 16, 34, 16, 2, ar);
+    for (const dx of [408, 430]) {
+      R(c, dx, FL - 26, 12, 12, 1, ar);
+      Pt(c, '#d8432f', ['M', dx + 6, FL - 36, 'L', dx + 13, FL - 32, 'L', dx + 6, FL - 29, 'Z']);
+      Ln(c, 1, mad2, dx + 6, FL - 26, dx + 6, FL - 36);
+    }
+    for (let i = 0; i < 6; i++)
+      O(c, 478 + i * 9 + (i % 2) * 3, FL + 6 + (i % 3) * 4, 2.8, ['#fff6e6', '#f0a7a0', '#f6d7c0'][m3(i)], 2);
+    Pt(c, mix('#0f6b68', '#0c3a40', n * 0.6), [
+      'M',
+      648,
+      FL - 20,
+      'Q',
+      700,
+      FL + 8,
+      760,
+      FL - 24,
+      'L',
+      748,
+      FL + 2,
+      'L',
+      662,
+      FL + 2,
+      'Z',
+    ]);
+    R(c, 652, FL - 22, 104, 4, 2, mix('#fff6e6', '#6a7a80', n));
+    txt('Dona Zefa', 704, FL - 7, 8.5, '#fff6e6');
+    for (let i = 0; i < 3; i++) {
+      const x = L + ((((i * 280 + T * 26) % (Wd + 80)) + Wd + 80) % (Wd + 80)) - 40,
+        y = 64 + i * 16 + Math.sin(T * 0.7 + i) * 6,
+        a = Math.sin(T * 6 + i * 2) * 3;
+      Ln(c, 1.7, mix('#fff6e6', '#8fb0b8', n), x - 8, y - a, x, y, x + 8, y - a);
+    }
+  },
+  // o mar entra pela direita: quem vai até lá fica com a água no tornozelo
+  frente() {
+    const n = nightK(S.t),
+      x0 = 742 + Math.sin(T * 0.9) * 16;
+    c.fillStyle = mix('#8fdbd9', '#1d5a66', n) + 'c8';
+    c.beginPath();
+    c.moveTo(x0, FL + 3);
+    c.lineTo(1400, FL + 3);
+    c.lineTo(1400, 900);
+    c.lineTo(x0 - 260, 900);
+    c.quadraticCurveTo(x0 - 60, FL + 70, x0, FL + 3);
+    c.fill();
+    c.strokeStyle = '#ffffffdd';
+    c.lineWidth = 4;
+    c.lineCap = 'round';
+    c.beginPath();
+    c.moveTo(x0 + 220, FL + 3);
+    c.lineTo(x0, FL + 3);
+    c.quadraticCurveTo(x0 - 60, FL + 70, x0 - 260, 900);
+    c.stroke();
+    for (let i = 0; i < 6; i++)
+      Ln(c, 1.6, '#ffffff66', x0 + 30 + i * 40, FL + 16 + (i % 3) * 14, x0 + 52 + i * 40, FL + 16 + (i % 3) * 14);
+    if (chuva()) rain();
+  },
+  spots: [
+    { x: 46, l: 'Voltar para a estrada', h: -120, f: () => go('parada', LX - 171) },
+    { x: 322, l: 'Guarda-sol', h: -150, f: () => guardaSol() },
+    { x: 500, l: 'Catar conchas', h: -50, f: () => conchas() },
+    { x: 810, l: 'Molhar os pés', h: -110, f: () => marPes() },
+  ],
+};
+// o que a luneta mostra: a cidade pequena lá embaixo, num círculo
+function vistaLuneta(g, w, h) {
+  const s = sky(S.t),
+    n = nightK(S.t),
+    N = (a, b = '#17464c') => mix(a, b, n * 0.8),
+    cx = w / 2,
+    cy = h / 2,
+    r = Math.min(w, h) * 0.47;
+  g.fillStyle = '#14181c';
+  g.fillRect(0, 0, w, h);
+  g.save();
+  g.beginPath();
+  g.arc(cx, cy, r, 0, 7);
+  g.clip();
+  const q = g.createLinearGradient(0, 0, 0, h);
+  q.addColorStop(0, s[0]);
+  q.addColorStop(1, s[1]);
+  g.fillStyle = q;
+  g.fillRect(0, 0, w, h);
+  g.fillStyle = N('#93b6ae', '#1a4850');
+  g.beginPath();
+  g.moveTo(0, h);
+  for (let x = 0; x <= w; x += 6) g.lineTo(x, h * 0.42 - 16 * Math.sin(x * 0.02 + 1) - 6 * Math.sin(x * 0.05));
+  g.lineTo(w, h);
+  g.fill();
+  g.fillStyle = N('#8fbd76', '#163e3c');
+  g.fillRect(0, h * 0.56, w, h);
+  Pt(
+    g,
+    0,
+    ['M', cx - r, h * 0.84, 'Q', cx - 30, h * 0.66, cx + 20, h * 0.8, 'Q', cx + 60, h * 0.9, cx + r, h * 0.74],
+    N('#a3d7de', '#2a6070'),
+    9,
+  );
+  for (let i = 0; i < 9; i++) {
+    const x = cx - 78 + i * 18 - (i % 2) * 5,
+      y = h * 0.6 - (i % 3) * 5;
+    R(g, x, y - 13, 15, 13, 1, N(i == 4 ? '#f6b93b' : '#f3ede2', '#35505a'));
+    Pt(g, N('#c96a4a', '#3a3238'), ['M', x - 2, y - 13, 'L', x + 7.5, y - 22, 'L', x + 17, y - 13, 'Z']);
+    if (n > 0.4) R(g, x + 5, y - 9, 4, 4, 0, '#ffd98a');
+  }
+  R(g, cx + 30, h * 0.6 - 44, 11, 32, 1, N('#f3ede2', '#35505a'));
+  Pt(g, N('#c96a4a', '#3a3238'), [
+    'M',
+    cx + 27,
+    h * 0.6 - 44,
+    'L',
+    cx + 35.5,
+    h * 0.6 - 60,
+    'L',
+    cx + 44,
+    h * 0.6 - 44,
+    'Z',
+  ]);
+  Ln(
+    g,
+    2.4,
+    N('#4a3a30', '#1a2226'),
+    cx - 50,
+    cy - 46,
+    cx - 40,
+    cy - 41,
+    cx - 36,
+    cy - 39,
+    cx - 32,
+    cy - 41,
+    cx - 22,
+    cy - 46,
+  );
+  g.restore();
+  g.strokeStyle = '#2b3038';
+  g.lineWidth = 7;
+  g.beginPath();
+  g.arc(cx, cy, r, 0, 7);
+  g.stroke();
+  g.strokeStyle = '#ffffff22';
+  g.lineWidth = 1;
+  g.beginPath();
+  g.moveTo(cx - r, cy);
+  g.lineTo(cx + r, cy);
+  g.moveTo(cx, cy - r);
+  g.lineTo(cx, cy + r);
+  g.stroke();
 }

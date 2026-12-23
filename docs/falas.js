@@ -557,6 +557,16 @@ const SENTA = {
     'Um cachorro espera o dono com muita fé.',
     'A máquina de café chia. É quase um riff.',
   ],
+  serra: [
+    'Um caminhoneiro conta a mesma história para o café.',
+    'A neblina sobe o morro devagar, como quem não quer acordar ninguém.',
+    'O cachorro troca de lado no sono e suspira.',
+    'Dona Zefa vira o bolo sem olhar. Quarenta anos de prática.',
+    'Um ônibus para, desce uma senhora com três sacolas e uma galinha.',
+    'O sol bate na toalha xadrez e esquenta a mão.',
+    'Lá fora, a moto descansa ao lado de um trator. Parecem se entender.',
+    'O rádio toca uma moda antiga. O pé acompanha sozinho.',
+  ],
 };
 
 // recados que chegam no celular ao longo do dia (12h20 e 16h10) e o que aparece no feed

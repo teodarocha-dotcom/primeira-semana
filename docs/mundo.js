@@ -1840,7 +1840,7 @@ function mesa2(x, cor, st) {
   R(c, x - 28, FL - 51, 54, 6, 3, cor);
   R(c, x - 28, FL - 46, 54, 2, 1, '#00000022');
   if (!st) return;
-  const m = st.pe == 'media' || S.sc == 'padaria' ? 'media' : 'verde';
+  const m = st.pe == 'media' || S.sc != 'cafe' ? 'media' : 'verde';
   if (!st.gole) {
     O(c, x + 8, FL - 51.5, 10, m == 'media' ? '#ffffff' : '#6d8a78', 2.4);
     xic(c, x + 8, FL - 59, m);

@@ -569,30 +569,55 @@ const CARD = {
     ['Média e pão de queijo: R$ 11', 11, 16, 'queijo', 'media'],
     ['Só um cafezinho: R$ 4', 4, 6, '', 'media'],
   ],
+  cafeserra: [
+    ['Café no bule e pão na chapa: R$ 9', 9, 14, 'pao', 'media'],
+    ['Café e bolo de milho: R$ 12', 12, 17, 'pao', 'media'],
+    ['Só o café, passado na hora: R$ 5', 5, 7, '', 'media'],
+  ],
   cafe: [
     ['Espresso na xícara verde: R$ 9', 9, 10, '', 'verde'],
     ['Espresso e bolo de fubá: R$ 16', 16, 18, 'pao', 'verde'],
     ['Coado sem pressa: R$ 7', 7, 8, '', 'verde'],
   ],
 };
+// a mesa de cada lugar: onde fica, quem atende, a xícara e a hora de fechar
+const MESA = {
+  padaria: {
+    x: 454,
+    cor: '#fffaf0',
+    xi: 'media',
+    q: 'neide',
+    fecha: 1202,
+    oi: ['Bom dia, meu filho! A mesa da janela está livre. O de sempre?', 'Senta, que o café acabou de passar.'],
+  },
+  cafe: {
+    x: 424,
+    cor: '#d99a4a',
+    xi: 'verde',
+    q: 'beto',
+    fecha: 1262,
+    oi: ['Bom dia! Xícara verde, mesa do canto?', 'Pode sentar. O que vai ser?'],
+  },
+  cafeserra: {
+    x: 462,
+    cor: '#fffaf0',
+    xi: 'media',
+    q: 'zefa',
+    fecha: 1316,
+    oi: [
+      'Bom dia, moço! Chegou cedo. Senta na janela, que eu passo um café agora.',
+      'Senta, meu filho. Aqui o café é no bule e sem pressa.',
+    ],
+  },
+};
 async function sentar() {
   const L = CARD[S.sc],
     ja = S.done['pe' + S.sc] || 0,
-    q = S.sc == 'padaria' ? 'neide' : 'beto';
+    M = MESA[S.sc],
+    q = M.q;
   let com = '';
   if (ja < 2) {
-    const i = await ask(
-      S.sc == 'padaria'
-        ? S.t < 660
-          ? 'Bom dia, meu filho! A mesa da janela está livre. O de sempre?'
-          : 'Senta, que o café acabou de passar.'
-        : S.t < 660
-          ? 'Bom dia! Xícara verde, mesa do canto?'
-          : 'Pode sentar. O que vai ser?',
-      [...L.map((l) => l[0]), 'Agora não'],
-      q,
-      1,
-    );
+    const i = await ask(M.oi[S.t < 660 ? 0 : 1], [...L.map((l) => l[0]), 'Agora não'], q, 1);
     if (i >= L.length) return fecha();
     if (S.m < L[i][1]) {
       fecha();
@@ -609,11 +634,11 @@ async function sentar() {
   const o = await ask('<h2>Mesa da janela</h2><p>Sem pressa. O que ele faz enquanto toma o café?</p>', [
     'Ler um livro',
     'Mexer no celular',
-    'Olhar o movimento',
+    S.sc == 'cafeserra' ? 'Olhar a serra pela janela' : 'Olhar o movimento',
   ]);
   fecha();
   P.sit = { o: ['livro', 'cel', 'olhar'][o], t: 0, g: 0, com, n: (Math.random() * 8) | 0, ini: S.t, ja, pr: 1.2 };
-  const m = S.sc == 'padaria' ? 454 : 424;
+  const m = M.x;
   S.x = m - 26;
   P.f = 1;
   mode = 'sit';
@@ -641,7 +666,7 @@ function senta(dt) {
   }
   if (!q.gole) q.sg = 0;
   if (q.t > q.pr) {
-    toast(SENTA[q.o][q.n++ % 8], 4300);
+    toast((S.sc == 'cafeserra' && q.o == 'olhar' ? SENTA.serra : SENTA[q.o])[q.n++ % 8], 4300);
     q.pr = q.t + 4.8;
   }
   if (!S.done.rit && !q.ja && q.ini < 660 && q.g >= 9) {
@@ -655,7 +680,7 @@ function senta(dt) {
     toast('Ritual da manhã completo. Hoje a cabeça aguenta mais.', 3400);
   }
   hud();
-  if (S.t >= (S.sc == 'cafe' ? 1262 : 1202) || S.t >= 1430) levanta();
+  if (S.t >= MESA[S.sc].fecha || S.t >= 1430) levanta();
 }
 function levanta() {
   if (!P.sit) return;
@@ -834,6 +859,18 @@ function guiaUI() {
     gx = null;
     return;
   }
+  if (mode == 'walk' && V && V.pe) {
+    const tx = parada(V.pe).n + ' · km ' + V.pe * TRECHO;
+    if (G._t != tx) {
+      G._t = tx;
+      G._m = '';
+      G.className = '';
+      $('gtxt').textContent = tx;
+    }
+    G.hidden = false;
+    gx = null;
+    return;
+  }
   if (mode != 'walk' || !S.dica) {
     G.hidden = true;
     gx = null;
@@ -874,7 +911,7 @@ $('guia').onclick = () => {
 cv.addEventListener('pointerdown', (e) => {
   if (mode == 'dream') return jump();
   if (mode == 'trip') return pula();
-  if (mode == 'road') return pulaEstrada();
+  if (mode == 'road') return desviaEstrada();
   if (mode != 'walk') return;
   const r = cv.getBoundingClientRect(),
     wx = cam + (e.clientX - r.left) / KZ,
@@ -1162,7 +1199,7 @@ function mapa(m) {
     g.fillText(n, cl(X(x), tw + 4, w - tw - 4), b ? y + 21 : y - 12);
   });
   const px = X(
-    S.sc == 'street' ? S.x : { home: 82, padaria: 640, caps: 940, cafe: 2150, discos: 2430, bar: 2730 }[S.sc],
+    S.sc == 'street' ? S.x : ({ home: 82, padaria: 640, caps: 940, cafe: 2150, discos: 2430, bar: 2730 }[S.sc] ?? 4300),
   );
   O(g, X(S.moto.x), Y, 5.5, '#25282f');
   O(g, X(S.moto.x), Y, 2.4, '#f0921e');
@@ -1195,7 +1232,8 @@ function maximos() {
 function trilha() {
   if (mode == 'title') return Som.play('casa');
   if (D) return Som.play('sonho');
-  if (E || V) return Som.play(S.fone == 'off' ? '' : S.disc.includes(S.fone) ? S.fone : E ? 'r3' : S.disc.at(-1));
+  if (E || naPista())
+    return Som.play(S.fone == 'off' ? '' : S.disc.includes(S.fone) ? S.fone : E ? 'r3' : S.disc.at(-1));
   if (P.jogo) return Som.play('');
   if (S.fone == 'off') return Som.play('');
   if (previa && S.sc == 'discos') return Som.play(previa);
@@ -2343,13 +2381,13 @@ function quadro(ts) {
   const dt = Math.min(0.04, Math.max(0, bruto) / 1e3);
   frame.l = ts;
   T += dt;
-  const alvo = mode == 'sit' ? 1.32 : V && !D && mode != 'title' ? cl(W / sk / 520, 0.68, 1) : 1;
+  const alvo = mode == 'sit' ? 1.32 : naPista() && !D && mode != 'title' ? cl(W / sk / 520, 0.68, 1) : 1;
   Z = calm || Math.abs(alvo - Z) < 0.002 ? alvo : Z + (alvo - Z) * Math.min(1, dt * 2.4);
   const kz = sk * Z;
   vw = W / kz;
   KZ = kz;
   // na estrada com a tela deitada, a pista desce um pouco para não encostar no painel
-  KY = oy + FL * sk - FL * kz - (Z - 1) * H * 0.12 + (V && !D && mode != 'title' && H < W ? 42 * kz : 0);
+  KY = oy + FL * sk - FL * kz - (Z - 1) * H * 0.12 + (naPista() && !D && mode != 'title' && H < W ? 42 * kz : 0);
   const sc = SC[S.sc];
   trilha();
   if (mode == 'walk') {
@@ -2452,7 +2490,11 @@ function quadro(ts) {
     } else if ((S.sc == 'cafe' && S.t >= 1270) || ((S.sc == 'discos' || S.sc == 'padaria') && S.t >= 1210)) {
       toast('Hora de fechar. Até amanhã!');
       go('street', { cafe: 2150, discos: 2430, padaria: 640 }[S.sc]);
-    } else if (S.t >= 1440 || S.en <= 0) {
+    } else if (S.sc == 'cafeserra' && S.t >= 1320) {
+      toast('Dona Zefa apaga o fogão. Até a próxima!');
+      go('parada', LX - 39);
+    } else if (V && (S.t >= 1400 || S.en <= 1)) tarde();
+    else if (S.t >= 1440 || S.en <= 0) {
       toast(S.nm + ' não aguenta mais ficar em pé.');
       mode = 'ui';
       wake(0, false, true);
@@ -2481,13 +2523,13 @@ function quadro(ts) {
     const tb = `${Math.round((V.vx / 340) * 32)} km/h · bateria ${Math.round(S.moto.bat)}% · km ${kmTxt(V.x / KM)}`;
     if ($('bat').textContent != tb) $('bat').textContent = tb;
   } else if (mode != 'walk') $('bat').hidden = true;
-  const inD = !!(D || E || V),
+  const inD = !!(D || E || naPista()),
     tx = D ? D.x : E ? E.x + E.vx * 0.22 + vw * 0.1 : S.x + (P.r ? P.v * 0.22 : 0),
     ww = inD ? 1e9 : sc.w,
     want =
       mode == 'title'
         ? 838
-        : V && !D
+        : naPista() && !D
           ? Math.max(0, V.x - vw * 0.5 + V.dir * (V.vx * 0.22 + vw * 0.15))
           : ww < vw
             ? (ww - vw) / 2
@@ -2496,7 +2538,7 @@ function quadro(ts) {
   const d = cv._d;
   c.setTransform(d * kz, 0, 0, d * kz, -cam * d * kz, KY * d);
   if (E) drawTrilha(E);
-  else if (V && !D) drawEstrada(V);
+  else if (naPista() && !D) drawEstrada(V);
   else if (inD) drawDream();
   else if (mode == 'title') {
     const k = S.t,
@@ -2569,15 +2611,15 @@ function quadro(ts) {
       rua = S.sc == 'street';
     if (P.sit) {
       const q = P.sit,
-        mx = S.sc == 'padaria' ? 454 : 424;
+        mx = MESA[S.sc].x;
       person(c, 'teo', mx - 34, FL - 4, 1, {
         sit: 1,
         ler: q.o == 'olhar' ? 0 : q.o,
-        gole: q.gole ? (S.sc == 'padaria' ? 'media' : 'verde') : 0,
+        gole: q.gole ? MESA[S.sc].xi : 0,
         mood: 1,
         air: 1,
       });
-      mesa2(mx, S.sc == 'padaria' ? '#fffaf0' : '#d99a4a', q);
+      mesa2(mx, MESA[S.sc].cor, q);
     } else if (P.r) {
       const l = ((P.v * P.f) / 340) * 0.03,
         y = FL + 48 + Math.sin(S.x * 0.09) * Math.min(0.7, Math.abs(P.v) / 300);
@@ -2621,7 +2663,7 @@ function act() {
   vib(8);
   if (mode == 'dream') jump();
   else if (mode == 'trip') pula();
-  else if (mode == 'road') pulaEstrada();
+  else if (mode == 'road') desviaEstrada();
   else if (mode == 'sit') {
     click();
     levanta();
@@ -2653,7 +2695,11 @@ addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
   if (k == 'arrowleft' || k == 'a') keys.l = 1;
   else if (k == 'arrowright' || k == 'd') keys.r = 1;
-  else if (
+  else if (mode == 'road' && V && ['arrowup', 'w', 'arrowdown', 's'].includes(k)) {
+    // na estrada, as setas para cima e para baixo escolhem o lado: pista ou acostamento
+    e.preventDefault();
+    if (!e.repeat) desviaEstrada((k == 'arrowup' || k == 'w') == V.dir > 0 ? 0 : 1);
+  } else if (
     !e.repeat &&
     (mode == 'walk' || mode == 'dream' || mode == 'trip' || mode == 'road' || mode == 'sit') &&
     [' ', 'e', 'enter', 'arrowup', 'w'].includes(k) &&
@@ -2680,6 +2726,7 @@ function start() {
   V = null;
   E = null;
   D = null;
+  retomaViagem();
   Som.cfg(S.vol || 1, S.sfx !== false);
   iris(0);
   $('title').hidden = true;
@@ -2755,6 +2802,7 @@ $('livre').onclick = () => {
 };
 function paraTitulo() {
   save();
+  V = null;
   old = JSON.parse(JSON.stringify(S));
   fecha();
   mode = 'title';

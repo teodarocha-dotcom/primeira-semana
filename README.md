@@ -14,10 +14,10 @@ Roda direto no navegador, sem instalar nada e sem servidor: é só HTML, JavaScr
   - `mundo.js`: cenários, moto e trilha do mirante.
   - `conversa.js`: cena das conversas.
   - `vida.js`: efeitos visuais e o mundo reagindo aos vínculos.
-  - `estrada.js`: a viagem de moto pela estrada, com paradas, paisagens e recarga.
+  - `estrada.js`: a viagem de moto pela estrada (desvio entre pista e acostamento) e as paradas a pé: café, mirante, eletroposto e praia.
   - `falas.js`: todos os textos e diálogos.
   - `jogo.js`: regras, minijogos, celular e laço principal.
-  - `som.js`: trilha sonora e efeitos, gerados na hora.
+  - `som.js`: trilha sonora de rock e efeitos, gerados na hora.
   - `sw.js` e `manifest.json`: instalar na tela inicial e jogar sem internet.
 - `wrangler.jsonc`: configuração opcional, para publicar também na Cloudflare.
 

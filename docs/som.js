@@ -1,10 +1,11 @@
-// Trilha original, tocada nota a nota com Web Audio.
+// Trilha original, toda de rock, tocada nota a nota com Web Audio.
 'use strict';
 const Som = (() => {
   let x,
     mg,
     fg,
     ds,
+    cr,
     nz,
     rv,
     cur = '',
@@ -70,6 +71,35 @@ const Som = (() => {
       p.connect(mg);
       const sd = x.createGain();
       sd.gain.value = 0.16;
+      p.connect(sd).connect(rv);
+      return w;
+    });
+    // segunda guitarra: quase limpa, só com uma mordida de válvula, para dedilhados e batidas
+    const wl = new Float32Array(2048);
+    for (let i = 0; i < 2048; i++) wl[i] = Math.tanh((i / 1024 - 1) * 2.6);
+    cr = [-1, 1].map((l) => {
+      const w = x.createWaveShaper();
+      w.curve = wl;
+      w.oversample = '2x';
+      const hp = x.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 110;
+      const md = x.createBiquadFilter();
+      md.type = 'peaking';
+      md.frequency.value = l < 0 ? 1800 : 2400;
+      md.gain.value = 3;
+      md.Q.value = 0.9;
+      const lp = x.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 5200;
+      lp.Q.value = 0.5;
+      const g = x.createGain();
+      g.gain.value = 0.17;
+      const p = pan(l * 0.5);
+      w.connect(hp).connect(md).connect(lp).connect(g).connect(p);
+      p.connect(mg);
+      const sd = x.createGain();
+      sd.gain.value = 0.3;
       p.connect(sd).connect(rv);
       return w;
     });
@@ -172,6 +202,54 @@ const Som = (() => {
       }
       rui(t, 0.018, 0.03 * v, 'bandpass', 2600, 1.4);
     },
+    // guitarra limpa: nota palhetada, com brilho que fecha rápido
+    cg(m, t, d, v) {
+      v *= hu();
+      const f = x.createBiquadFilter();
+      f.type = 'lowpass';
+      f.Q.value = 1.6;
+      f.frequency.setValueAtTime(4200 * Math.min(1, v) + 900, t);
+      f.frequency.exponentialRampToValueAtTime(700, t + d * 0.9);
+      const g = env(t, d, v * 0.5, cr[m % 2], 0, 0.003);
+      f.connect(g);
+      for (const k of [-5, 5]) {
+        const o = x.createOscillator();
+        o.type = 'sawtooth';
+        o.frequency.value = hz(m);
+        o.detune.value = k;
+        o.connect(f);
+        o.start(t);
+        o.stop(t + d + 0.03);
+      }
+      rui(t, 0.012, 0.02 * v, 'bandpass', 3200, 1.4);
+    },
+    // abafada com a mão: tônica e quinta, curtinha e grave
+    pm(m, t, d, v) {
+      ds.forEach((w, i) => {
+        const f = x.createBiquadFilter();
+        f.type = 'lowpass';
+        f.frequency.setValueAtTime(1500, t);
+        f.frequency.exponentialRampToValueAtTime(380, t + d);
+        const g = env(t, d, v * 0.34 * hu(), w, 0, 0.003);
+        f.connect(g);
+        for (const k of [0, 7]) {
+          const o = x.createOscillator();
+          o.type = 'sawtooth';
+          o.frequency.value = hz(m + k);
+          o.detune.value = i ? 5 : -5;
+          o.connect(f);
+          o.start(t);
+          o.stop(t + d + 0.03);
+        }
+      });
+    },
+    // duas cordas do blues: tônica com a quinta, a sexta ou a sétima
+    bg(m, iv, t, d, v) {
+      cr.forEach((w, i) => {
+        const g = env(t, d, v * 0.42 * hu(), w, 0, 0.004);
+        for (const k of [0, iv]) osc('sawtooth', hz(m + k), t, d, g, 0, i ? 5 : -5);
+      });
+    },
     // guitarra base: quinta e oitava, tocada duas vezes
     gt(m, t, d, v) {
       ds.forEach((w, i) => {
@@ -245,123 +323,216 @@ const Som = (() => {
     PJ = [0, 2, 4, 7, 9, 12, 14, 16];
   // b: andamento, c: acordes por compasso, i/s: instrumento e desenho, ba: baixo, dr: bateria, l: melodia
   const TR = {
+    // Os lugares: cada um com seu jeito de rock. A é a estrofe, B é o refrão, e `f` dá a ordem das partes.
     casa: {
       n: 'Fim de tarde',
       b: 76,
+      f: 'ABAB',
       c: [
-        [57, 60, 64, 67],
-        [53, 57, 60, 64],
-        [48, 55, 59, 64],
-        [55, 59, 62, 65],
+        [57, 60, 64, 69],
+        [53, 57, 60, 65],
+        [48, 55, 60, 64],
+        [55, 59, 62, 67],
       ],
-      i: 'ep',
-      s: '0..1..2...3.2...',
-      ba: 'x.....x...x.....',
-      dr: { k: 'x.......x.x.....', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.' },
-      dv: 0.5,
-      l: { i: 'ep', r: 69, p: PM, s: '....3...2...1...................4...3.1...0.....................' },
+      A: {
+        g: [['cg', '0.1.2.3.2.1.2.1.']],
+        ba: 'x.........x.....',
+        dr: { k: 'x.........x.....', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.' },
+        dv: 0.42,
+      },
+      B: {
+        g: [
+          ['cg', '0.1.2.3.2.1.2.1.'],
+          ['gt', 'x.........x.....', 0.55],
+        ],
+        ba: 'x.x.x.x.x.x.x.x.',
+        dr: { k: 'x.....x.x.......', s: '....X.......X...', h: 'x.x.x.x.x.x.x.x.' },
+        dv: 0.6,
+        l: 1,
+        cr: 1,
+        vira: 1,
+      },
+      l: { i: 'ld', r: 69, p: PM, v: 0.5, s: '....3...2...1...................4...3.1...0.....................' },
     },
     rua: {
       n: 'Calçada',
-      b: 108,
+      b: 112,
+      f: 'ABAB',
       c: [
         [50, 54, 57, 62],
         [55, 59, 62, 67],
         [59, 62, 66, 71],
         [57, 61, 64, 69],
       ],
-      i: 'ac',
-      s: '0.2.3.2.1.2.3.2.',
-      ba: 'x..x..x.x..x..x.',
-      dr: { k: 'x..x....x..x....', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.' },
-      dv: 0.6,
-      l: { i: 'ac', r: 74, p: PJ, s: '4..3..2.........1..2..4.........5..4..2.....1...0...............' },
+      A: {
+        g: [['pm', 'x.x.x.x.x.x.X.x.']],
+        ba: 'x.x.x.x.x.x.x.x.',
+        dr: { k: 'x.....x.x.......', s: '....X.......X...', h: 'x.x.x.x.x.x.x.x.' },
+        dv: 0.62,
+        vira: 1,
+      },
+      B: {
+        g: [['gt', 'x..x..x...x.x...', 0.75]],
+        ba: 'x..x..x.x..x..x.',
+        dr: { k: 'x..x....x..x....', s: '....X.......X...', h: 'x.x.x.x.x.x.x.x.' },
+        dv: 0.7,
+        l: 1,
+        cr: 1,
+        vira: 1,
+      },
+      l: { i: 'ld', r: 74, p: PJ, v: 0.55, s: '4..3..2.........1..2..4.........5..4..2.....1...0...............' },
     },
     caps: {
       n: 'Portas abertas',
-      b: 92,
+      b: 100,
+      f: 'ABAB',
       c: [
-        [48, 55, 59, 64],
-        [57, 60, 64, 67],
-        [50, 57, 60, 65],
-        [55, 59, 65, 69],
+        [48, 55, 60, 64],
+        [57, 60, 64, 69],
+        [53, 57, 60, 65],
+        [55, 59, 62, 67],
       ],
-      i: 'ac',
-      s: '0..2..3...2.3...',
-      ba: 'x..x..x.x..x..x.',
-      dr: { k: 'x......xx......x', s: '...x..x....x..x.', h: 'x.xxx.xxx.xxx.xx' },
-      dv: 0.4,
-      l: { i: 'ep', r: 72, p: PJ, s: '2...3...4...3...........1.2.....3...2...1.......0...............' },
+      A: {
+        g: [['sm', 'd...d.u...u.d.u.']],
+        ba: 'x.....x.x.....x.',
+        dr: { k: 'x......xx.......', s: '....X.......X...', h: 'x.x.x.x.x.x.x.x.' },
+        dv: 0.5,
+      },
+      B: {
+        g: [
+          ['sm', 'd.d.d.u.d.u.d.u.'],
+          ['gt', 'x...............', 0.45],
+        ],
+        ba: 'x.x.x.x.x.x.x.x.',
+        dr: { k: 'x......xx.x.....', s: '....X.......X...', h: 'x.x.x.x.x.x.x.x.' },
+        dv: 0.58,
+        l: 1,
+        cr: 1,
+        vira: 1,
+      },
+      l: { i: 'lc', r: 72, p: PJ, v: 0.7, s: '2...3...4...3...........1.2.....3...2...1.......0...............' },
     },
     cafe: {
       n: 'Xícara verde',
-      b: 88,
+      b: 92,
+      sh: 1,
+      f: 'ABAB',
       c: [
-        [50, 53, 57, 60],
-        [55, 59, 62, 65],
-        [48, 52, 55, 59],
+        [52, 56, 59, 62],
         [57, 61, 64, 67],
+        [52, 56, 59, 62],
+        [59, 63, 66, 69],
       ],
-      i: 'ep',
-      s: '....2.....3.1...',
-      ba: 'x...x...x...x...',
-      dr: { k: 'x...............', s: '', h: 'x...x..xx...x..x' },
-      dv: 0.5,
-      l: { i: 'ep', r: 74, p: PM, s: '..4..3..2...1.......0..2........3..4..5...4.........2...1.......' },
+      A: {
+        g: [['bg', '5.5.6.6.5.5.6.6.']],
+        ba: '0...2...3...2...',
+        dr: { k: 'x.......x.......', s: '....X.......X...', h: 'x.x.x.x.x.x.x.x.' },
+        dv: 0.45,
+      },
+      B: {
+        g: [['bg', '5.5.6.6.7.7.6.6.']],
+        ba: '0...1...2...3...',
+        dr: { k: 'x.......x.x.....', s: '....X.......X...', h: 'x.x.x.x.x.x.x.x.' },
+        dv: 0.5,
+        l: 1,
+        vira: 1,
+      },
+      l: { i: 'lc', r: 64, p: PM, v: 0.75, s: '..4...3.2...1.......0...2.......3...4...5...4.......2...1.......' },
     },
     padaria: {
       n: 'Pão das sete',
-      b: 98,
+      b: 132,
+      f: 'ABAB',
       c: [
         [55, 59, 62, 67],
-        [52, 56, 59, 62],
-        [57, 60, 64, 67],
-        [50, 54, 60, 66],
+        [52, 55, 59, 64],
+        [48, 55, 60, 64],
+        [50, 57, 62, 66],
       ],
-      i: 'ac',
-      s: '0.23.12.0.23.13.',
-      ba: 'x..x..x.x..x..x.',
-      dr: { k: '', s: '', h: 'x.xxx.xxx.xxx.xx' },
-      dv: 0.35,
+      A: {
+        g: [['cg', '0.2.1.2.0.3.1.2.']],
+        ba: '0...2...0...2...',
+        dr: { k: 'x.......x.......', s: '....X.......X...', h: 'x.xxx.xxx.xxx.xx' },
+        dv: 0.42,
+      },
+      B: {
+        g: [
+          ['cg', '0.2.1.2.0.3.1.2.'],
+          ['gt', '....x.......x...', 0.5],
+        ],
+        ba: '0...1...2...3...',
+        dr: { k: 'x...x...x...x...', s: '....X.......X..x', h: 'x.xxx.xxx.xxx.xx' },
+        dv: 0.5,
+        l: 1,
+        vira: 1,
+      },
       l: {
-        i: 'ac',
+        i: 'lc',
         r: 79,
         p: [-5, -2, 0, 2, 4, 5, 7, 9],
+        v: 0.7,
         s: '..2.4.5.6.5.4.3...1.4.3.2.......2.3.4.6.7.6.4.2.3.1.0.2.........',
       },
     },
     parque: {
       n: 'Beira do lago',
-      b: 80,
+      b: 84,
+      f: 'ABAB',
       c: [
         [55, 59, 62, 67],
         [50, 54, 57, 62],
         [52, 55, 59, 64],
         [48, 52, 55, 60],
       ],
-      i: 'ac',
-      s: '0.1.2.3.2.1.2.1.',
-      ba: 'x.......x.......',
-      dr: {},
-      dv: 0,
-      l: { i: 'ep', r: 79, p: PJ, s: '2.......1...0...........1.......2.......4...3.......2...........' },
+      A: {
+        g: [['sa', 'd.....d.u...d.u.']],
+        ba: 'x.......x.......',
+        dr: { k: 'x.........x.....', s: '........x.......', h: '..x...x...x...x.' },
+        dv: 0.36,
+      },
+      B: {
+        g: [
+          ['sa', 'd...d.u.d...d.u.'],
+          ['cg', '0...2...3...2...', 0.8],
+        ],
+        ba: 'x.....x.x.....x.',
+        dr: { k: 'x.........x.....', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.' },
+        dv: 0.42,
+        l: 1,
+      },
+      l: { i: 'lc', r: 79, p: PJ, v: 0.7, s: '2.......1...0...........1.......2.......4...3.......2...........' },
     },
     sonho: {
       n: 'Sonho',
       b: 66,
+      f: 'ABAB',
       c: [
         [50, 57, 62, 65],
         [46, 53, 58, 62],
         [53, 57, 60, 65],
         [48, 55, 60, 64],
       ],
-      i: 'ep',
-      s: '0.1.2.3.2.1.3.2.',
-      ba: 'x...............',
-      pad: 1,
-      dr: {},
-      dv: 0,
-      l: { i: 'ep', r: 81, p: PM, s: '....0.......3...........2.......4.......3.......1...............' },
+      A: {
+        g: [
+          ['cg', '0.1.2.3.2.1.3.2.', 0.8],
+          ['pd', 'x...............'],
+        ],
+        ba: 'x...............',
+        dr: { k: 'x...............', h: '....x.......x...' },
+        dv: 0.3,
+      },
+      B: {
+        g: [
+          ['cg', '0.1.2.3.2.1.3.2.', 0.8],
+          ['pd', 'x...............'],
+          ['gt', 'x...............', 0.35],
+        ],
+        ba: 'x.......x.......',
+        dr: { k: 'x.........x.....', s: '........x.......', h: '....x.......x...' },
+        dv: 0.36,
+        l: 1,
+      },
+      l: { i: 'ld', r: 74, p: PM, v: 0.42, s: '....0.......3...........2.......4.......3.......1...............' },
     },
     r1: {
       n: 'Motor quieto',
@@ -412,7 +583,56 @@ const Som = (() => {
       l: { i: 'ld', r: 64, p: PM, s: '........3...4...........3.......5...4...3.......1...0...........' },
     },
   };
+  // faixas em partes (estrofe e refrão): guitarras em camadas, baixo que anda e bateria com viradas
+  function parte(t) {
+    const s16 = 60 / t.b / 4,
+      s = st % 16,
+      c = t.c[(st >> 4) % t.c.length],
+      p = t[t.f[(st >> 6) % t.f.length]],
+      // no shuffle, a segunda colcheia de cada tempo atrasa
+      at = nx + (t.sh ? (s % 4 == 2 ? s16 * 0.66 : s % 2 ? s16 * 0.33 : 0) : 0),
+      raiz = 40 + ((c[0] - 40) % 12),
+      menor = c[1] - c[0] == 3;
+    for (const k in p.dr) {
+      const h = p.dr[k][s];
+      if (h == 'x' || h == 'X')
+        D[k](at + Math.random() * 0.004, p.dv * (h == 'X' ? 1.25 : k == 'h' && s % 4 ? 0.7 : 1));
+    }
+    if (p.vira && (st >> 4) % 4 == 3 && s > 11) D.s(at, p.dv * (0.5 + s * 0.03));
+    if (p.cr && st % 64 == 0) D.o(at, 1.3);
+    const b = p.ba[s];
+    if (b && b != '.')
+      V.bs(
+        36 + ((c[0] - 36) % 12) + (b == 'x' ? 0 : (menor ? [0, 3, 7, 10, 12] : [0, 4, 7, 9, 10])[b]),
+        at,
+        s16 * 3,
+        0.7,
+      );
+    for (const [i, ds2, v = 1] of p.g) {
+      const h = ds2[s];
+      if (!h || h == '.') continue;
+      let n = 1;
+      while (n < 16 && ds2[(s + n) % 16] == '.') n++;
+      if (i == 'cg' || i == 'ac') V[i](c[h], at, s16 * 6, v * (s ? 0.8 : 1));
+      else if (i == 'sm' || i == 'sa')
+        (h == 'u' ? [...c].reverse() : c).forEach((m, j) =>
+          V[i == 'sm' ? 'cg' : 'ac'](m, at + j * 0.013, s16 * 5, v * (h == 'u' ? 0.5 : 0.72)),
+        );
+      else if (i == 'pm') V.pm(raiz, at, s16 * 0.95, v * (h == 'X' ? 1.25 : 0.9));
+      else if (i == 'gt') V.gt(raiz, at, s16 * n * 0.95, v);
+      else if (i == 'bg') V.bg(raiz, { 5: 7, 6: 9, 7: 10 }[h], at, s16 * 1.8, v);
+      else if (i == 'pd') for (const m of c) V.pd(m, at, s16 * 17, v);
+    }
+    const l = t.l.s[st % 64];
+    if (p.l && l != '.') {
+      const m = t.l.r + t.l.p[l];
+      t.l.i == 'ld' ? V.ld(m, at, s16 * 4, t.l.v) : V.cg(m, at, s16 * 7, t.l.v * 1.5);
+    }
+    st++;
+    nx += s16;
+  }
   function passo(t) {
+    if (t.f) return parte(t);
     const s16 = 60 / t.b / 4,
       s = st % 16,
       bar = (st >> 4) % t.c.length,
@@ -441,14 +661,14 @@ const Som = (() => {
     while (nx < x.currentTime + 0.2) passo(TR[cur]);
   }
   async function prova(n, seg = 16) {
-    const g = [x, mg, ds, nz, rv, nx, st],
+    const g = [x, mg, ds, cr, nz, rv, nx, st],
       o = new OfflineAudioContext(2, 44100 * seg, 44100);
     mesa(o);
     nx = 0.05;
     st = TR[n].rk ? 32 : 0;
     while (nx < seg) passo(TR[n]);
     const b = await o.startRendering();
-    [x, mg, ds, nz, rv, nx, st] = g;
+    [x, mg, ds, cr, nz, rv, nx, st] = g;
     return b;
   }
   return {
