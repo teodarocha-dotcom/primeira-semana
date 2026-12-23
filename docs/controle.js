@@ -371,8 +371,8 @@ const TVPG = () => [
     cena: { capa: 1, t: 1050 },
     h: 'Jogar na TV',
     t:
-      '<p>O celular espelha a tela na TV e vira o controle. Precisa de um Android e de um Chromecast (ou TV com Google Cast) no mesmo Wi-Fi.</p>' +
-      '<ol class="pas"><li><span>Abra o app <b>Google Home</b> e toque no seu Chromecast.</span></li><li><span>Escolha <b>transmitir a tela</b> do celular.</span></li><li><span>Volte para o jogo e ligue o modo TV.</span></li></ol>',
+      '<p>O jogo não tem botão de transmitir: quem liga o celular à TV é o app <b>Google Home</b>. Celular (Android 8 ou mais novo) e Chromecast no mesmo Wi-Fi.</p>' +
+      '<ol class="pas"><li><span>No Google Home, abra <b>Favoritos</b> ou <b>Dispositivos</b>.</span></li><li><span><b>Segure o dedo</b> no bloco do seu Chromecast.</span></li><li><span>Toque em <b>Transmitir</b> e depois em <b>Transmitir tela</b>.</span></li><li><span>Volte para o jogo e ligue o modo TV.</span></li></ol>',
   },
   {
     cena: { sc: 'street', x: 640, t: 480, d: 1, eu: -62 },
