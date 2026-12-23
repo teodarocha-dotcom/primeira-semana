@@ -357,7 +357,8 @@ function person(g, k, x, y, s, o = {}) {
   const perna = (ph, c, far) => {
     let fx, l, r;
     if (sent) {
-      fx = far ? 15 : 12;
+      // sentado em cadeira: coxa deitada e canela a prumo; na moto, os pés ficam recolhidos no assoalho
+      fx = o.ride ? (far ? 15 : 12) : far ? 21.5 : 19;
       l = 0;
       r = 0;
     } else [fx, l, r] = pe(ph);
@@ -403,7 +404,18 @@ function person(g, k, x, y, s, o = {}) {
       sy = hy - 28 + ty,
       c = far ? cs : cor,
       ph = far ? w : w + Math.PI;
-    let hx, hyy;
+    // braço solto: a é o ângulo do ombro (0 = caído, positivo = para a frente) e d a dobra do cotovelo,
+    // que só fecha para a frente, como num braço de verdade
+    const solto = (a, d) => {
+      const ex = sx + Math.sin(a) * 14.5,
+        ey = sy + Math.cos(a) * 14.5;
+      return [ex, ey, ex + Math.sin(a + d) * 14, ey + Math.cos(a + d) * 14];
+    };
+    let hx,
+      hyy,
+      jx,
+      jy,
+      pega = 1; // a mão segura alguma coisa e fica num ponto fixo
     if (o.arm == 'bar') {
       hx = far ? 28 : 25;
       hyy = hy - 17;
@@ -419,22 +431,29 @@ function person(g, k, x, y, s, o = {}) {
     } else if (o.guit) {
       hx = far ? 25 : 9;
       hyy = far ? hy - 25 + Math.sin(T * 3) * 1.6 : hy - 13 + Math.sin(T * 15) * 2.4;
-    } else if (o.arm && !far) {
-      hx = sx + 23;
-      hyy = sy + 5 + Math.sin(T * 7 + x) * 3.4;
-    } else if (sent) {
-      hx = sx + 13;
-      hyy = hy - 3;
-    } else if (mv) {
-      hx = sx + Math.cos(ph) * 11 + 1;
-      hyy = sy + 25 - Math.abs(Math.cos(ph)) * 4;
     } else {
-      hx = sx + (o.air ? (far ? 14 : -13) : 1.5);
-      hyy = sy + (o.air ? 6 : 27.5);
+      pega = 0;
+      if (o.arm && !far) {
+        // gesto de conversa: cotovelo para baixo, mão aberta na altura do peito
+        hx = sx + 21;
+        hyy = sy + 3 + Math.sin(T * 7 + x) * 3.4;
+      } else if (sent) {
+        // mão pousada na coxa
+        hx = sx + 11.5;
+        hyy = hy - 5.5;
+      } else if (mv) {
+        // balanço da caminhada: quase reto atrás, dobrando ao vir para a frente
+        const k = Math.cos(ph);
+        [jx, jy, hx, hyy] = solto(0.03 + k * 0.36, 0.2 + (1 + k) * 0.16);
+      } else if (o.air) [jx, jy, hx, hyy] = far ? solto(1.15, 0.75) : solto(-0.55, 0.45);
+      else [jx, jy, hx, hyy] = solto(-0.08, 0.22);
     }
-    const [jx, jy] = junta(sx, sy, hx, hyy, 14.5, 14, o.ler || o.gole || o.guit || (o.chuva && !far) ? 1 : -1),
-      curta = ct == 'tee' || ct == 'camiseta' || ct == 'polo' || ct == 'avental',
-      W = ct == 'puf' ? 9.4 : ct == 'moletom' || ct == 'couro' ? 8.2 : 7.2;
+    // o cotovelo fica sempre do lado de trás (ou de baixo) da linha entre ombro e mão
+    if (jx === undefined) [jx, jy] = junta(sx, sy, hx, hyy, 14.5, 14, 1);
+    const curta = ct == 'tee' || ct == 'camiseta' || ct == 'polo' || ct == 'avental',
+      W = ct == 'puf' ? 9.4 : ct == 'moletom' || ct == 'couro' ? 8.2 : 7.2,
+      ul = Math.hypot(jx - sx, jy - sy) || 1,
+      fl = Math.hypot(hx - jx, hyy - jy) || 1;
     if (curta) {
       const pl = far ? sk2 : L.s;
       Ln(g, 5.4, pl, sx, sy, jx, jy);
@@ -443,19 +462,20 @@ function person(g, k, x, y, s, o = {}) {
     } else {
       Ln(g, W, c, sx, sy, jx, jy);
       Ln(g, W - 1.2, c, jx, jy, hx, hyy);
-      if (ct == 'puf' && !far)
-        for (const q of [0.45, 0.95])
-          Ln(
-            g,
-            1,
-            esc2(cor, 0.32),
-            sx + (jx - sx) * q - 3.6,
-            sy + (jy - sy) * q + 0.8,
-            sx + (jx - sx) * q + 3.6,
-            sy + (jy - sy) * q - 0.8,
-          );
+      if (ct == 'puf' && !far) {
+        // gomos do casaco atravessando o braço
+        const nx = (-(jy - sy) / ul) * 3.6,
+          ny = ((jx - sx) / ul) * 3.6;
+        for (const q of [0.45, 0.95]) {
+          const px = sx + (jx - sx) * q,
+            py = sy + (jy - sy) * q;
+          Ln(g, 1, esc2(cor, 0.32), px - nx, py - ny, px + nx, py + ny);
+        }
+      }
     }
-    O(g, hx + 0.3, hyy + 2.2, 3.5, far ? sk2 : L.s);
+    // a mão continua a linha do antebraço
+    if (pega) O(g, hx + 0.3, hyy + 2.2, 3.5, far ? sk2 : L.s);
+    else O(g, hx + ((hx - jx) / fl) * 2.2, hyy + ((hyy - jy) / fl) * 2.2, 3.5, far ? sk2 : L.s);
   };
   // ordem: lado de trás, tronco, cabeça, lado da frente
   if (o.arm != 'cabo') braco(1);

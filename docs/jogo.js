@@ -337,10 +337,12 @@ const veredito = (p) =>
 async function session(w) {
   const key = w == 'caps' ? 'acolh' : 'on';
   if (S.done[key]) return toast(w == 'caps' ? 'O atendimento de hoje já foi feito.' : 'A sessão de hoje já foi feita.');
+  const k = ORD[w][S.day];
+  // fim de semana (ou virada do dia com você ainda lá dentro): ninguém marcado
+  if (!TALK[k]) return toast(w == 'caps' ? 'Hoje não tem atendimento marcado.' : 'Hoje não tem sessão marcada.');
   if (faltaHoje(w)) return falta(w);
   if (cansado(10)) return;
-  const k = ORD[w][S.day],
-    n = S.nt[k] || 0,
+  const n = S.nt[k] || 0,
     // depois das sessões da história vêm os retornos: mais curtos, uma pergunta só
     ret = n >= TALK[k].length,
     lista = ret ? SEG[k][(n - TALK[k].length) % SEG[k].length] : TALK[k][n];
