@@ -1706,7 +1706,7 @@ const PORTA = {
     cultura: 46,
   },
   // lugares que ficam dentro da praça: por onde se entra neles
-  NAPRACA = { matriz: 560, cultura: 1290 },
+  NAPRACA = { matriz: 560, cultura: 1352 },
   // para onde andar, na cena atual, para chegar à cena sc
   rumo = (sc) => (NAPRACA[sc] && S.sc == 'praca' ? NAPRACA[sc] : S.sc != 'street' ? SAIDA[S.sc] : PORTA[sc]);
 let gx = null,
@@ -3366,6 +3366,181 @@ function socorro() {
     $('rec').onclick = () => location.reload();
   } catch {}
 }
+/* tela inicial e introdução */
+// vitrine: o que o quadro mostra atrás da tela inicial (a capa) e de cada página da introdução
+let VITR = null;
+const deitado = () => W > H * 1.15,
+  // onde fica o centro da cena e a linha do chão: a arte termina logo acima da folha de botões
+  vitCx = () => (deitado() ? 0.74 : 0.5),
+  vitAlvo = () => {
+    if (deitado()) return 0.74;
+    const f = document.querySelector(VITR ? '#intro .folha' : '#title .folha'),
+      y = f && f.offsetTop ? f.offsetTop : H * 0.6;
+    return Math.max(0.3, Math.min(0.66, (y - 30) / H));
+  },
+  vitFL = () => {
+    const a = vitAlvo();
+    vfl = vfl && Math.abs(a - vfl) < 0.3 ? vfl + (a - vfl) * 0.16 : a;
+    return vfl;
+  };
+let vfl = 0;
+// a capa: fim de tarde, a Matriz, a moto, o Téo e a Pipoca
+function capa() {
+  const [n, L, V] = fundoCidade(1),
+    cx = cam + vw * vitCx(),
+    y0 = FL - 8;
+  matriz(cx + 76, y0, 0.62, n);
+  for (const [dx, z] of [
+    [-124, 0.9],
+    [132, 0.72],
+  ]) {
+    palmeira(cx + dx, z, n, y0 + 2);
+    caiado(cx + dx, n, 10 * z, 24);
+  }
+  lampiao(cx - 96, n);
+  c.fillStyle = mix('#5e9f60', '#144640', n);
+  c.fillRect(L, y0 - 10, V, 11);
+  for (let i = Math.floor(L / 22); i * 22 < L + V; i++)
+    O(c, i * 22 + 11, y0 - 10, 12, mix(i & 1 ? '#5e9f60' : '#74b06c', '#164a44', n), 7);
+  bloquete(L, V, y0, 34, n);
+  R(c, L, y0 + 34, V, 6, 0, mix('#efeadc', '#3a6670', n));
+  c.fillStyle = mix('#5d6470', '#12343c', n);
+  c.fillRect(L, y0 + 40, V, 900);
+  moto(c, cx - 62, FL + 14, 1);
+  person(c, 'teo', cx - 6, FL + 6, 1.16, { mood: 1 });
+  pipoca(cx + 30, FL + 8, -1, { pose: 'senta', feliz: 1, torce: 1 });
+}
+function vitrine() {
+  const v = VITR || { capa: 1, t: 1050 },
+    bk = { t: S.t, day: S.day, moto: S.moto, sc: S.sc, x: S.x, pas: S.pas, aco: S.aco, done: S.done },
+    cg = gente.map((q) => q.a);
+  Object.assign(S, { t: v.t, day: v.d || 0, moto: { x: v.moto ?? -900, f: 1, bat: 100 }, pas: 0, aco: 0, done: {} });
+  gente.forEach((q) => (q.a = 0));
+  if (v.capa) capa();
+  else {
+    const ex = v.x + (v.eu ?? -34);
+    S.sc = v.sc;
+    S.x = ex;
+    SC[v.sc].draw();
+    v.fn?.(v.x);
+    person(c, 'teo', ex, FL + 4, 1.02, { mood: 1, f: v.f || 1 });
+    if (v.moto != null) moto(c, v.moto, FL + 18, 1);
+  }
+  gente.forEach((q, i) => (q.a = cg[i]));
+  Object.assign(S, bk);
+}
+const marcaMis = (x, y) => {
+    y += Math.sin(T * 4) * 3;
+    O(c, x, y, 16, '#fff6e6');
+    O(c, x, y, 13, '#2b2320');
+    O(c, x, y, 10.6, '#f6b93b');
+    txt('!', x, y + 7, 20, '#2b2320');
+  },
+  // páginas da introdução: a cena de trás, o título e o texto
+  INTRO = [
+    {
+      cena: { sc: 'praca', x: 560, t: 640, d: 5, eu: -52 },
+      h: 'Três Corações, Sul de Minas',
+      t: '<p>Você acabou de se formar em Psicologia e ficou na sua cidade. A Matriz azul, o Rio Verde e o café de portas altas continuam no lugar.</p><p>O que muda agora é o seu lugar nela.</p>',
+    },
+    {
+      nome: 1,
+      cena: { capa: 1, t: 1050 },
+      h: 'Como te chamam por aqui?',
+      t: '<p>É o nome que os pacientes, a Day e o pessoal do boteco vão usar.</p>',
+    },
+    {
+      cena: { sc: 'caps', x: 340, t: 560, d: 0, eu: -52 },
+      h: 'O trabalho',
+      t: '<p>De dia, o CAPS: acolher quem chega, oficina de arte, roda de música e horta. À noite, um paciente online.</p><p>Em cada conversa você escolhe o que dizer, e a escolha aproxima ou afasta.</p>',
+    },
+    {
+      cena: {
+        sc: 'street',
+        x: 150,
+        t: 1040,
+        d: 0,
+        eu: 24,
+        moto: 228,
+        fn: () => {
+          person(c, 'day', 112, FL + 4, 1, { f: 1, mood: 1 });
+          pipoca(143, FL + 6, 1, { pose: 'senta', feliz: 1, torce: 1 });
+        },
+      },
+      h: 'A vida fora do trabalho',
+      t: '<p>Em casa moram a Day e a Pipoca. Na rua tem o Café do Pedrinho, o Bar do Russo, a loja de discos, o Porão e a sua moto elétrica.</p><p>Trabalhar gasta energia e ânimo; café, música, passeio e sono devolvem.</p>',
+    },
+    {
+      cena: { sc: 'caps', x: 916, t: 600, d: 1, eu: -52, fn: () => marcaMis(936, FL - 134) },
+      h: 'As missões',
+      t: '<p>Gente da cidade vai te fazer pedidos. Quem tem um aparece com um <b class="ex">!</b>.</p><p>Cada missão tem passos, rende experiência e muda alguma coisa na cidade. São onze, em três capítulos, e a última é uma festa na praça.</p>',
+    },
+    {
+      cena: { sc: 'street', x: 640, t: 480, d: 1, eu: -62 },
+      h: 'Como se joga',
+      t:
+        '<ul class="ctl"><li><span class="ck"><i><svg viewBox="0 0 10 10"><path d="M7.5 1 2 5l5.5 4z"/></svg></i><i><svg viewBox="0 0 10 10" class="dir"><path d="M7.5 1 2 5l5.5 4z"/></svg></i></span><span><b>Andar</b>Toque no cenário ou segure as setas.</span></li>' +
+        '<li><span class="ck"><i class="a">Ação</i></span><span><b>Agir</b>O botão vermelho mostra o que dá para fazer ali.</span></li>' +
+        '<li><span class="ck"><i class="g"><svg viewBox="0 0 10 10" class="dir"><path d="M7.5 1 2 5l5.5 4z"/></svg>Guia</i></span><span><b>Aviso dourado</b>No alto da tela: o próximo passo e para que lado ele fica.</span></li>' +
+        '<li><span class="ck"><i>Celular</i></span><span><b>Celular</b>Agenda do dia, missões, recados e mapa.</span></li></ul>' +
+        (matchMedia('(pointer:fine)').matches
+          ? '<p class="tecl">No computador: setas para andar, espaço para agir.</p>'
+          : ''),
+    },
+  ];
+// passa as páginas; no fim, começa o jogo (ou volta para a tela inicial, quando é só para rever)
+function intro(aoFim, soVer) {
+  const pgs = INTRO.filter((p) => !(soVer && p.nome)),
+    I = $('intro');
+  let i = 0;
+  const mostra = () => {
+      const p = pgs[i];
+      VITR = p.cena;
+      cam = -1e4;
+      vfl = 0;
+      $('ipts').innerHTML = pgs.map((_, k) => `<i class="${k == i ? 'on' : ''}"></i>`).join('');
+      $('ith').textContent = p.h;
+      $('itx').innerHTML = p.t;
+      $('inm').hidden = !p.nome;
+      $('ivolta').hidden = !i;
+      $('isegue').textContent = i < pgs.length - 1 ? 'Continuar' : soVer ? 'Voltar ao início' : 'Começar';
+      for (const k of ['ith', 'itx']) {
+        const e = $(k);
+        e.style.animation = 'none';
+        void e.offsetWidth;
+        e.style.animation = '';
+      }
+    },
+    fim = () => {
+      I.hidden = true;
+      VITR = null;
+      cam = -1e4;
+      vfl = 0;
+      if (soVer || !aoFim) $('title').hidden = false;
+      else aoFim();
+    };
+  $('title').hidden = true;
+  I.hidden = false;
+  $('ipula').textContent = soVer ? 'Fechar' : 'Pular';
+  $('isegue').onclick = () => {
+    click();
+    if (i < pgs.length - 1) {
+      i++;
+      mostra();
+    } else fim();
+  };
+  $('ivolta').onclick = () => {
+    click();
+    i--;
+    mostra();
+  };
+  $('ipula').onclick = () => {
+    click();
+    fim();
+  };
+  $('nome').onkeydown = (e) => e.key == 'Enter' && $('isegue').click();
+  mostra();
+}
 function quadro(ts) {
   const bruto = ts - (frame.l || ts);
   if (bruto > 0 && bruto < 250) {
@@ -3390,7 +3565,10 @@ function quadro(ts) {
   vw = W / kz;
   KZ = kz;
   // na estrada com a tela deitada, a pista desce um pouco para não encostar no painel
-  KY = oy + FL * sk - FL * kz - (Z - 1) * H * 0.12 + (naPista() && !D && mode != 'title' && H < W ? 42 * kz : 0);
+  KY =
+    mode == 'title'
+      ? H * vitFL() - FL * kz
+      : oy + FL * sk - FL * kz - (Z - 1) * H * 0.12 + (naPista() && !D && mode != 'title' && H < W ? 42 * kz : 0);
   const sc = SC[S.sc];
   trilha();
   ambiente();
@@ -3559,7 +3737,7 @@ function quadro(ts) {
     ww = inD ? 1e9 : sc.w,
     want =
       mode == 'title'
-        ? 838
+        ? (VITR && !VITR.capa ? VITR.x : 600) - vw * vitCx()
         : naPista() && !D
           ? Math.max(0, V.x - vw * 0.5 + V.dir * (V.vx * 0.22 + vw * 0.15))
           : ww < vw
@@ -3571,23 +3749,8 @@ function quadro(ts) {
   if (E) drawTrilha(E);
   else if (naPista() && !D) drawEstrada(V);
   else if (inD) drawDream();
-  else if (mode == 'title') {
-    const k = S.t,
-      q = S.day,
-      mx = S.moto;
-    S.t = 1050;
-    S.day = 0;
-    S.moto = { x: -500, f: 1 };
-    const cg = gente.map((q) => q.a);
-    gente.forEach((q) => (q.a = 0));
-    SC.street.draw();
-    gente.forEach((q, i) => (q.a = cg[i]));
-    person(c, 'teo', cam + vw * 0.7, FL + 10, 1.12, { mood: 1 });
-    moto(c, cam + vw * 0.3, FL + 30, 1.0);
-    S.t = k;
-    S.day = q;
-    S.moto = mx;
-  } else {
+  else if (mode == 'title') vitrine();
+  else {
     sc.draw();
     drawCameos(dt);
     if (S.pas && S.sc != 'home') pipSegue(dt);
@@ -3826,14 +3989,9 @@ function start() {
   hud();
   save();
   setTimeout(misTick, 1400);
-  if (!S.vis.ini) {
-    S.vis.ini = 1;
-    say(
-      `<h2>Bem-vindo, ${esc(S.nm)}!</h2><ul class="tut"><li><b>Andar:</b> toque no cenário ou segure as setas.${matchMedia('(pointer:fine)').matches ? ' No computador: setas e espaço.' : ''}</li><li><b>Agir:</b> toque numa porta ou num objeto, ou use o botão vermelho.</li><li><b>Dica dourada:</b> no alto da tela, mostra o próximo passo e para que lado ele fica.</li><li><b>Energia e ânimo:</b> o trabalho gasta; café, música e descanso repõem.</li><li><b>Missões:</b> quem tem um pedido aparece com um “!”. O andamento fica na aba Missões do celular.</li></ul><p>Hoje é o primeiro dia no CAPS. Antes, que tal um café na padaria?</p>`,
-      0,
-      1,
-      'Vamos',
-    );
+  if (S.vis.ini == 1) {
+    S.vis.ini = 2;
+    setTimeout(() => mode == 'walk' && toast('Primeiro dia no CAPS. Antes, um café: siga o aviso dourado.', 5200), 900);
   }
 }
 let old = carrega();
@@ -3844,7 +4002,11 @@ function botoes() {
   const b = $('novo');
   clearTimeout(b._t);
   $('cont').hidden = !old;
-  $('cont').textContent = old && old.livre ? 'Continuar · modo livre' : 'Continuar';
+  if (old)
+    $('contx').textContent =
+      (old.livre ? 'Modo livre' : `Dia ${old.day + 1} de 14`) +
+      ' · ' +
+      NIVEIS[NIVEIS.filter((q) => (old.xp || 0) >= q[0]).length - 1][1];
   b.textContent = old ? 'Novo jogo' : 'Começar';
   b.className = old ? 'sec' : '';
   $('livre').hidden = !!(old && old.livre);
@@ -3854,38 +4016,40 @@ function botoes() {
 botoes();
 $('cont').onclick = () => {
   S = old;
-  S.nm = pega();
   start();
 };
+// jogo novo: a introdução conta a história e explica as missões antes de começar
+const comeca = (livre) =>
+  intro(() => {
+    S = novo();
+    S.nm = pega();
+    S.vis.ini = 1;
+    S.livre = !!livre;
+    old = null;
+    start();
+    if (livre) toast('Modo livre: sem final. A estrada fica no fim da rua, à direita.', 4200);
+  });
 $('novo').onclick = () => {
   const b = $('novo');
   if (old && !b.dataset.c) {
     b.dataset.c = 1;
-    $('duo').className = '';
-    b.textContent = 'Apagar o jogo salvo e começar do zero?';
+    b.className = 'sec perigo';
+    b.textContent = 'Apagar o jogo salvo?';
     b._t = setTimeout(botoes, 4500);
     return;
   }
-  S = novo();
-  S.nm = pega();
-  old = null;
-  start();
+  comeca();
 };
 // modo livre: o jogo salvo continua de onde está, só que sem final; sem jogo salvo, começa um novo
 $('livre').onclick = () => {
-  const tinha = !!old;
-  S = old || novo();
-  S.nm = pega();
+  if (!old) return comeca(1);
+  S = old;
   S.livre = true;
   old = null;
   start();
-  toast(
-    tinha
-      ? 'Modo livre ligado: a agenda continua, sem final.'
-      : 'Modo livre: sem final. A estrada fica no fim da rua, à direita.',
-    4200,
-  );
+  toast('Modo livre ligado: a agenda continua, sem final.', 4200);
 };
+$('como').onclick = () => intro(null, 1);
 function paraTitulo() {
   save();
   V = null;
@@ -3896,6 +4060,8 @@ function paraTitulo() {
   P.sit = 0;
   P.alvo = null;
   $('title').hidden = false;
+  $('intro').hidden = true;
+  VITR = null;
   $('toast').classList.remove('on');
   for (const k of ['hud', 'pad', 'guia', 'bat']) $(k).hidden = true;
   $('nome').value = S.nm;
