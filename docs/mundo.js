@@ -398,6 +398,405 @@ function barraca(x, cor, nome, quem, tp, o = {}) {
   R(c, x - 50, FL - 178, 100, 21, 6, '#00000010');
   txt(nome, x, FL - 163, 12, '#2b2320');
 }
+// Bar do Tião, o boteco da esquina: azulejo até meia parede, letreiro pintado à mão, porta de aço e mesa de ferro na calçada
+function botecoFachada(n) {
+  const x = 1945,
+    q = x - 73,
+    w = 146,
+    ab = S.t >= 660 && S.t < 1440;
+  R(c, q, FL - 172, w, 172, 3, mix('#efe6cc', '#2a2f3a', n * 0.55));
+  // telhas no beiral
+  R(c, q - 5, FL - 180, w + 10, 11, 3, mix('#b5523a', '#1c2530', n * 0.4));
+  for (let i = 0; i < 13; i++) O(c, q + 1 + i * 12, FL - 169, 6, mix('#c8553d', '#1c2530', n * 0.4), 3);
+  // letreiro pintado à mão, com faixa em cima e embaixo
+  R(c, q + 7, FL - 160, w - 14, 40, 3, '#fff6e6');
+  R(c, q + 7, FL - 160, w - 14, 5, [3, 3, 0, 0], '#d8432f');
+  R(c, q + 7, FL - 125, w - 14, 5, [0, 0, 3, 3], '#f2c230');
+  txt('Bar do Tião', x, FL - 132, 20, '#d8432f');
+  // azulejo amarelo e branco até meia parede
+  for (let i = 0; i < 12; i++)
+    for (let j = 0; j < 5; j++) {
+      const ax = q + 1 + i * 12,
+        ay = FL - 60 + j * 12;
+      if (ax > x - 44 && ax < x + 34) continue;
+      R(c, ax, ay, 11.4, 11.4, 1, mix((i + j) % 2 ? '#fff6e6' : '#f2c84b', '#2a2f3a', n * 0.5));
+    }
+  R(c, q, FL - 64, 32, 4, 1, mix('#2f7d5b', '#1c2530', n * 0.4));
+  R(c, x + 41, FL - 64, 32, 4, 1, mix('#2f7d5b', '#1c2530', n * 0.4));
+  // vão da porta de aço
+  R(c, x - 42, FL - 106, 84, 106, [4, 4, 0, 0], '#5b3a2e');
+  if (ab) {
+    c.fillStyle = grad(FL - 100, FL, n > 0.3 ? '#ffd98a' : '#8a6a4a', n > 0.3 ? '#e0a455' : '#3a2b22');
+    c.fillRect(x - 38, FL - 102, 76, 102);
+    // lá dentro: prateleira de garrafas, balcão e a luz fria
+    R(c, x - 30, FL - 84, 60, 3, 1, '#5b3a2e');
+    for (let i = 0; i < 8; i++)
+      R(
+        c,
+        x - 28 + i * 7.4,
+        FL - 96 + (i % 3) * 2,
+        5,
+        12 - (i % 3) * 2,
+        [2, 2, 0, 0],
+        ['#2f7d5b', '#8a4b1f', '#c9ced4', '#b5523a'][i % 4],
+      );
+    R(c, x - 38, FL - 44, 48, 44, 0, '#f3ead8');
+    R(c, x - 38, FL - 48, 52, 6, 1, '#7b4a2f');
+    R(c, x - 34, FL - 62, 18, 14, 2, '#ffffff99');
+    for (let i = 0; i < 3; i++) O(c, x - 30 + i * 5, FL - 52, 2.2, '#e0872c');
+    R(c, x - 20, -900, 40, 900 + FL - 104, 0, '#0000');
+    R(c, x - 24, FL - 100, 48, 3, 1, '#f4f7f7');
+    // porta de aço enrolada
+    for (let i = 0; i < 3; i++) R(c, x - 42, FL - 106 + i * 4, 84, 3.4, 1, i % 2 ? '#8c9199' : '#a9aeb5');
+  } else {
+    for (let i = 0; i < 26; i++) R(c, x - 40, FL - 104 + i * 4, 80, 3.2, 0, i % 2 ? '#8c9199' : '#a9aeb5');
+    R(c, x - 6, FL - 12, 12, 7, 2, '#5d6470');
+  }
+  // lousa com o prato do dia
+  R(c, q + 6, FL - 100, 24, 32, 2, '#26302c');
+  R(c, q + 6, FL - 100, 24, 32, 2, '#00000000');
+  txt('PF', q + 18, FL - 87, 8, '#f6b93b');
+  txt('R$ 18', q + 18, FL - 76, 6.5, '#f3ede2');
+  // engradados empilhados
+  for (let j = 0; j < 2; j++) {
+    R(c, x + 46, FL - 16 - j * 15, 24, 14, 2, j ? '#d8432f' : '#f2c230');
+    for (let i = 0; i < 3; i++) O(c, x + 51 + i * 7, FL - 17 - j * 15, 2.4, '#6b3d1c');
+    Ln(c, 1, '#00000030', x + 47, FL - 9 - j * 15, x + 69, FL - 9 - j * 15);
+  }
+  if (ab) {
+    // mesa de ferro dobrável na calçada, com a garrafa na camisinha e dois copos
+    mesaBar(q + 20, 0, 0.82);
+    glow(x, FL - 60, 120, '#ffcf7a66', n);
+  }
+}
+// mesa de ferro amarela de boteco: tampo fino, pés em X, garrafa na camisinha de isopor, copo americano e o petisco
+function mesaBar(x, st, s = 1) {
+  c.save();
+  c.translate(x, FL);
+  c.scale(s, s);
+  Ln(c, 2.6, '#8c9199', -22, -46, 20, 0);
+  Ln(c, 2.6, '#8c9199', 22, -46, -20, 0);
+  R(c, -29, -51, 58, 5, 2, '#f2c230');
+  R(c, -29, -47.5, 58, 1.5, 0, '#c99a12');
+  // garrafa de 600 na camisinha
+  if (!st || st.xi != 'guarana') {
+    R(c, -16.5, -85, 6, 16, [2.5, 2.5, 0, 0], '#6b3d1c');
+    R(c, -16.5, -87, 6, 3, 1, '#f2c230');
+    R(c, -19.5, -71, 12, 20, 2, '#e9eef0');
+    R(c, -19.5, -65, 12, 5, 0, '#3c6fb0');
+  } else {
+    // guaraná: garrafinha de vidro
+    R(c, -16, -72, 7, 21, [3, 3, 1, 1], '#7a3d16');
+    R(c, -16, -62, 7, 6, 0, '#2f7d5b');
+    R(c, -14.5, -75, 4, 4, 1, '#c9ced4');
+  }
+  if (!st || !st.gole) xic(c, 4, -58, st && st.xi == 'guarana' ? 'guarana' : 'cerveja');
+  if (!st) xic(c, 17, -58, 'cerveja');
+  if (st && st.com) {
+    O(c, 17, -51.5, 10, '#fff', 2.2);
+    if (st.com == 'torresmo')
+      for (const [a, b] of [
+        [12, -54],
+        [17, -55.5],
+        [22, -54],
+        [15, -57.5],
+        [20, -58],
+      ])
+        R(c, a - 2.6, b - 2, 5.4, 4, 1.4, a % 2 ? '#d99a4a' : '#c57f2c');
+    else for (const a of [12, 17.5, 23]) O(c, a, -55, 3.3, '#b9742c');
+  }
+  c.restore();
+}
+// cadeira de ferro dobrável
+function cadeiraBar(x, f = 1) {
+  c.save();
+  c.translate(x, 0);
+  c.scale(f, 1);
+  Ln(c, 2.4, '#8c9199', -12, FL - 30, 12, FL);
+  Ln(c, 2.4, '#8c9199', 12, FL - 30, -10, FL);
+  R(c, -14, FL - 32, 29, 5, 2, '#f2c230');
+  Ln(c, 2.6, '#8c9199', -13, FL - 30, -15, FL - 68);
+  R(c, -17.5, FL - 70, 5, 18, 2, '#f2c230');
+  c.restore();
+}
+// Pipoca: vira-lata peludinha, creme com caramelo no lombo, franja na cara, orelha caída e focinho preto.
+// pose: 'anda' (padrão), 'senta' ou 'deita'; w é a fase do passo; feliz abana mais e põe a língua de fora
+function pipoca(x, y, f = 1, o = {}) {
+  const cr = '#efdcb4',
+    cla2 = '#faf0d8',
+    cm = '#d39f62',
+    ce = '#c08a4c',
+    pose = o.pose || 'anda',
+    w = o.w || 0,
+    ab = Math.sin(T * (o.feliz ? 17 : 4)) * (o.feliz ? 0.5 : 0.14),
+    // pelo fofo: uma fileira de bolinhas na borda
+    fofo = (l, r, q) => l.forEach((p) => O(c, p[0], p[1], r * (p[2] || 1), q));
+  c.save();
+  c.translate(x, y);
+  c.scale(f, 1);
+  O(c, 0, 1, pose == 'deita' ? 17 : 14, '#00000030', 3.4);
+  c.translate(0, -(o.pulo || 0));
+  // cabeça, usada em todas as poses
+  const cabeca = (hx, hy, rot) => {
+    c.save();
+    c.translate(hx, hy);
+    c.rotate(rot);
+    O(c, 0, 0, 8.4, cr, 8);
+    fofo(
+      [
+        [-5.5, -5.5],
+        [-1.5, -8, 1.1],
+        [3, -7.4],
+      ],
+      3.2,
+      cr,
+    );
+    // barba e bigode de pelo claro
+    fofo(
+      [
+        [2, 5.8, 0.9],
+        [5.6, 4.6, 1.15],
+        [8.8, 3.4, 0.95],
+        [4, 8, 0.7],
+        [7, 7.2, 0.7],
+      ],
+      4,
+      cla2,
+    );
+    if (o.feliz) Pt(c, '#e0707a', ['M', 7.2, 6.6, 'Q', 8.6, 12.4, 10.8, 6.6, 'Z']);
+    O(c, 10.6, 1.6, 2.6, '#2b2320', 2.1);
+    O(c, 9.9, 0.9, 0.8, '#ffffff77');
+    o.zz ? Ln(c, 1.3, '#2b2320', 2.8, -1, 6, -0.6) : (O(c, 4.6, -1.4, 1.8, '#2b2320'), O(c, 5.2, -2, 0.6, '#fff'));
+    // franja caindo por cima do olho
+    fofo(
+      [
+        [-1.6, -6, 1.1],
+        [2.2, -5.2],
+        [5.6, -4.4, 0.8],
+      ],
+      3.1,
+      cla2,
+    );
+    // orelha caída, de pelo comprido
+    Pt(c, cm, ['M', -3.2, -6.6, 'Q', -11.6, -3, -9.4, 7.6, 'Q', -5, 9.6, -2.2, 0.8, 'Z']);
+    fofo(
+      [
+        [-8.6, 7.6],
+        [-6, 8.8],
+        [-3.8, 6.4, 0.8],
+      ],
+      2.7,
+      cm,
+    );
+    Ln(c, 1.2, ce, -6.4, -2, -7.2, 6);
+    c.restore();
+  };
+  if (pose == 'deita') {
+    // enrolada, com o focinho em cima das patas
+    fofo(
+      [
+        [-15, -6],
+        [-17, -9.5, 0.9],
+        [-15.5 + ab * 3, -13, 0.8],
+      ],
+      3.4,
+      cr,
+    );
+    O(c, -1, -7.5, 15, cr, 7.5);
+    O(c, -3.5, -10, 11, cm, 5);
+    fofo(
+      [
+        [-12, -13],
+        [-7.5, -14.6],
+        [-3, -15],
+        [1.5, -14.4],
+        [5.5, -12.6],
+      ],
+      3.2,
+      cm,
+    );
+    Ln(c, 4.4, cla2, 8, -2.6, 17, -2);
+    cabeca(11.5, -9, 0.34);
+    c.restore();
+    return;
+  }
+  const sent = pose == 'senta';
+  // rabo de pluma, abanando
+  c.save();
+  c.translate(-11, sent ? -6 : -15);
+  c.rotate(-0.5 + ab);
+  fofo(
+    [
+      [0, 0, 1.1],
+      [-1.6, -3.6, 1.05],
+      [-2.2, -7.4],
+      [-1.4, -10.8, 0.85],
+      [0.6, -13.4, 0.65],
+    ],
+    3.5,
+    cr,
+  );
+  O(c, 0.2, -13.6, 1.8, cla2);
+  c.restore();
+  if (sent) {
+    // sentada, peito estufado
+    Ln(c, 4.6, cr, 6.5, -13, 7.6, -1.6);
+    O(c, -5.5, -6.2, 8.8, cr, 6.8);
+    O(c, -7.4, -7.6, 6.6, cm, 5.2);
+    Ln(c, 4.4, cla2, -3, -1.6, 4.5, -1.5);
+    c.save();
+    c.translate(0, -12);
+    c.rotate(-0.42);
+    O(c, 0, 0, 8.8, cr, 11.5);
+    O(c, -3.2, -0.6, 5.4, cm, 8.6);
+    c.restore();
+    fofo(
+      [
+        [-9.6, -16],
+        [-9, -11.5],
+        [-7.4, -19.6, 0.9],
+      ],
+      3.2,
+      cm,
+    );
+    fofo(
+      [
+        [4.6, -15, 1.2],
+        [5.6, -11],
+        [6, -7.4, 0.9],
+      ],
+      3.6,
+      cla2,
+    );
+    Ln(c, 4.6, cr, 9.6, -13, 10.6, -1.6);
+    O(c, 11.4, -1.5, 3, cla2, 2);
+  } else {
+    // quatro patinhas trotando
+    const pe = (px, ph, q) => {
+      const a = o.mv ? Math.sin(w + ph) : 0,
+        up = o.mv ? Math.max(0, Math.cos(w + ph)) * 2.2 : 0;
+      Ln(c, 4.2, q, px, -9, px + a * 3.4, -1.8 - up);
+      O(c, px + a * 3.4 + 0.8, -1.4 - up, 2.7, q == cr ? cla2 : cr, 1.9);
+    };
+    pe(-7.5, 3.14, ce);
+    pe(7, 0, ce);
+    O(c, 0, -13, 13, cr, 7.6);
+    fofo(
+      [
+        [-8, -7],
+        [-3.6, -6],
+        [1, -6],
+        [5.4, -7],
+      ],
+      3,
+      cla2,
+    );
+    O(c, -2.6, -15.6, 10.6, cm, 4.8);
+    fofo(
+      [
+        [-11, -17],
+        [-7, -19.2],
+        [-2.6, -20],
+        [2, -19.4],
+        [6, -17.6],
+      ],
+      3.2,
+      cm,
+    );
+    fofo(
+      [
+        [8.6, -13.6, 1.1],
+        [9.4, -9.6],
+      ],
+      3.8,
+      cla2,
+    );
+    pe(-4.5, 0, cr);
+    pe(10, 3.14, cr);
+  }
+  cabeca(sent ? 9 : 13, (sent ? -27 : -23) + (o.mv ? Math.sin(w * 2) * 0.6 : 0), o.torce ? -0.24 : 0);
+  c.restore();
+}
+// A Pipoca em casa: faz festa quando ele chega da rua, segue pela casa sem grudar e dorme na caminha
+const PIP = { x: 735, f: 1, w: 0, T: -9, festa: 0 };
+function pipCasa() {
+  const chegou = T - PIP.T > 0.6,
+    dt = Math.min(0.05, Math.max(0, T - PIP.T)),
+    onde = ondePip();
+  PIP.T = T;
+  if (onde == 'fora') return;
+  if (onde == 'cama') {
+    PIP.x = 735;
+    return pipoca(735, FL - 6, -1, { pose: 'deita', zz: 1 });
+  }
+  if (chegou) {
+    // quem entra pela porta ganha festa; quem acorda encontra a Pipoca na caminha
+    PIP.x = S.x < 200 ? 150 : 735;
+    if (S.x < 200) {
+      PIP.festa = T + 1.9;
+      if (!S.done.pfe) {
+        S.done.pfe = 1;
+        S.an = cl(S.an + 3, 0, 100);
+        pop('an', 3);
+        toast('A Pipoca faz festa na porta, como se você tivesse passado um ano fora.', 3600);
+      }
+    }
+  }
+  const lado = S.x > PIP.x ? 1 : -1;
+  if (PIP.festa > T)
+    return pipoca(PIP.x, FL + 6, lado, { feliz: 1, torce: 1, pulo: Math.abs(Math.sin((PIP.festa - T) * 9)) * 8 });
+  // só anda quando ele se afasta, e para a um passo de distância: assim dá para chegar perto e fazer carinho
+  const d = S.x - PIP.x;
+  if (Math.abs(d) > (PIP.mv ? 44 : 84) && mode != 'ui') {
+    PIP.mv = 1;
+    PIP.x += Math.sign(d) * Math.min(Math.abs(d), 118 * dt);
+    PIP.f = Math.sign(d);
+    PIP.w += dt * 17;
+    pipoca(PIP.x, FL + 6, PIP.f, { mv: 1, w: PIP.w });
+  } else {
+    PIP.mv = 0;
+    pipoca(PIP.x, FL + 6, lado, { pose: 'senta', feliz: Math.abs(d) < 70, torce: Math.abs(d) < 70 });
+  }
+}
+// Na rua, de coleira: ela vai um passo à frente e senta quando ele para
+function pipSegue(dt) {
+  const p = S.pas;
+  // trocou de lugar (ou ele apareceu longe): ela surge ao lado
+  if (p.sc != S.sc || Math.abs(S.x - PIP.x) > 260) {
+    p.sc = S.sc;
+    PIP.x = S.x;
+  }
+  p.max = Math.max(p.max || 0, S.sc == 'street' ? S.x : 0);
+  if (P.sit) return pipoca(MESA[S.sc].x - 6, FL + 5, 1, { pose: 'deita' });
+  const alvo = S.x + 32 * P.f,
+    d = alvo - PIP.x,
+    mv = Math.abs(d) > 6;
+  if (mv) {
+    PIP.x += Math.sign(d) * Math.min(Math.abs(d), (P.mv ? 170 : 110) * dt);
+    PIP.w += dt * 17;
+  }
+  const f = mv ? Math.sign(d) : P.f,
+    mx = S.x + 3 * P.f,
+    px = PIP.x + 6 * f;
+  c.strokeStyle = '#d8432f';
+  c.lineWidth = 1.4;
+  c.beginPath();
+  c.moveTo(mx, FL - 30);
+  c.quadraticCurveTo((mx + px) / 2, FL - 6, px, FL - (mv ? 16 : 20));
+  c.stroke();
+  pipoca(PIP.x, FL + 6, f, mv ? { mv: 1, w: PIP.w, feliz: 1 } : { pose: 'senta', feliz: 1, torce: 1 });
+  // o que ela encontra pelo caminho
+  if (S.sc != 'street' || mode != 'walk') return;
+  const viu = (k, s) => {
+    if (p[k]) return;
+    p[k] = 1;
+    toast(s, 4200);
+  };
+  if (S.gato < 3 && Math.abs(PIP.x - 800) < 46)
+    viu('g', '“Au!” A Pipoca descobre o gato. O gato finge que não descobriu a Pipoca.');
+  else if (S.x > 3080 && S.x < 3300) viu('p', 'A Pipoca rola na grama do parque e levanta toda orgulhosa.');
+  else if (Math.abs(S.x - 3520) < 50) viu('d', 'A Pipoca late para os patos. Os patos respondem, do jeito deles.');
+}
 function tree(x, s, n, sd = 0) {
   R(c, x - 5 * s, FL - 80 * s, 10 * s, 80 * s, 2, '#5b3a2e');
   [
@@ -537,10 +936,10 @@ function vinil(x, y, r, col, sp = 0) {
 
 const SC = {
   home: {
-    w: 700,
+    w: 940,
     mus: 'casa',
     draw() {
-      room(700, '#e98b6d', '#c9624b', '#8a4b35');
+      room(940, '#e98b6d', '#c9624b', '#8a4b35');
       c.fillStyle = '#ffffff12';
       for (let i = -20; i < 48; i++) c.fillRect(i * 28, -900, 10, FL + 835);
       relogio(384, 58);
@@ -637,15 +1036,100 @@ const SC = {
       R(c, 648, FL - 48, 36, 16, 8, '#fff');
       R(c, 570, FL - 42, 84, 26, 8, '#0f6b68');
       R(c, 570, FL - 42, 84, 9, 5, '#17908b');
-      if (S.gato >= 3) cat(600, FL - 40, 1);
+      const od = ondeDay();
+      if (od == 'dorme') {
+        // a Day dorme virada para a parede
+        R(c, 592, FL - 52, 64, 16, 8, '#17908b');
+        O(c, 668, FL - 54, 9.5, LOOK.day.h, 8.5);
+        O(c, 663, FL - 52.5, 7.2, LOOK.day.s, 6.6);
+        Ln(c, 1.2, '#2b2320', 658.5, -52.5 + FL, 661.5, FL - 52);
+      }
+      if (S.gato >= 3) cat(od == 'dorme' ? 584 : 600, FL - 40, 1);
+      // canto da Day: quadro branco, estante de dicionários, mesa de estudo, e a caminha e o pote da Pipoca
+      {
+        const aula = od == 'aula';
+        R(c, 774, 60, 108, 72, 4, '#c9ced4');
+        R(c, 778, 64, 100, 64, 2, '#ffffff');
+        if (aula) {
+          txt('Present perfect', 828, 81, 10.5, '#3c6fb0');
+          txt('I have lived here', 828, 97, 8.8, '#2b2320');
+          txt('since 2019.', 828, 110, 8.8, '#d8432f');
+          Ln(c, 1.4, '#d8432f', 802, 113.5, 854, 113.5);
+        } else {
+          txt('Concurso', 828, 80, 10.5, '#d8432f');
+          txt('Português  ✓', 828, 94, 8.2, '#2b2320');
+          txt('Raciocínio lógico', 828, 105.5, 8.2, '#2b2320');
+          txt('Simulado: ' + simulado() + '%', 828, 120, 9.2, '#0f6b68');
+        }
+        R(c, 800, 130, 56, 4, 2, '#9aa0a8');
+        [
+          [808, '#d8432f'],
+          [819, '#3c6fb0'],
+          [830, '#2f7d5b'],
+        ].forEach((q) => R(c, q[0], 127, 8, 3.4, 1, q[1]));
+        R(c, 892, 112, 42, 5, 1, '#5b3a2e');
+        ['#3c6fb0', '#d8432f', '#fff6e6', '#f6b93b'].forEach((q, i) =>
+          R(c, 895 + i * 9.4, 112 - 27 + (i % 2) * 4, 8.4, 27 - (i % 2) * 4, 1, q),
+        );
+        O(c, 735, FL - 5, 26, '#c2417a', 8);
+        O(c, 735, FL - 8, 19, '#f4cfdc', 5);
+        R(c, 696, FL - 8, 16, 8, [1, 1, 4, 4], '#3c6fb0');
+        R(c, 698, FL - 8, 12, 2.4, 1, '#8fd0d6');
+        // a Day na cadeira, de fone quando dá aula
+        if (aula || od == 'estudo') {
+          cadeira(796);
+          person(c, 'day', 801, FL - 8, 1, { sit: 1, ler: aula ? 0 : 'livro', mood: 1, air: 1 });
+          if (aula) {
+            c.strokeStyle = '#2b2320';
+            c.lineWidth = 2;
+            c.beginPath();
+            c.arc(802, FL - 69, 9.4, Math.PI * 1.08, Math.PI * 1.92);
+            c.stroke();
+            O(c, 801, FL - 67.5, 3.2, '#2b2320', 3.8);
+            Ln(c, 1.3, '#2b2320', 802, FL - 64.5, 809, FL - 61.5);
+          }
+        }
+        R(c, 772, FL - 54, 112, 8, 3, '#7b4a2f');
+        R(c, 778, FL - 46, 6, 46, 1, '#5b3a2e');
+        R(c, 872, FL - 46, 6, 46, 1, '#5b3a2e');
+        R(c, 818, FL - 83, 38, 27, 3, '#6b6f76');
+        R(c, 821, FL - 80, 32, 21, 2, aula ? '#8fbfe8' : '#fff6e6');
+        if (aula) {
+          O(c, 837, FL - 72, 4.6, '#c98f68');
+          R(c, 830, FL - 67, 14, 8, [4, 4, 0, 0], '#2f7d5b');
+        } else for (let i = 0; i < 4; i++) R(c, 824, FL - 77 + i * 4.4, 26 - (i % 2) * 8, 1.6, 0.8, '#9aa0a8');
+        R(c, 812, FL - 57, 50, 3, 1, '#9aa0a8');
+        ['#d8432f', '#f6b93b', '#3c6fb0'].forEach((q, i) => {
+          R(c, 862 - (i % 2) * 2, FL - 61 - i * 7, 21, 7, 1, q);
+          R(c, 863 - (i % 2) * 2, FL - 60 - i * 7, 17, 2, 0, '#fff6e6');
+        });
+        R(c, 777, FL - 64, 9, 10, 2, '#0f6b68');
+        Ln(c, 2, '#f6b93b', 779.5, FL - 64, 778, FL - 72);
+        Ln(c, 2, '#e0457a', 783.5, FL - 64, 785, FL - 71);
+        // na aula, as palavras sobem da tela
+        if (aula && !calm) {
+          const ws = ['How are you?', 'Thursday', 'Though', 'I have been', 'World', 'Schedule', 'Thirty-three'],
+            u = (T % 3) / 3;
+          c.globalAlpha = Math.sin(u * Math.PI) * 0.85;
+          txt(ws[Math.floor(T / 3) % ws.length], 840, FL - 92 - u * 26, 10, '#fff6e6');
+          c.globalAlpha = 1;
+        }
+        // fora da mesa: tomando café na bancada ou lendo na beira da cama
+        if (od == 'cafe')
+          person(c, 'day', 206, FL - 2, 1, { f: -1, gole: Math.sin(T * 0.9) > 0.35 ? 'media' : 0, mood: 1 });
+        if (od == 'cama') person(c, 'day', 592, FL - 12, 1, { f: -1, sit: 1, ler: 'livro', mood: 1, air: 1 });
+      }
+      pipCasa();
       lamp(236, 34, 0.35);
       lamp(500, 34, 0.3);
+      lamp(828, 34, 0.3);
     },
     luz: [
       [236, 54, 190],
       [500, 54, 190],
       [288, FL - 68, 70, '#9ad1c9'],
       [580, 46, 120],
+      [828, 54, 190],
     ],
     spots: [
       { x: 46, l: 'Sair', h: -166, f: () => go('street', 90) },
@@ -655,6 +1139,22 @@ const SC = {
       { x: 430, l: 'Vitrola', f: () => vitrola() },
       { x: 530, l: 'Guitarra', f: () => guitar() },
       { x: 630, l: 'Cama', f: () => bed() },
+      {
+        get x() {
+          return DAYX[ondeDay()] || -999;
+        },
+        l: 'Day',
+        f: () => day(),
+        if: () => DAYX[ondeDay()],
+      },
+      {
+        get x() {
+          return PIP.x;
+        },
+        l: 'Pipoca',
+        f: () => pipocaMenu(),
+        if: () => ondePip() != 'fora',
+      },
     ],
   },
 
@@ -731,7 +1231,7 @@ const SC = {
           '#3c6fb0',
           n,
         );
-      for (const x of [1960]) if (vis(x)) tree(x, 1, n);
+      if (vis(1945, 200)) botecoFachada(n);
       if (vis(417)) {
         person(c, 'seu', 446, FL, 1, { f: -1, arm: 1 });
         R(c, 386, FL - 42, 62, 32, 4, '#d8432f');
@@ -819,47 +1319,47 @@ const SC = {
           Ln(c, 1.6, '#d8432f', 1420 + 440 * k, y, 1420 + 440 * k, FL - 42);
         }
       }
-      for (const x of [330, 770, 1380, 1900, 2290, 2590, 2880, 3300, 3700]) if (vis(x)) poste(x, n);
+      for (const x of [330, 770, 1380, 1866, 2290, 2590, 2880, 3300, 3700]) if (vis(x)) poste(x, n);
       // sábado e domingo de manhã: bandeirinhas e um cavalete apontam a rua da feira
-      if (feiraOn() && vis(1930, 160)) {
+      if (feiraOn() && vis(1352, 160)) {
         const cs = ['#d8432f', '#f6b93b', '#0f6b68', '#fff6e6', '#c2417a', '#3c6fb0'];
-        Pt(c, 0, ['M', 1900, FL - 128, 'Q', 1965, FL - 96, 2032, FL - 128], '#5b3a2e', 1.3);
-        for (let i = 0; i < 8; i++) {
-          const u = (i + 0.5) / 8,
-            bx = 1900 + u * 132,
-            by = FL - 128 + 64 * u * (1 - u) + Math.sin(T * 2 + i) * 0.8;
+        Pt(c, 0, ['M', 1296, FL - 118, 'Q', 1340, FL - 92, 1380, FL - 128], '#5b3a2e', 1.3);
+        for (let i = 0; i < 6; i++) {
+          const u = (i + 0.5) / 6,
+            bx = 1296 + u * 84,
+            by = FL - 118 - 10 * u + 52 * u * (1 - u) + Math.sin(T * 2 + i) * 0.8;
           Pt(c, cs[i % 6], ['M', bx - 6, by, 'L', bx + 6, by, 'L', bx, by + 13, 'Z']);
         }
-        Ln(c, 3, '#7b4a2f', 1916, FL - 4, 1924, FL - 52);
-        Ln(c, 3, '#7b4a2f', 1944, FL - 4, 1936, FL - 52);
-        R(c, 1906, FL - 58, 48, 40, 4, '#fff6e6');
-        txt('FEIRA', 1930, FL - 40, 12.5, '#d8432f');
+        Ln(c, 3, '#7b4a2f', 1338, FL - 4, 1346, FL - 52);
+        Ln(c, 3, '#7b4a2f', 1366, FL - 4, 1358, FL - 52);
+        R(c, 1328, FL - 58, 48, 40, 4, '#fff6e6');
+        txt('FEIRA', 1352, FL - 40, 12.5, '#d8432f');
         Pt(c, '#0f6b68', [
           'M',
-          1916,
+          1338,
           FL - 30,
           'L',
-          1936,
+          1358,
           FL - 30,
           'L',
-          1936,
+          1358,
           FL - 34,
           'L',
-          1945,
+          1367,
           FL - 27,
           'L',
-          1936,
+          1358,
           FL - 20,
           'L',
-          1936,
+          1358,
           FL - 24,
           'L',
-          1916,
+          1338,
           FL - 24,
           'Z',
         ]);
-        R(c, 1876, FL - 12, 24, 12, 2, '#c79a5e');
-        for (let i = 0; i < 3; i++) O(c, 1881 + i * 7, FL - 14, 4.5, '#f0921e');
+        R(c, 1392, FL - 12, 24, 12, 2, '#c79a5e');
+        for (let i = 0; i < 3; i++) O(c, 1397 + i * 7, FL - 14, 4.5, '#f0921e');
       }
       if (vis(2150))
         shop(
@@ -1043,7 +1543,7 @@ const SC = {
       for (const q of carros) if (vis(q.x, 270)) carro(q);
     },
     spots: [
-      { x: 82, l: 'Entrar em casa', h: -166, f: () => go('home', 60) },
+      { x: 82, l: 'Entrar em casa', h: -166, f: () => (S.pas ? fimPasseio() : go('home', 60)) },
       { x: 417, l: 'Pastel', f: () => snack() },
       { x: 640, l: 'Entrar na padaria', f: () => entra('padaria', 360, 1200, 'A Padaria Aurora abre das 6h às 20h.') },
       { x: 800, l: 'Fazer carinho', f: () => petcat(), if: () => S.gato < 3 },
@@ -1051,13 +1551,19 @@ const SC = {
       { x: 1250, l: 'Visitar', f: () => visita() },
       { x: 1640, l: 'Olhar o rio', f: () => rio() },
       {
-        x: 1930,
+        x: 1352,
         l: 'Ir à feira',
         f: () => {
           S.done.feira = 1;
           go('feira', 78);
         },
         if: () => feiraOn(),
+      },
+      {
+        x: 1945,
+        h: -196,
+        l: 'Entrar no boteco',
+        f: () => entra('boteco', 660, 1440, 'O Bar do Tião abre das 11h à meia-noite.'),
       },
       { x: 2150, l: 'Entrar no café', f: () => entra('cafe', 480, 1260, 'O Café Grão abre das 8h às 21h.') },
       { x: 2430, l: 'Entrar na loja', f: () => entra('discos', 600, 1200, 'A Discos Lado B abre das 10h às 20h.') },
@@ -1483,7 +1989,7 @@ const SC = {
       if (!calm && Math.random() < 0.035) part('nota', 972, FL - 58, 1, { s: 0.7 });
     },
     spots: [
-      { x: 40, l: 'Voltar para a rua', f: () => go('street', 1930) },
+      { x: 40, l: 'Voltar para a rua', f: () => go('street', 1352) },
       { x: 170, l: 'Frutas', f: () => feiraFruta() },
       { x: 340, l: 'Tapioca', f: () => feiraTapioca() },
       { x: 510, l: 'Vinis usados', f: () => feiraVinil() },
@@ -1502,6 +2008,163 @@ const SC = {
         f: () => feiraPlanta(),
       },
       { x: 986, l: 'Ouvir o violeiro', f: () => feiraMusico() },
+    ],
+  },
+  boteco: {
+    w: 700,
+    mus: 'cafe',
+    draw() {
+      room(700, '#bfe0cf', '#f6efdc', '#a8442f', '#2f7d5b');
+      // azulejo branco até meia parede, com um ou outro amarelo
+      for (let i = -2; i < 48; i++)
+        for (let j = 0; j < 4; j++) {
+          Ln(c, 1, '#00000012', i * 15, FL - 62 + j * 15.5, i * 15 + 15, FL - 62 + j * 15.5);
+          Ln(c, 1, '#00000012', i * 15, FL - 62 + j * 15.5, i * 15, FL - 46.5 + j * 15.5);
+          if ((i * 7 + j * 5) % 11 == 0) R(c, i * 15 + 1, FL - 61 + j * 15.5, 13.4, 14, 1, '#f2c84b66');
+        }
+      door(46, '#8c9199', 'Rua');
+      // folhinha, placa do fiado e flâmula
+      R(c, 96, 76, 30, 40, 2, '#fff6e6');
+      R(c, 96, 76, 30, 16, [2, 2, 0, 0], '#7fb8b0');
+      O(c, 104, 86, 4, '#f6b93b');
+      txt(String(((S.day % 28) + 1) | 0), 111, 111, 14, '#d8432f');
+      R(c, 140, 62, 96, 26, 3, '#fff6e6');
+      R(c, 140, 62, 96, 26, 3, '#00000010');
+      txt('Fiado só amanhã', 188, 80, 10.5, '#d8432f');
+      Pt(c, '#2f7d5b', ['M', 252, 60, 'L', 282, 60, 'L', 267, 96, 'Z']);
+      O(c, 267, 71, 5, '#f6b93b');
+      // prateleira de garrafas atrás do balcão
+      R(c, 132, 112, 170, 4, 1, '#5b3a2e');
+      for (let i = 0; i < 15; i++)
+        R(
+          c,
+          136 + i * 11,
+          92 + (i % 3) * 3,
+          7,
+          20 - (i % 3) * 3,
+          [3, 3, 1, 1],
+          ['#2f7d5b', '#8a4b1f', '#c9ced4', '#b5523a', '#e8cfa8'][i % 5],
+        );
+      R(c, 132, 146, 170, 4, 1, '#5b3a2e');
+      for (let i = 0; i < 9; i++) R(c, 138 + i * 18, 134, 9, 12, [1, 1, 3, 3], '#ffffff88');
+      person(c, 'tiao', 236, FL - 6, 1, { arm: P.sit ? 0 : Math.sin(T * 0.6) > 0.5 });
+      // balcão de azulejo com tampo de pedra, estufa de salgados e o vidro de ovo colorido
+      R(c, 120, FL - 50, 196, 50, 3, '#f3ead8');
+      for (let i = 0; i < 13; i++) Ln(c, 1, '#00000014', 120 + i * 15, FL - 50, 120 + i * 15, FL);
+      for (let j = 1; j < 3; j++) Ln(c, 1, '#00000014', 120, FL - 50 + j * 17, 316, FL - 50 + j * 17);
+      for (let i = 0; i < 13; i += 3) R(c, 121 + i * 15, FL - 33, 14, 16, 1, '#2f7d5b55');
+      R(c, 114, FL - 56, 208, 8, 3, '#c9ced4');
+      R(c, 114, FL - 50, 208, 2, 0, '#9aa0a8');
+      R(c, 128, FL - 86, 58, 30, [5, 5, 1, 1], '#ffffffa8');
+      R(c, 128, FL - 72, 58, 2, 0, '#c9ced4');
+      for (let i = 0; i < 4; i++) {
+        Pt(c, '#e0872c', ['M', 135 + i * 13, FL - 74, 'Q', 139 + i * 13, FL - 86, 143 + i * 13, FL - 74, 'Z']);
+        O(c, 139 + i * 13, FL - 61, 4.4, i % 2 ? '#c57f2c' : '#d99a4a', 3.4);
+      }
+      R(c, 196, FL - 82, 20, 26, [6, 6, 2, 2], '#ffffff99');
+      for (const [a, b, q] of [
+        [202, -64, '#e0457a'],
+        [210, -62, '#f6b93b'],
+        [205, -72, '#e0457a'],
+        [211, -73, '#8fe3d8'],
+      ])
+        O(c, a, FL + b, 4, q, 5);
+      R(c, 194, FL - 86, 24, 5, 2, '#d8432f');
+      R(c, 282, FL - 70, 22, 14, 2, '#5d6470');
+      R(c, 285, FL - 78, 16, 9, 1, '#3a3d42');
+      txt('Torresmo R$ 10', 218, FL - 20, 11.5, '#5b3a2e');
+      // cervejeira e engradados
+      R(c, 328, FL - 100, 58, 100, 4, '#e9eef0');
+      R(c, 332, FL - 96, 50, 66, 3, '#2a3a44');
+      for (let j = 0; j < 3; j++)
+        for (let i = 0; i < 5; i++) {
+          R(c, 336 + i * 9.4, FL - 92 + j * 21, 6, 17, [2.5, 2.5, 1, 1], '#6b3d1c');
+          R(c, 336 + i * 9.4, FL - 84 + j * 21, 6, 5, 0, i % 2 ? '#f2c230' : '#fff6e6');
+        }
+      c.fillStyle = '#ffffff22';
+      c.fillRect(332, FL - 96, 50, 66);
+      R(c, 332, FL - 26, 50, 20, 2, '#3c6fb0');
+      txt('Gelada', 357, FL - 12, 10.5, '#fff6e6');
+      for (let j = 0; j < 3; j++) {
+        R(c, 392, FL - 16 - j * 15, 26, 14, 2, j == 1 ? '#f2c230' : '#d8432f');
+        Ln(c, 1, '#00000030', 393, FL - 9 - j * 15, 417, FL - 9 - j * 15);
+      }
+      for (let i = 0; i < 3; i++) O(c, 398 + i * 7, FL - 47, 2.4, '#6b3d1c');
+      // relógio de parede, marcando a hora do jogo
+      O(c, 356, 86, 17, '#5b3a2e');
+      O(c, 356, 86, 14, '#fff6e6');
+      {
+        const hh = ((S.t / 60) % 12) * 0.5236,
+          mm = (S.t % 60) * 0.10472;
+        Ln(c, 2.2, '#2b2320', 356, 86, 356 + Math.sin(hh) * 7, 86 - Math.cos(hh) * 7);
+        Ln(c, 1.4, '#2b2320', 356, 86, 356 + Math.sin(mm) * 11, 86 - Math.cos(mm) * 11);
+        O(c, 356, 86, 1.6, '#d8432f');
+      }
+      // televisão de tubo no suporte: de noite tem jogo
+      R(c, 482, 52, 8, 26, 1, '#5d6470');
+      R(c, 446, 62, 80, 58, 7, '#3a3d42');
+      const jogo = S.t >= 1140;
+      R(c, 452, 68, 68, 46, 5, jogo ? '#3f9a6b' : '#3c6fb0');
+      if (jogo) {
+        Ln(c, 1, '#ffffff88', 486, 68, 486, 114);
+        c.strokeStyle = '#ffffff88';
+        c.lineWidth = 1;
+        c.beginPath();
+        c.arc(486, 91, 8, 0, 7);
+        c.stroke();
+        for (let i = 0; i < 6; i++)
+          O(
+            c,
+            458 + ((i * 17 + T * (6 + i)) % 56),
+            74 + ((i * 11 + Math.sin(T + i) * 6 + 30) % 34),
+            1.8,
+            i % 2 ? '#fff6e6' : '#d8432f',
+          );
+        O(c, 486 + Math.sin(T * 1.3) * 26, 91 + Math.cos(T * 1.9) * 14, 1.8, '#fff');
+      } else {
+        O(c, 486, 86, 9, '#e8b793');
+        R(c, 473, 95, 26, 19, [8, 8, 0, 0], '#2b2320');
+        R(c, 452, 106, 68, 8, 0, '#d8432f');
+      }
+      c.fillStyle = '#ffffff18';
+      c.fillRect(452, 68, 68, 14);
+      // mesa do dominó, no fundo
+      cadeiraBar(574);
+      cadeiraBar(660, -1);
+      person(c, 'ze', 582, FL - 4, 1, { sit: 1, f: 1, arm: Math.sin(T * 0.9) > 0.86, mood: 1 });
+      person(c, 'p4', 652, FL - 4, 1, { sit: 1, f: -1, mood: 1 });
+      mesaBar(617, { xi: 'x', gole: 1 });
+      for (let i = 0; i < 5; i++) R(c, 618 + i * 6.4, FL - 54.5, 5.6, 3, 0.8, '#fffaf0');
+      for (let i = 0; i < 5; i++) O(c, 620.8 + i * 6.4, FL - 53, 0.7, '#2b2320');
+      xic(c, 604, FL - 58, 'cerveja');
+      xic(c, 642, FL - 58, 'cerveja');
+      // a mesa dele
+      cadeiraBar(450);
+      if (!P.sit) mesaBar(486, 0);
+      // ventilador de teto e luz fria
+      c.fillStyle = '#5d6470';
+      c.fillRect(329, -900, 2, 900 + 26);
+      O(c, 330, 28, 6, '#5d6470');
+      for (let i = 0; i < 3; i++) {
+        const a = (calm ? 0 : T * 5) + (i * Math.PI * 2) / 3,
+          k = Math.cos(a);
+        O(c, 330 + k * 22, 29 + Math.sin(a) * 3, Math.abs(k) * 20 + 3, '#8a6d55', 3.2);
+      }
+      for (const x of [190, 560]) {
+        R(c, x - 36, 20, 72, 3, 1, '#9aa0a8');
+        R(c, x - 34, 23, 68, 6, 3, '#f8fbfb');
+        glow(x, 27, 34, '#f4fbfa66', 0.8);
+      }
+    },
+    luz: [
+      [190, 70, 230, '#f6ffe6'],
+      [470, 70, 250, '#f6ffe6'],
+    ],
+    spots: [
+      { x: 46, l: 'Sair', h: -166, f: () => go('street', 1945) },
+      { x: 210, l: 'Balcão', f: () => balcaoBar() },
+      { x: 464, l: 'Sentar', f: () => sentar() },
+      { x: 617, l: 'Dominó', f: () => domino() },
     ],
   },
   bar: {

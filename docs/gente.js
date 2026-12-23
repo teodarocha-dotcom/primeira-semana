@@ -215,6 +215,52 @@ const LOOK = {
     mania: 'postura',
     inc: -0.04,
   },
+  // Day, a namorada: professora de inglês, dá aula em casa e estuda para concurso
+  day: {
+    s: '#f4d6bd',
+    h: '#17120f',
+    hs: 'medio',
+    olho: '#221815',
+    c: '#8f7fc4',
+    ct: 'camisa',
+    c2: '#ffffff',
+    p: '#3b3b46',
+    sh: '#efe6d4',
+    alt: 0.88,
+    n: 'Day',
+    bg: '#cdbfe8',
+    tom: 335,
+  },
+  // o boteco da esquina
+  tiao: {
+    s: '#b47b55',
+    h: '#e6e1da',
+    hs: 'curto',
+    bd: 'big',
+    c: '#f3ead8',
+    ct: 'camisa',
+    c2: '#f3ead8',
+    p: '#4b4a45',
+    velho: 1,
+    paninho: 1,
+    n: 'Seu Tião, do boteco',
+    bg: '#cfe3d2',
+    tom: 120,
+  },
+  ze: {
+    s: '#6e432c',
+    h: '#eeebe6',
+    hs: 'curto',
+    bd: 'ralo',
+    c: '#3f6fae',
+    ct: 'polo',
+    c2: '#ffffff',
+    p: '#4b4a45',
+    velho: 1,
+    n: 'Zé do dominó',
+    bg: '#cfe3d2',
+    tom: 135,
+  },
   // a banda de sexta no Porão e o violeiro da ponte e da feira
   bandaV: {
     s: '#c98f68',
@@ -977,7 +1023,13 @@ function xic(g, x, y, tp, s = 1) {
   g.save();
   g.translate(x, y);
   g.scale(s, s);
-  if (tp == 'media') {
+  if (tp == 'cerveja' || tp == 'guarana') {
+    // copo americano: cerveja com dois dedos de espuma, ou guaraná
+    Pt(g, '#ffffffaa', ['M', -5, -6, 'L', 5, -6, 'L', 4, 7, 'L', -4, 7, 'Z']);
+    Pt(g, tp == 'cerveja' ? '#f0b63a' : '#8a4b1f', ['M', -4.5, -3, 'L', 4.5, -3, 'L', 3.6, 6, 'L', -3.6, 6, 'Z']);
+    if (tp == 'cerveja') Pt(g, '#fffaf0', ['M', -4.7, -5.4, 'L', 4.7, -5.4, 'L', 4.5, -2.6, 'L', -4.5, -2.6, 'Z']);
+    for (const q of [-2, 0, 2]) Ln(g, 0.6, '#ffffff88', q, -5, q * 0.8, 6);
+  } else if (tp == 'media') {
     Pt(g, '#ffffffaa', ['M', -5, -6, 'L', 5, -6, 'L', 4, 7, 'L', -4, 7, 'Z']);
     Pt(g, '#b9814f', ['M', -4.4, -2.6, 'L', 4.4, -2.6, 'L', 3.6, 6, 'L', -3.6, 6, 'Z']);
     Pt(g, '#e8cfa8', ['M', -4.6, -4, 'L', 4.6, -4, 'L', 4.4, -2.2, 'L', -4.4, -2.2, 'Z']);
@@ -1003,6 +1055,7 @@ function cabeca(g, L, o, x) {
   }
   if (hs == 'long') Pt(g, h, ['M', -9, -13, 'Q', -17, 2, -13, 20, 'Q', -4, 24, 2, 17, 'L', 2, -10, 'Z']);
   if (hs == 'chanel') Pt(g, h, ['M', -8, -13, 'Q', -15, -2, -11.5, 9, 'Q', -4, 12, 1, 8, 'L', 2, -10, 'Z']);
+  if (hs == 'medio') Pt(g, h, ['M', -8.5, -13, 'Q', -16, 0, -12.6, 14.5, 'Q', -4, 18, 1.5, 12.5, 'L', 2, -10, 'Z']);
   if (hs == 'bun') {
     O(g, -9, -13, 7, h);
     O(g, -10.5, -15, 2.6, hc);
@@ -1473,6 +1526,8 @@ function busto(g, k, m = 0, o = {}) {
     ]);
   if (L.hs == 'chanel')
     Pt(g, h, ['M', -40, 70, 'C', -56, 104, -52, 136, -46, 150, 'L', 46, 150, 'C', 52, 136, 56, 104, 40, 70, 'Z']);
+  if (L.hs == 'medio')
+    Pt(g, h, ['M', -40, 70, 'C', -60, 108, -57, 152, -50, 176, 'L', 50, 176, 'C', 57, 152, 60, 108, 40, 70, 'Z']);
   if (L.hs == 'bun') {
     O(g, 0, 40, 21, h, 18);
     Pt(g, 0, ['M', -12, 38, 'Q', 0, 28, 13, 39], hc, 2.4);
@@ -1494,7 +1549,7 @@ function busto(g, k, m = 0, o = {}) {
         ? 98
         : L.velho
           ? 80
-          : L.saia || ['bia', 'dani', 'sonia', 'nair', 'lu', 'iara', 'neide'].includes(k)
+          : L.saia || ['bia', 'dani', 'sonia', 'nair', 'lu', 'iara', 'neide', 'day', 'cida'].includes(k)
             ? 76
             : 88,
     omb = [
@@ -1971,7 +2026,7 @@ function busto(g, k, m = 0, o = {}) {
     g.fill();
     g.save();
     g.clip();
-    O(g, gx, -0.2 + gy, 5, L.hs == 'chanel' ? '#3d6f78' : '#4a2c1c');
+    O(g, gx, -0.2 + gy, 5, L.olho || (L.hs == 'chanel' ? '#3d6f78' : '#4a2c1c'));
     O(g, gx, -0.2 + gy, 2.5, '#130d0b');
     O(g, gx + 1.7, -2.2 + gy, 1.5, '#fff');
     g.fillStyle = '#1a102026';
@@ -1982,9 +2037,9 @@ function busto(g, k, m = 0, o = {}) {
       0,
       ['M', -9.6, 1, 'Q', -1 * d * 1.5, -10.6 * ab - 0.4, 9.6, 0.4],
       '#1d1412',
-      ['bia', 'dani', 'lu', 'sonia', 'nair', 'iara', 'cris', 'lurdes', 'cida', 'helo'].includes(k) ? 2.7 : 2,
+      ['bia', 'dani', 'lu', 'sonia', 'nair', 'iara', 'cris', 'lurdes', 'cida', 'helo', 'day'].includes(k) ? 2.7 : 2,
     );
-    if (['bia', 'dani', 'lu', 'sonia', 'nair', 'iara', 'cris', 'cida', 'helo'].includes(k))
+    if (['bia', 'dani', 'lu', 'sonia', 'nair', 'iara', 'cris', 'cida', 'helo', 'day'].includes(k))
       Ln(g, 1.8, '#1d1412', d * 9.2, 0.4, d * 12.2, -2.6);
     Pt(g, 0, ['M', -7.6, -7.2 * ab - 2.4, 'Q', 0, -10.8 * ab - 2.4, 7.6, -7.2 * ab - 2.4], sdd + '99', 1.2);
     g.restore();
@@ -2497,6 +2552,49 @@ function busto(g, k, m = 0, o = {}) {
       'Z',
     ]);
     Pt(g, hc, ['M', -30, 56, 'Q', -10, 38, 18, 44, 'Q', -8, 46, -26, 66, 'Z']);
+  } else if (H == 'medio') {
+    // repartido de lado, caindo até o ombro
+    Pt(g, h, [
+      'M',
+      -44,
+      170,
+      'C',
+      -62,
+      62,
+      -34,
+      31,
+      2,
+      31,
+      'C',
+      36,
+      31,
+      62,
+      62,
+      44,
+      170,
+      'Q',
+      35,
+      132,
+      37,
+      88,
+      'Q',
+      31,
+      64,
+      11,
+      54,
+      'Q',
+      -5,
+      80,
+      -35,
+      88,
+      'Q',
+      -34,
+      132,
+      -44,
+      170,
+      'Z',
+    ]);
+    Pt(g, hc, ['M', -28, 56, 'Q', -8, 38, 16, 44, 'Q', -8, 47, -25, 66, 'Z']);
   } else if (H == 'bun' || H == 'rabo' || H == 'tranca') {
     Pt(g, h, [
       'M',

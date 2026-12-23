@@ -527,6 +527,16 @@ const RIO = [
 
 // sentado: o que ele lê, vê no celular ou observa
 const SENTA = {
+  boteco: [
+    'Na TV, um zagueiro isola a bola. O bar inteiro xinga junto, cada um torcendo para um time.',
+    'Seu Tião passa o pano no balcão pela décima vez. O balcão já estava limpo na primeira.',
+    'O Zé bate a pedra na mesa: “Lasquei!”. Ninguém sabe se ele ganhou.',
+    'A garrafa sua dentro da camisinha de isopor. O copo americano também.',
+    'Alguém pede “a saideira” pela terceira vez.',
+    'O ventilador de teto gira torto e ninguém nunca consertou. Faz parte.',
+    'Gol! Não se sabe de quem. Todo mundo comemora por garantia.',
+    'Um freguês jura que jogou no juvenil. Cada semana, num time diferente.',
+  ],
   livro: [
     '“Escutar é ficar.” Ele sublinha a frase a lápis.',
     'O detetive do conto também não dorme direito.',
@@ -587,6 +597,10 @@ const REC = [
   ['Nair', 'Doutor, a Dona Lurdes deixou um paninho de crochê na sua mesa.'],
   ['Seu Arnaldo', 'Hoje tem pastel de palmito. Raridade.'],
   ['Lu, da Lado B', 'Tocou sua banda preferida na loja e eu aumentei o som.'],
+  ['Day', 'Traz pão? A Pipoca comeu o último. Não me pergunte como.'],
+  ['Day', 'O aluno das 10h desmarcou. Ganhei uma hora de Direito Constitucional. Uhul.'],
+  ['Day', 'A Pipoca está te esperando na janela desde as cinco. Eu também, mas com mais dignidade.'],
+  ['Day', 'Simulado de hoje: melhor que o de ontem, pior que o de amanhã.'],
 ];
 const FEED = [
   'Um cara restaura uma guitarra de 1974. Você assiste até o verniz.',
@@ -1668,3 +1682,62 @@ SEG.helo = [
 // quem entra na vaga de quem teve alta, em cada lugar
 const FILA = { caps: ['cida', 'wesley'], on: ['caio', 'helo'] },
   ORIG = { caps: ['lurdes', 'rafael', 'joaquim'], on: ['bia', 'marcos', 'dani'] };
+
+/* ---------- Day e Pipoca ---------- */
+// o que a Day diz quando você puxa conversa
+const DAYL = [
+  'How was your day, love? Pode responder em português. Hoje eu deixo.',
+  'Dei aula para um engenheiro que fala “dificulty” com tanta confiança que eu quase aceitei.',
+  'Faltam quarenta questões de Direito Administrativo e uma de paciência.',
+  'A Pipoca latiu no meio da aula. O aluno perguntou se era exercício de “listening”.',
+  'Li que concurseira boa dorme oito horas. Quem escreveu isso não tem edital aberto.',
+  'Você escuta os outros o dia inteiro. Quer que eu escute você um pouco? Em qualquer idioma.',
+  'Minha aluna de setenta anos aprendeu a dizer “I’m not old, I’m vintage”. Missão cumprida.',
+  'Se eu passar nesse concurso, a primeira coisa que eu compro é uma cadeira que não range.',
+  'Hoje caiu crase no simulado. Eu conheço a crase. A crase é que não me conhece.',
+  'Sábado tem Bar do Tião? Eu pago o torresmo. Você paga o resto.',
+];
+// palavra do dia: [expressão, o que a Day explica]
+const ING = [
+  ['Saudade', 'Não tem tradução. O mais perto é “I miss you”, mas falta o resto todo.'],
+  ['Dive bar', 'É o nosso boteco. Só que “dive bar” não tem torresmo nem Seu Tião.'],
+  ['To make ends meet', 'Fechar o mês. Você, de CAPS e consultório, é fluente nisso.'],
+  ['Break a leg', 'É “boa sorte” para quem sobe no palco. Leva para o Porão.'],
+  ['Piece of cake', 'Moleza. O contrário de Direito Tributário.'],
+  ['Rain check', 'Deixar para outro dia, sem desmarcar de vez. Seus pacientes iam gostar.'],
+  ['Night owl', 'Coruja: quem rende de madrugada. Eu, em véspera de prova.'],
+  ['Hangover', 'Ressaca. A terceira cerveja do Tião explica melhor que eu.'],
+  ['Long story short', 'Resumindo. Coisa que ninguém faz depois de dizer isso.'],
+  ['Cozy', 'Aconchegante. Tipo domingo: você, eu e a Pipoca ocupando a cama inteira.'],
+];
+// matéria de concurso: [pergunta, opções, a certa]
+const QUIZ = [
+  ['Complete: “Vou ___ padaria.”', ['à', 'a', 'há'], 0],
+  [
+    'Qual está certa?',
+    ['Faz dois anos que ela estuda.', 'Fazem dois anos que ela estuda.', 'Fazem dois anos que ela estudam.'],
+    0,
+  ],
+  ['Qual está certa?', ['Houveram muitos problemas.', 'Houve muitos problemas.', 'Haviam muitos problemas.'], 1],
+  ['O plural de “cidadão” é...', ['cidadões', 'cidadães', 'cidadãos'], 2],
+  ['Se todo A é B e todo B é C, então...', ['todo C é A', 'todo A é C', 'nenhum A é C'], 1],
+  [
+    'A negação de “Todos os candidatos estudaram” é...',
+    ['Nenhum candidato estudou.', 'Algum candidato não estudou.', 'Todos os candidatos não estudaram.'],
+    1,
+  ],
+  ['Complete: “Ele é um ___ exemplo.”', ['mal', 'mau', 'mál'], 1],
+  [
+    'Quais são os três Poderes da República?',
+    ['Legislativo, Executivo e Judiciário', 'Federal, Estadual e Municipal', 'Executivo, Militar e Judiciário'],
+    0,
+  ],
+  ['Quanto é 20% de 150?', ['15', '30', '35'], 1],
+  ['Complete a sequência: 2, 4, 8, 16, ...', ['24', '30', '32'], 2],
+  ['Complete: “___ você vai com essa pressa?”', ['Onde', 'Aonde', 'Donde'], 1],
+  [
+    'Qual está certa?',
+    ['Agente vai ao cinema hoje.', 'A gente vamos ao cinema hoje.', 'A gente vai ao cinema hoje.'],
+    2,
+  ],
+];

@@ -221,6 +221,29 @@ function fundo(g, w, h, k, tp) {
       for (let i = 0; i < 7; i++) o(w * 0.72 + i * 13, h * 0.5, 5, h * 0.6, 2, '#fff');
       o(w * 0.7, h * 0.47, w * 0.32, 8, 3, '#fff');
     }
+  } else if (tp == 'boteco') {
+    // parede verde-clara, azulejo até meia altura, garrafas na prateleira e a placa do fiado
+    gr('#d6e8d8', '#bcd3c0');
+    const ay = h * 0.58;
+    o(0, ay, w, h, 0, '#f3ead8');
+    for (let i = 0; i <= w / 22; i++) Ln(g, 1, '#00000014', i * 22, ay, i * 22, h);
+    for (let j = 0; j < 6; j++) Ln(g, 1, '#00000014', 0, ay + j * 22, w, ay + j * 22);
+    o(0, ay - 5, w, 6, 0, '#2f7d5b');
+    o(w * 0.05, h * 0.34, w * 0.3, 5, 1, '#5b3a2e');
+    for (let i = 0; i < 8; i++)
+      o(
+        w * 0.06 + i * 12,
+        h * 0.34 - 26 + (i % 3) * 3,
+        8,
+        26 - (i % 3) * 3,
+        [3, 3, 1, 1],
+        ['#2f7d5b', '#8a4b1f', '#c9ced4', '#b5523a'][i % 4],
+      );
+    o(w * 0.64, h * 0.16, w * 0.32, 28, 3, '#fff6e6');
+    g.fillStyle = '#d8432f';
+    g.font = '700 12px "Baloo 2",sans-serif';
+    g.textAlign = 'center';
+    g.fillText('Fiado só amanhã', w * 0.8, h * 0.16 + 19);
   } else if (tp == 'cafe') {
     gr('#efe4d2', '#d6bd9c');
     for (let i = 0; i < 2; i++) {

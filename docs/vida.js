@@ -13,11 +13,12 @@ function pop(tp, v) {
     r = alvo.getBoundingClientRect(),
     base = $('en').getBoundingClientRect(),
     s = document.createElement('span');
-  s.className = 'flo';
-  s.textContent = (v > 0 ? '+' : '−') + (tp == 'm' ? 'R$ ' : '') + Math.abs(v) + (nome ? ' ' + nome : '');
-  s.style.color = v < 0 ? '#b3261e' : cor;
-  s.style.left = r.left - g.left + r.width / 2 + 'px';
-  s.style.top = base.bottom - g.top + 3 + (tp == 'an' ? 24 : 0) + 'px';
+  // a etiqueta nasce em cima da própria barra (ou do dinheiro): a de energia sobe, as outras descem
+  s.className = 'flo ch ' + (v < 0 ? 'neg' : tp == 'en' ? 'en' : tp == 'an' ? 'an' : 'din');
+  s.textContent = (v > 0 ? '+' : '−') + (tp == 'm' ? 'R$ ' : '') + Math.abs(v);
+  s.style.setProperty('--dy', tp == 'en' ? '-5px' : '6px');
+  s.style.left = (tp == 'm' ? r.left + r.width / 2 : r.right - 6) - g.left + 'px';
+  s.style.top = (tp == 'en' ? r.top - 2 : tp == 'an' ? r.bottom + 3 : r.bottom - 1) - g.top + 'px';
   $('flo').append(s);
   setTimeout(() => s.remove(), 1400);
   alvo.classList.remove('pisca');
@@ -258,6 +259,23 @@ async function falta(w) {
   else await say(`<h2>${g == 3 ? 'Mensagem enviada' : g ? 'Ok' : 'Mensagem enviada'}</h2><p>${fim}</p>`);
 }
 
+// A Day mora com ele: dá aula de inglês em casa, estuda para concurso e, no sábado à noite, vai ao Bar do Tião.
+// Devolve onde ela está agora: 'dorme', 'cafe' (na bancada), 'aula', 'estudo', 'cama' (lendo), 'passeio' ou 'boteco'
+function ondeDay() {
+  const t = S.t,
+    w = wd();
+  if (t >= 1350 || t < 405) return 'dorme';
+  if (w == 5 && t >= 1140) return 'boteco';
+  if (w < 5 && t >= 1035 && t < 1080 && !S.done.pas && !S.pas) return 'passeio';
+  if (t < 465) return 'cafe';
+  if (t < 720) return w < 5 ? 'aula' : 'estudo';
+  if (t < 800) return 'cafe';
+  if (t < 1080) return 'estudo';
+  if (w < 5 && t < 1200) return 'aula';
+  return 'cama';
+}
+// a Pipoca: na rua com alguém, dormindo na caminha ou solta pela casa
+const ondePip = () => (S.pas || ondeDay() == 'passeio' ? 'fora' : S.t >= 1350 || S.t < 400 ? 'cama' : 'casa');
 // o que já deu tempo de brotar de uma conversa, e os acontecimentos da semana
 const brotou = (se, d) => S.sem[se] != null && S.day - S.sem[se] >= d,
   feiraOn = () => wd() > 4 && S.t >= 420 && S.t < 780,
@@ -267,6 +285,9 @@ const brotou = (se, d) => S.sem[se] != null && S.day - S.sem[se] >= d,
 
 /* gente que aparece pela cidade e pelo CAPS: por vínculo firme, pelo dia da semana ou por algo que ficou de uma conversa */
 const CAMT = {
+  daypip: 'A Day passeia com a Pipoca. A Pipoca te vê primeiro e quase arranca a coleira.',
+  daybar: 'A Day guardou a mesa de ferro. “Sábado é dia de torresmo e de não falar de edital.”',
+  arnaldo: 'Seu Arnaldo fechou o carrinho e veio tomar a dele. “Pastel eu não como, doutor. Sei como é feito.”',
   lucafe: 'Lu toma um coado antes de abrir a loja. “Chegou uma caixa de rock nacional dos anos 80. Passa lá depois.”',
   nairpao: 'Nair compra pão para a recepção. “Tem bolo de fubá na copa hoje, doutor. Chega cedo.”',
   pista: 'Iara passa caminhando depressa, de fone. “Supervisora também precisa de pista de corrida.”',
@@ -294,6 +315,11 @@ function cameos() {
     if (boa('dani')) l.push({ k: 'dani', x: 3300 + Math.sin(T * 0.22) * 46, tp: 'carrinho' });
   }
   if (S.sc == 'bar' && [3, 5, 6].includes(w) && boa('rafael')) l.push({ k: 'rafael', x: 470, tp: 'plateia' });
+  // a Day: no fim da tarde, passeando com a Pipoca perto de casa; no sábado à noite, na mesa de ferro
+  if (S.sc == 'street' && ondeDay() == 'passeio') l.push({ k: 'day', x: 330 + Math.sin(T * 0.25) * 90, tp: 'daypip' });
+  if (S.sc == 'boteco' && ondeDay() == 'boteco') l.push({ k: 'day', x: 524, tp: 'daybar' });
+  // depois de fechar o carrinho, Seu Arnaldo toma a dele no balcão do boteco
+  if (S.sc == 'boteco' && t >= 1215 && w < 5) l.push({ k: 'seu', x: 306, tp: 'arnaldo' });
   // encontros que mudam com o dia da semana
   if (S.sc == 'cafe' && (w == 0 || w == 2) && t >= 480 && t < 600) l.push({ k: 'lu', x: 322, tp: 'lucafe' });
   if (S.sc == 'padaria' && (w == 1 || w == 3) && t < 540) l.push({ k: 'nair', x: 372, tp: 'nairpao' });
@@ -392,6 +418,28 @@ function drawCameos(dt) {
       Ln(c, 3, '#3c6fb0', px - 8, py, px - 18, py - 6);
       Ln(c, 2, '#3c6fb0', px + 6, py - 4, px + 10, py + 3);
       if (Math.random() < dt * 9) part('gota', px - 19, py - 4, 1, { w: 1, vy: 20, s: 1, l: 0.6 });
+    } else if (q.tp == 'daypip') {
+      const f = Math.cos(T * 0.25) > 0 ? 1 : -1;
+      person(c, 'day', x, FL + 4, 1, { f, mv: 1, walk: T * 6, mood: 1 });
+      c.strokeStyle = '#d8432f';
+      c.lineWidth = 1.4;
+      c.beginPath();
+      c.moveTo(x + 3 * f, FL - 24);
+      c.quadraticCurveTo(x + 18 * f, FL - 6, x + 30 * f, FL - 12);
+      c.stroke();
+      pipoca(x + 34 * f, FL + 5, f, { mv: 1, w: T * 17, feliz: 1 });
+    } else if (q.tp == 'daybar') {
+      cadeiraBar(528, -1);
+      person(c, 'day', 522, FL - 8, 1, {
+        f: -1,
+        sit: 1,
+        gole: Math.sin(T * 0.8) > 0.55 ? 'cerveja' : 0,
+        mood: 1,
+        air: 1,
+      });
+      if (!(Math.sin(T * 0.8) > 0.55)) xic(c, 503, FL - 58, 'cerveja');
+    } else if (q.tp == 'arnaldo') {
+      person(c, 'seu', x, FL + 1, 0.98, { f: -1, gole: 'cerveja', mood: 1 });
     } else if (q.tp == 'lucafe') {
       person(c, 'lu', x, FL + 2, 0.98, { f: -1, gole: 'verde', mood: 1 });
     } else if (q.tp == 'nairpao') {
