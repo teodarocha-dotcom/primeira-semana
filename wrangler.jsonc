@@ -1,0 +1,8 @@
+{
+  // Cloudflare Workers com arquivos estáticos: publica a pasta docs/ como site.
+  "name": "primeira-semana",
+  "compatibility_date": "2026-12-17",
+  "assets": {
+    "directory": "./docs"
+  }
+}
