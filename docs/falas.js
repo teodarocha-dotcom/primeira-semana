@@ -593,3 +593,244 @@ const SUMIU = [
   'Você já viu esse vídeo. Viu de novo.',
   'O feed acabou? Não. Ele nunca acaba.',
 ];
+
+// Modo livre: depois das duas semanas da história, a agenda segue em rodízio (cerca de três anos de dias)
+{
+  const noCaps = ['lurdes', 'rafael', 'joaquim'],
+    online = ['bia', 'marcos', 'dani'];
+  for (let d = 14, a = 0; d < 14 + 7 * 160; d++) {
+    const util = d % 7 < 5;
+    ORD.caps.push(util ? noCaps[a % 3] : 0);
+    ORD.on.push(util ? online[(a + 1) % 3] : 0);
+    if (util) a++;
+  }
+}
+// Retornos: encontros curtos, de uma pergunta só, quando as sessões da história acabam
+const SEG = {
+  lurdes: [
+    [
+      [
+        'Semana cheia na oficina. Uma aluna nova chorou porque errou o ponto. Eu não soube o que fazer.',
+        [
+          'O que a senhora gostaria que tivessem feito com a senhora, lá atrás?',
+          2,
+          'Que esperassem eu parar de chorar. Foi o que eu fiz com ela. Esperei.',
+        ],
+        ['A senhora devia ter chamado a equipe.', 0, 'Então eu não sirvo para ensinar?'],
+        ['Acontece. Ela vai aprender.', 1, 'Vai. Mas eu fiquei pensando nela a noite toda.'],
+      ],
+    ],
+    [
+      [
+        'As vozes ficaram mais altas no domingo. Depois passou.',
+        [
+          'O que tinha de diferente no domingo?',
+          2,
+          'Silêncio demais. Minha filha não veio. Na segunda eu vim para cá e baixou.',
+        ],
+        ['Quer que eu fale com a médica sobre o remédio?', 1, 'Pode falar. Mas eu queria primeiro entender o domingo.'],
+        ['Isso é normal, não se preocupe.', 0, 'Normal para quem, meu filho?'],
+      ],
+    ],
+    [
+      [
+        'Vendi três paninhos na feira. Me pagaram e ainda pediram mais.',
+        [
+          'Como foi receber por uma coisa feita pelas suas mãos?',
+          2,
+          'Faz quarenta anos que eu só recebia remédio. Dinheiro meu é outra conversa.',
+        ],
+        ['Que ótimo! Tem que aumentar a produção.', 1, 'Calma, doutor. Uma coisa de cada vez.'],
+        ['Cuidado para não se cansar demais.', 0, 'Cansar de coisa boa eu aguento.'],
+      ],
+    ],
+  ],
+  rafael: [
+    [
+      [
+        'Meu chefe na gráfica elogiou meu serviço. Fiquei desconfiado.',
+        [
+          'Desconfiado de quê?',
+          2,
+          'De que é pena. Mas ele nem sabe da crise. Então é do serviço mesmo. Estranho isso.',
+        ],
+        ['Você merece, aceita o elogio.', 1, 'Estou tentando. Não é automático.'],
+        ['Elogio de chefe sempre tem segunda intenção.', 0, 'Pronto, agora é que eu não durmo.'],
+      ],
+    ],
+    [
+      [
+        'Dormi mal três noites. Usei o plano, mas fiquei com medo de estar voltando.',
+        ['O que o plano te mostrou desta vez?', 2, 'Que eu percebi no primeiro dia, não no décimo. Isso é novo.'],
+        ['Vamos marcar com a psiquiatra, por garantia.', 1, 'Pode ser. Só não quero que vire alarme toda vez.'],
+        ['Três noites não é nada.', 0, 'Para mim começou assim.'],
+      ],
+    ],
+    [
+      [
+        'Minha mãe parou de perguntar se eu tomei o remédio. Agora pergunta da banda.',
+        ['Como é ser perguntado pela banda?', 2, 'Parece que eu voltei a ser filho. Antes eu era um boletim médico.'],
+        ['Viu? Ela confia em você agora.', 1, 'Aos poucos. Ainda me olha de canto, às vezes.'],
+        ['E o remédio, você está tomando?', 0, 'Está vendo? Até você.'],
+      ],
+    ],
+  ],
+  joaquim: [
+    [
+      [
+        'A couve deu flor. A Nair disse que passou do ponto. Eu achei bonito.',
+        [
+          'O que o senhor viu de bonito nela?',
+          2,
+          'Que não serve mais para comer e mesmo assim enfeita. Tem gente assim.',
+        ],
+        ['Na próxima o senhor colhe antes.', 1, 'Colho. Mas essa eu deixo.'],
+        ['Então perdeu a couve.', 0, 'Perdi nada. Ganhei a flor.'],
+      ],
+    ],
+    [
+      [
+        'Domingo fiz o almoço dela. Frango com quiabo. Comi sozinho e ficou bom.',
+        [
+          'Como foi sentir esse gosto de novo?',
+          2,
+          'Chorei no primeiro garfo. No segundo já estava reclamando do sal, igual a ela.',
+        ],
+        ['Que bom que o senhor está se cuidando.', 1, 'Estou. Dá trabalho, mas estou.'],
+        ['Não é bom comer sozinho.', 0, 'E eu não sei?'],
+      ],
+    ],
+    [
+      [
+        'Meu neto quer que eu more com eles. Eu não quero sair da minha casa.',
+        [
+          'O que tem naquela casa que o senhor não quer deixar?',
+          2,
+          'O rádio no lugar. A marca dela na parede. E a minha teimosia, que também mora lá.',
+        ],
+        ['Seria mais seguro para o senhor.', 0, 'Seguro eu já fui a vida toda.'],
+        ['Dá para visitar sem se mudar.', 1, 'É o que eu vou dizer para ele.'],
+      ],
+    ],
+  ],
+  bia: [
+    [
+      [
+        'Tirei férias. Dez dias. No terceiro eu abri o e-mail escondida no banheiro.',
+        [
+          'O que você estava procurando naquele e-mail?',
+          2,
+          'Prova de que sentiam minha falta. Não tinha nada urgente. Doeu e aliviou.',
+        ],
+        ['Recaída faz parte, não se culpe.', 1, 'Faz parte. Mas eu queria entender, não só me perdoar.'],
+        ['Assim as férias não adiantam.', 0, 'Eu sei. Sou péssima até em descansar.'],
+      ],
+    ],
+    [
+      [
+        'Me ofereceram uma promoção. Mais dinheiro, mais reunião.',
+        [
+          'O que a Bia de um ano atrás responderia? E a de hoje?',
+          2,
+          'A antiga dizia sim antes de a pergunta acabar. A de hoje pediu uma semana para pensar.',
+        ],
+        ['Aceita, você batalhou por isso.', 0, 'Batalhei tanto que quase sumi.'],
+        ['Recusa. Saúde em primeiro lugar.', 1, 'Talvez. Mas quero que a decisão seja minha, não sua.'],
+      ],
+    ],
+    [
+      [
+        'Comecei aula de cerâmica. Sou horrível. Adorei.',
+        [
+          'Como é fazer uma coisa sem precisar ser boa nela?',
+          2,
+          'É a primeira vez desde os sete anos. Minha tigela é torta e eu tenho orgulho.',
+        ],
+        ['Com prática você melhora.', 1, 'Não! Não quero melhorar. Quero ser ruim em paz.'],
+        ['E isso ajuda na carreira?', 0, '...Você está brincando, né?'],
+      ],
+    ],
+  ],
+  marcos: [
+    [
+      [
+        'Minha filha perguntou por que eu e a mãe dela não moramos mais juntos.',
+        [
+          'O que você respondeu? E o que queria ter respondido?',
+          2,
+          'Falei que a gente briga menos assim. Queria ter dito que a culpa não é dela. Vou dizer.',
+        ],
+        ['Criança não precisa saber dos detalhes.', 1, 'Detalhe, não. Mas alguma verdade ela merece.'],
+        ['Diz que foi a mãe que quis.', 0, 'Não vou fazer isso com a menina.'],
+      ],
+    ],
+    [
+      [
+        'Conheci uma pessoa. Fiquei com culpa de gostar.',
+        [
+          'Culpa de quê, exatamente?',
+          2,
+          'De seguir em frente antes de entender o que eu errei no outro. Mas talvez dê para fazer as duas coisas.',
+        ],
+        ['Bola para a frente, você merece.', 1, 'Mereço, né? Queria sentir isso, além de ouvir.'],
+        ['Não é cedo demais?', 0, 'Era o que eu tinha medo de ouvir.'],
+      ],
+    ],
+    [
+      [
+        'Sete da noite, ontem: fiz janta, lavei a louça, liguei para o meu pai. Nem lembrei de ficar triste.',
+        [
+          'O que mudou na casa das sete da noite?',
+          2,
+          'Ela tem barulho agora. Barulho meu. Demorei para entender que podia.',
+        ],
+        ['Então já passou.', 0, 'Passou ontem. Hoje eu não sei.'],
+        ['Rotina ajuda mesmo.', 1, 'Ajuda. Mas não foi só rotina.'],
+      ],
+    ],
+  ],
+  dani: [
+    [
+      [
+        'Voltei a trabalhar. Chorei na porta da creche. Ele não chorou.',
+        ['Como foi ver que ele ficou bem?', 2, 'Um alívio e uma facada. Acho que posso sentir os dois.'],
+        ['Ele se adapta rápido, você vai ver.', 1, 'Ele já se adaptou. Quem não se adaptou fui eu.'],
+        ['Você não devia chorar na frente dele.', 0, 'Mais uma coisa que eu faço errado.'],
+      ],
+    ],
+    [
+      [
+        'Meu marido disse que eu “só fico em casa”. Contei as tarefas num papel. Deu 43.',
+        [
+          'O que aconteceu quando você viu o número?',
+          2,
+          'Parei de pedir desculpa. Colei o papel na geladeira. Ele leu em silêncio.',
+        ],
+        ['Ele precisa ajudar mais.', 1, 'Precisa. Mas “ajudar” já é a palavra errada, né?'],
+        ['Homem é assim mesmo.', 0, 'Então é para eu engolir?'],
+      ],
+    ],
+    [
+      [
+        'Saí sozinha por duas horas. Sentei num café e não fiz nada.',
+        [
+          'Como foi não fazer nada?',
+          2,
+          'Nos primeiros dez minutos, pânico. Depois lembrei que eu existia antes dele. Pedi um segundo café.',
+        ],
+        ['Que bom, você precisava.', 1, 'Precisava. Vou precisar de novo na semana que vem.'],
+        ['E quem ficou com o bebê?', 0, 'A sogra. Por que todo mundo pergunta isso primeiro?'],
+      ],
+    ],
+  ],
+};
+// Recado da manhã no modo livre, por dia da semana
+const MSGL = [
+  'Mãe: “Boa semana, filho. Toma café direito.”',
+  'Nair: “Hoje tem bolo na copa. Não conta para ninguém.”',
+  'Rafael, no mural do CAPS: “Assembleia hoje. A pauta é a festa na praça.”',
+  'Cris, do Porão: “Quinta é dia de palco. A guitarra está afinada?”',
+  'Banco: “Sexta-feira: as contas da semana vencem hoje.”',
+  'Lu, da Lado B: “Sábado de sol. A estrada está chamando.”',
+  'Mãe: “Domingo é dia de não fazer nada. Aprende.”',
+];

@@ -136,7 +136,7 @@ function drawIris(d) {
 
 /* ---------- o mundo reage aos vínculos ---------- */
 // vínculo firme ou frágil: média de pontos por encontro, depois de pelo menos dois encontros
-const razao = (k) => (S.b[k] || 0) / (4 * Math.max(1, S.ns[k] || 0)),
+const razao = (k) => (S.b[k] || 0) / Math.max(1, S.mx?.[k] ?? 4 * (S.ns[k] || 0)),
   boa = (k) => (S.ns[k] || 0) >= 2 && razao(k) >= 0.6,
   fria = (k) => (S.ns[k] || 0) >= 2 && razao(k) < 0.38;
 const faltaHoje = (w) => {

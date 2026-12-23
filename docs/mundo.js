@@ -132,7 +132,7 @@ const SKY = [
   [1230, '#0c3440', '#1f5a63'],
   [1500, '#092530', '#17454f'],
 ];
-const chuva = () => S.day == 2 || S.day == 8;
+const chuva = () => S.day == 2 || S.day == 8 || (S.day > 13 && (S.day * 5) % 9 == 2);
 function sky(t) {
   let i = 0;
   while (i < SKY.length - 2 && t > SKY[i + 1][0]) i++;
@@ -482,7 +482,7 @@ const SC = {
   },
 
   street: {
-    w: 3920,
+    w: 4300,
     get mus() {
       return S.x > 2990 ? 'parque' : 'rua';
     },
@@ -832,12 +832,49 @@ const SC = {
         O(c, px + 20, FL - 57, 5, '#fff');
         Ln(c, 3, '#f0921e', px + 24, FL - 57, px + 29, FL - 56);
         R(c, 3630, FL - 16, 60, 5, 1, '#7b4a2f');
+        // saída da cidade: pórtico da estrada
+        for (const x of [4062, 4272]) R(c, x, FL - 204, 8, 204, 2, mix('#6b727c', '#1d3a44', n));
+        R(c, 4052, FL - 210, 238, 10, 3, mix('#6b727c', '#1d3a44', n));
+        R(c, 4084, FL - 198, 172, 64, 6, mix('#1f7a4a', '#0f3f33', n * 0.6));
+        c.strokeStyle = '#fff6e6';
+        c.lineWidth = 2;
+        c.beginPath();
+        c.roundRect(4089, FL - 193, 162, 54, 4);
+        c.stroke();
+        txt('Serra · Litoral', 4160, FL - 169, 18, '#fff6e6');
+        txt('estrada', 4135, FL - 150, 12, '#cfe9d6');
+        Pt(c, '#fff6e6', [
+          'M',
+          4212,
+          FL - 158,
+          'L',
+          4230,
+          FL - 158,
+          'L',
+          4230,
+          FL - 164,
+          'L',
+          4242,
+          FL - 154,
+          'L',
+          4230,
+          FL - 144,
+          'L',
+          4230,
+          FL - 150,
+          'L',
+          4212,
+          FL - 150,
+          'Z',
+        ]);
+        for (let i = 0; i < 6; i++) R(c, 4010 + i * 56, FL - 26, 5, 22, 1, mix('#c9ced4', '#27474f', n));
+        R(c, 4004, FL - 24, 300, 6, 2, mix('#c9ced4', '#27474f', n));
       }
       for (const q of gente)
         if (vis(q.x) && q.a) person(c, q.k, q.x, FL + 3, 0.98, { f: q.f, walk: q.w, mv: 1, chuva: chuva() });
     },
     frente() {
-      for (const q of carros) if (vis(q.x, 220)) carro(q);
+      for (const q of carros) if (vis(q.x, 270)) carro(q);
     },
     spots: [
       { x: 82, l: 'Entrar em casa', h: -166, f: () => go('home', 60) },
@@ -855,6 +892,7 @@ const SC = {
       { x: 3520, l: 'Ver os patos', f: () => patos() },
       { x: 3655, l: 'Pedalinho', f: () => pedal() },
       { x: 3800, l: 'Trilha do mirante', f: () => trilhaMoto() },
+      { x: 4170, l: 'Pegar a estrada', f: () => pegaEstrada() },
     ],
   },
 
@@ -1327,88 +1365,187 @@ const gente = ['p1', 'p2', 'p3', 'p4', 'nair'].map((k, i) => ({
     a: 1,
   })),
   carros = [0, 1, 2, 3].map((i) => ({
-    x: -400 + i * 1300,
-    v: 190 + i * 17,
-    t: i == 2 ? 1 : 0,
-    c: ['#3c6fb0', '#f3ede2', '#d8432f', '#7a9a86'][i],
+    x: -600 + i * 1500,
+    v: 200 + i * 16,
+    t: i == 2 ? 1 : i == 3 ? 2 : 0,
+    c: ['#3c6fb0', '#d8432f', '#0f6b68', '#f3ede2'][i],
   }));
 function vida(dt) {
   for (const q of gente) {
     q.x += q.v * q.f * dt;
     q.w += q.v * dt * 0.105;
-    if (q.x > 3880) q.f = -1;
+    if (q.x > 3900) q.f = -1;
     if (q.x < 20) q.f = 1;
     q.a = q.k == 'nair' ? S.t > 1025 && S.t < 1140 && util() : S.t < 1320 || q.k == 'p2';
   }
   for (const q of carros) {
     q.x += q.v * dt;
-    if (q.x > 4300) {
-      q.x = -500 - Math.random() * 900;
+    if (q.x > 4800) {
+      q.x = -700 - Math.random() * 1100;
     }
   }
 }
-function carro(q) {
+// Trânsito na pista da frente, em proporção com a moto: carro com cerca de 200 de comprimento, ônibus com 420.
+function carro(q, y = FL + 124, e = 1) {
   const n = nightK(S.t),
-    y = FL + 104;
+    // letreiro legível mesmo quando o veículo vem no sentido contrário
+    letra = (s, x, yy, z, f) => {
+      if (!q.inv) return txt(s, x, yy, z, f);
+      c.save();
+      c.translate(x, 0);
+      c.scale(-1, 1);
+      txt(s, 0, yy, z, f);
+      c.restore();
+    },
+    vidro = n > 0.4 ? '#8fb0b0' : '#cfe6e2',
+    luz = n > 0.4 ? '#ffe2a0' : '#cfe6e2',
+    cor = mix(q.c, '#16303a', n * 0.45),
+    esc = mix(cor, '#000000', 0.28),
+    roda = (x, r) => {
+      O(c, x, -r, r, '#1b1b1f');
+      O(c, x, -r, r * 0.56, '#b9bfc6');
+      O(c, x, -r, r * 0.2, '#5d646d');
+      for (let i = 0; i < 5; i++) {
+        const a = q.x / (r * 1.1) + i * 1.2566;
+        Ln(c, 1.6, '#8d949c', x, -r, x + Math.cos(a) * r * 0.5, -r + Math.sin(a) * r * 0.5);
+      }
+    };
   c.save();
   c.translate(q.x, y);
-  O(c, 0, 1, q.t ? 100 : 56, '#0003', 6);
-  const cor = mix(q.c, '#16303a', n * 0.45);
-  if (q.t) {
-    R(c, -96, -78, 192, 70, [10, 16, 6, 6], mix('#0f6b68', '#0c3a40', n * 0.6));
-    R(c, -96, -34, 192, 8, 0, '#f6b93b');
-    for (let i = 0; i < 6; i++) R(c, -86 + i * 28, -68, 23, 26, 3, n > 0.4 ? '#ffe2a0' : '#cfe6e2');
-    R(c, 82, -66, 12, 34, 3, n > 0.4 ? '#ffe2a0' : '#cfe6e2');
-    R(c, 34, -76, 46, 8, 2, '#1d1a1c');
-    txt('CENTRO', 57, -69.5, 7.5, '#ffc55c');
-  } else {
+  c.scale(q.inv ? -e : e, e);
+  if (q.t == 1) {
+    // ônibus
+    O(c, 0, 2, 214, '#0003', 8);
+    R(c, -210, -132, 420, 116, [14, 24, 8, 8], mix('#0f6b68', '#0c3a40', n * 0.6));
+    R(c, -210, -62, 420, 13, 0, '#f6b93b');
+    R(c, -210, -30, 420, 14, [0, 0, 8, 8], mix('#0b4f4d', '#082c30', n * 0.6));
+    for (let i = 0; i < 8; i++) R(c, -196 + i * 44, -118, 38, 44, 5, luz);
+    R(c, 160, -118, 40, 78, [5, 14, 4, 4], luz);
+    R(c, 110, -116, 36, 86, 4, mix('#0b4f4d', '#082c30', n * 0.6));
+    R(c, 114, -112, 13, 78, 2, luz);
+    R(c, 129, -112, 13, 78, 2, luz);
+    R(c, 44, -130, 104, 16, 4, '#1d1a1c');
+    letra('CENTRO', 96, -117.5, 13, '#ffc55c');
+    R(c, 200, -52, 10, 12, 3, '#fff6d8');
+    R(c, -210, -54, 6, 14, 2, '#d8432f');
+    roda(-128, 21);
+    roda(138, 21);
+  } else if (q.t == 2) {
+    // van de entregas
+    O(c, 0, 2, 112, '#0003', 7);
     Pt(c, cor, [
       'M',
-      -50,
-      -10,
-      'Q',
-      -54,
-      -30,
-      -44,
-      -32,
+      -104,
+      -18,
       'L',
-      -30,
-      -34,
+      -104,
+      -98,
       'Q',
-      -20,
-      -52,
-      -4,
-      -52,
+      -104,
+      -106,
+      -96,
+      -106,
       'L',
-      10,
-      -52,
+      40,
+      -106,
       'Q',
-      22,
-      -50,
-      32,
-      -34,
+      62,
+      -104,
+      78,
+      -72,
       'Q',
-      52,
-      -32,
-      53,
-      -20,
+      102,
+      -66,
+      104,
+      -46,
       'L',
-      53,
-      -10,
+      104,
+      -18,
       'Z',
     ]);
-    Pt(c, n > 0.4 ? '#8fb0b0' : '#cfe6e2', ['M', -23, -34, 'Q', -15, -47, -4, -47, 'L', 2, -47, 'L', 2, -34, 'Z']);
-    Pt(c, n > 0.4 ? '#8fb0b0' : '#cfe6e2', ['M', 6, -47, 'L', 10, -47, 'Q', 19, -45, 26, -34, 'L', 6, -34, 'Z']);
-    Ln(c, 1.2, '#00000030', 4, -34, 4, -12);
-    R(c, 46, -28, 7, 6, 2, '#fff6d8');
-    R(c, -51, -28, 5, 6, 2, '#d8432f');
-  }
-  for (const x of q.t ? [-58, 62] : [-30, 32]) {
-    O(c, x, -9, 11, '#1b1b1f');
-    O(c, x, -9, 5.5, '#b9bfc6');
+    Pt(c, vidro, ['M', 34, -96, 'Q', 52, -94, 66, -68, 'L', 34, -68, 'Z']);
+    R(c, -96, -98, 122, 78, 4, esc + '55');
+    Ln(c, 1.6, '#00000030', 28, -100, 28, -20);
+    R(c, -92, -62, 110, 22, 4, '#fff6e6');
+    letra('PÃO & CIA', -37, -46, 13, '#3c6fb0');
+    R(c, 94, -52, 10, 10, 3, '#fff6d8');
+    R(c, -104, -56, 6, 14, 2, '#d8432f');
+    roda(-64, 18);
+    roda(66, 18);
+  } else {
+    // carro de passeio
+    O(c, 0, 2, 108, '#0003', 7);
+    Pt(c, cor, [
+      'M',
+      -100,
+      -20,
+      'Q',
+      -106,
+      -46,
+      -92,
+      -49,
+      'L',
+      -64,
+      -52,
+      'Q',
+      -44,
+      -78,
+      -16,
+      -79,
+      'L',
+      22,
+      -79,
+      'Q',
+      46,
+      -76,
+      62,
+      -54,
+      'Q',
+      98,
+      -50,
+      103,
+      -36,
+      'L',
+      104,
+      -20,
+      'Z',
+    ]);
+    Pt(c, esc, ['M', -100, -22, 'L', 104, -22, 'L', 104, -14, 'Q', 0, -10, -100, -14, 'Z']);
+    Pt(c, vidro, ['M', -52, -53, 'Q', -38, -72, -16, -72, 'L', -3, -72, 'L', -3, -53, 'Z']);
+    Pt(c, vidro, ['M', 4, -72, 'L', 20, -72, 'Q', 38, -70, 52, -53, 'L', 4, -53, 'Z']);
+    Ln(c, 1.6, '#00000030', 0, -53, 0, -22);
+    Ln(c, 1.6, '#00000030', -58, -50, -60, -24);
+    R(c, 10, -46, 12, 3.5, 2, '#00000030');
+    R(c, -40, -46, 12, 3.5, 2, '#00000030');
+    R(c, 92, -44, 12, 9, 3, '#fff6d8');
+    R(c, -103, -46, 7, 10, 2, '#d8432f');
+    Pt(c, '#ffffff22', [
+      'M',
+      -60,
+      -56,
+      'Q',
+      -42,
+      -76,
+      -16,
+      -77,
+      'L',
+      20,
+      -77,
+      'Q',
+      30,
+      -76,
+      38,
+      -72,
+      'L',
+      -40,
+      -70,
+      'Z',
+    ]);
+    roda(-62, 17);
+    roda(66, 17);
   }
   c.restore();
-  if (n > 0.3) glow(q.x + (q.t ? 110 : 66), y - 22, 60, '#fff1c088', n);
+  if (n > 0.3) glow(q.x + (q.inv ? -e : e) * (q.t == 1 ? 222 : 112), y - 40 * e, 80 * e, '#fff1c088', n);
 }
 
 function relogio(x, y) {

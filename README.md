@@ -2,6 +2,8 @@
 
 Jogo 2D para celular sobre a rotina de um psicólogo recém-formado: CAPS, pacientes online, café na padaria, moto elétrica e rock.
 
+Tem a história de duas semanas e um modo livre, sem final, com estrada aberta para viajar de moto até o mar.
+
 Roda direto no navegador, sem instalar nada e sem servidor: é só HTML, JavaScript e desenho em canvas. O progresso fica salvo no aparelho de quem joga.
 
 ## Estrutura
@@ -12,6 +14,7 @@ Roda direto no navegador, sem instalar nada e sem servidor: é só HTML, JavaScr
   - `mundo.js`: cenários, moto e trilha do mirante.
   - `conversa.js`: cena das conversas.
   - `vida.js`: efeitos visuais e o mundo reagindo aos vínculos.
+  - `estrada.js`: a viagem de moto pela estrada, com paradas, paisagens e recarga.
   - `falas.js`: todos os textos e diálogos.
   - `jogo.js`: regras, minijogos, celular e laço principal.
   - `som.js`: trilha sonora e efeitos, gerados na hora.

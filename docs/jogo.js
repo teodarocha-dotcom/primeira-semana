@@ -3,7 +3,8 @@
 let Z = 1;
 const DAYS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'],
   RENT = 900,
-  PARC = 600;
+  PARC = 600,
+  SEMANA = 420;
 const novo = () => ({
   v: 2,
   nm: 'Téo',
@@ -32,6 +33,10 @@ const novo = () => ({
   vol: 1,
   sfx: true,
   dica: true,
+  livre: false,
+  km: 0,
+  nt: {},
+  mx: {},
   pl: 0,
   rec1: 0,
 });
@@ -60,8 +65,15 @@ function migra(o) {
     falt: o.falt || {},
     ns: o.ns || contaNs(o),
   };
+  // nt: sessões já feitas com cada paciente (as visitas não contam); mx: máximo de pontos possível até aqui
+  if (!o.nt) r.nt = { ...r.ns };
+  if (!o.mx) {
+    r.mx = {};
+    for (const k in r.ns) r.mx[k] = 4 * r.ns[k];
+  }
+  if (!Number.isFinite(r.km)) r.km = 0;
   for (const k of ['day', 't', 'en', 'an', 'm', 'rec', 'x']) if (!Number.isFinite(r[k])) r[k] = n[k];
-  r.day = cl(r.day | 0, 0, 13);
+  r.day = cl(r.day | 0, 0, r.livre ? ORD.caps.length - 8 : 13);
   if (o.v == 1 && o.sc == 'home') r.x = 575;
   if (!SC[r.sc]) r.sc = 'home';
   return r;
@@ -70,6 +82,17 @@ S = novo();
 const novoAqui = (k) => !ORD.caps.slice(0, S.day).includes(k),
   wd = () => S.day % 7,
   util = () => wd() < 5;
+// conta que vence na próxima sexta: [valor, aviso de pago, rótulo no celular, nome com artigo]
+const conta = () => {
+  const sx = S.day + ((11 - wd()) % 7);
+  return sx == 4
+    ? [RENT, 'Aluguel pago!', 'aluguel, sexta', 'o aluguel']
+    : sx == 11
+      ? [PARC, 'Parcela da moto paga!', 'parcela da moto, sexta', 'a parcela']
+      : S.livre
+        ? [SEMANA, 'Contas da semana pagas!', 'contas da semana, sexta', 'as contas da semana']
+        : [0];
+};
 const hm = (t) => String(((t / 60) % 24) | 0).padStart(2, '0') + ':' + String(((t % 60) / 10) | 0) + '0';
 const vib = (ms) => {
     try {
@@ -178,7 +201,12 @@ function ask(html, ops, k, mood, mid, ef) {
         : html + `<div class="ops">${bt}</div>`,
       mid,
     );
-    $('box').className = k ? 'conv' : '';
+    {
+      // o quadro é redesenhado depois da classe, porque ela muda o tamanho dele na tela deitada
+      const vs = !k && $('box').querySelector('.vista');
+      $('box').className = k ? 'conv' : vs ? 'pano' : '';
+      if (vs) vista(vs);
+    }
     if (k) {
       const e = cenaConversa($('box').querySelector('.cena'), k, mood, ef),
         pronto = digita($('box').querySelector('.fala'), k, () => {
@@ -295,16 +323,22 @@ async function session(w) {
   if (faltaHoje(w)) return falta(w);
   if (cansado(10)) return;
   const k = ORD[w][S.day],
-    n = Math.min(S.ns[k] || 0, TALK[k].length - 1);
+    n = S.nt[k] || 0,
+    // depois das sessões da história vêm os retornos: mais curtos, uma pergunta só
+    ret = n >= TALK[k].length,
+    lista = ret ? SEG[k][(n - TALK[k].length) % SEG[k].length] : TALK[k][n];
   local = w == 'caps' ? 'caps' : 'on';
-  const pts = await conversa(TALK[k][n], k);
+  const pts = await conversa(lista, k),
+    eq = ret ? pts * 2 : pts;
   S.b[k] += pts;
+  S.mx[k] = (S.mx[k] ?? 4 * (S.ns[k] || 0)) + 2 * lista.length;
   S.ns[k] = (S.ns[k] || 0) + 1;
+  S.nt[k] = n + 1;
   S.done[key] = 1;
   const pay = w == 'caps' ? 40 : 80;
-  gasta(60, -14, pts * 2 - 16, w == 'caps' ? 0 : pay);
+  gasta(ret ? 40 : 60, ret ? -9 : -14, ret ? eq * 2 - 5 : pts * 2 - 16, w == 'caps' ? 0 : pay);
   if (w == 'caps') S.rec += pay;
-  const v = veredito(pts);
+  const v = veredito(eq);
   await ask(
     `<h2>${v[0]}</h2><p>${v[1]}</p><p><b>Vínculo +${pts}</b>. ${w == 'caps' ? `R$ ${pay} a receber na sexta` : `R$ ${pay} no Pix`}.</p>`,
     ['Continuar'],
@@ -357,7 +391,7 @@ async function assem() {
     '<h2>Assembleia</h2><p>Usuários, familiares e equipe decidem juntos. Seu papel é ajudar a palavra a circular.</p>',
     ['Sentar na roda'],
   );
-  const p = await conversa(ASS[S.day > 6 ? 1 : 0], 'nair');
+  const p = await conversa(ASS[Math.floor(S.day / 7) % ASS.length], 'nair');
   S.b.grupo += p;
   S.done.mus = 1;
   S.rec += 40;
@@ -372,8 +406,10 @@ async function visita() {
   if (S.done.vis) return toast('A visita de hoje já foi feita.');
   if (cansado(10)) return;
   local = 'visita';
-  const p = await conversa(VIS[S.day > 6 ? 1 : 0], 'sonia');
+  const vl = VIS[Math.floor(S.day / 7) % VIS.length],
+    p = await conversa(vl, 'sonia');
   S.b.lurdes += p;
+  S.mx.lurdes = (S.mx.lurdes ?? 4 * (S.ns.lurdes || 0)) + 2 * vl.length;
   S.ns.lurdes = (S.ns.lurdes || 0) + 1;
   S.done.vis = 1;
   S.rec += 60;
@@ -715,12 +751,17 @@ function coffee() {
   good();
   toast('Café da copa. Energia +10');
 }
+const DICAS = TIPS.filter(Boolean);
 async function superv() {
   if (S.done.sup) return toast('Iara está em reunião de equipe.');
   S.done.sup = 1;
   S.clar = true;
   gasta(30, 2, 8);
-  await say(TIPS[S.day] + '<br><br><b>Clareza:</b> na próxima conversa, a pior resposta some.', 'iara');
+  await say(
+    (TIPS[S.day] || DICAS[(S.day * 3) % DICAS.length]) +
+      '<br><br><b>Clareza:</b> na próxima conversa, a pior resposta some.',
+    'iara',
+  );
 }
 function nair() {
   const f = [];
@@ -777,6 +818,22 @@ function meta() {
 }
 function guiaUI() {
   const G = $('guia');
+  if (mode == 'road' && V) {
+    let ip = V.dir > 0 ? Math.floor(V.x / LT) + 1 : Math.ceil(V.x / LT) - 1;
+    if (V.saiu && ip == V.saiu) ip += V.dir;
+    const tx = V.perto
+      ? parada(V.perto).n + ': toque em Parar'
+      : (ip > 0 ? parada(ip).n : 'Cidade') + ' a ' + kmTxt(Math.abs(V.x - ip * LT) / KM) + ' km';
+    if (G._t != tx) {
+      G._t = tx;
+      G._m = '';
+      G.className = V.dir > 0 ? 'dir' : 'esq';
+      $('gtxt').textContent = tx;
+    }
+    G.hidden = false;
+    gx = null;
+    return;
+  }
   if (mode != 'walk' || !S.dica) {
     G.hidden = true;
     gx = null;
@@ -817,6 +874,7 @@ $('guia').onclick = () => {
 cv.addEventListener('pointerdown', (e) => {
   if (mode == 'dream') return jump();
   if (mode == 'trip') return pula();
+  if (mode == 'road') return pulaEstrada();
   if (mode != 'walk') return;
   const r = cv.getBoundingClientRect(),
     wx = cam + (e.clientX - r.left) / KZ,
@@ -897,6 +955,9 @@ const VIT = [
   ['Sem tranco', 'mirante sem bater em nada', () => S.fe.mir],
   ['Sono dos justos', 'sonho até o fim, com as 10 luzes', () => S.fe.son],
   ['Piloto de fliperama', '300 pontos no Meteoro', () => (S.rec1 || 0) >= 300],
+  ['Pé na estrada', '30 km rodados na estrada', () => (S.km || 0) >= 30],
+  ['Pé na areia', 'chegar de moto até o mar', () => S.fe.mar],
+  ['Estradeiro', '150 km de estrada', () => (S.km || 0) >= 150],
 ];
 function celular() {
   const mx = maximos(),
@@ -904,7 +965,7 @@ function celular() {
     abas = { hoje: 'Hoje', rec: 'Recados', pac: 'Vínculos', som: 'Música', mapa: 'Mapa' };
   let h = '';
   if (aba == 'hoje') {
-    h = `<h2>${DAYS[wd()]}, ${hm(S.t)}</h2><ul class="ag">${li('rit', 'até 11h', 'Café da manhã sentado')}${util() ? li('acolh', 'CAPS', S.done.facolh ? curto(ORD.caps[S.day]) + ' faltou hoje' : (novoAqui(ORD.caps[S.day]) ? 'Acolher ' : 'Atender ') + LOOK[ORD.caps[S.day]].n) + li('art', 'CAPS', 'Oficina de arte') + li('mus', 'CAPS', wd() == 2 ? 'Assembleia' : 'Roda de música') + li('hor', 'CAPS', 'Horta') + (wd() == 3 ? li('vis', 'até 18h', 'Visitar a casa da Dona Lurdes') : '') + li('on', '18h às 22h', S.done.fon ? LOOK[ORD.on[S.day]].n + ' desmarcou' : LOOK[ORD.on[S.day]].n + ', online') : ''}${[3, 5, 6].includes(wd()) ? li('pal', 'após 18h', 'Palco aberto no Porão') : ''}${util() ? '' : li('tri', 'de dia', 'Trilha do mirante') + li('ped', 'R$ 12', 'Pedalinho')}</ul><div class="din"><p><b>R$ ${Math.round(S.m)}</b>na conta</p><p><b>R$ ${S.rec}</b>do CAPS, cai na sexta</p><p><b>R$ ${S.day < 5 ? RENT : S.day < 12 ? PARC : 0}</b>${S.day < 5 ? 'aluguel, sexta' : S.day < 12 ? 'parcela da moto, sexta 2' : 'contas em dia'}</p></div><div class="cfg"><button id="bdica">Dica dourada: ${S.dica ? 'ligada' : 'desligada'}</button><button id="binicio">Tela inicial</button></div>`;
+    h = `<h2>${DAYS[wd()]}, ${hm(S.t)}</h2><ul class="ag">${li('rit', 'até 11h', 'Café da manhã sentado')}${util() ? li('acolh', 'CAPS', S.done.facolh ? curto(ORD.caps[S.day]) + ' faltou hoje' : (novoAqui(ORD.caps[S.day]) ? 'Acolher ' : 'Atender ') + LOOK[ORD.caps[S.day]].n) + li('art', 'CAPS', 'Oficina de arte') + li('mus', 'CAPS', wd() == 2 ? 'Assembleia' : 'Roda de música') + li('hor', 'CAPS', 'Horta') + (wd() == 3 ? li('vis', 'até 18h', 'Visitar a casa da Dona Lurdes') : '') + li('on', '18h às 22h', S.done.fon ? LOOK[ORD.on[S.day]].n + ' desmarcou' : LOOK[ORD.on[S.day]].n + ', online') : ''}${[3, 5, 6].includes(wd()) ? li('pal', 'após 18h', 'Palco aberto no Porão') : ''}${util() ? '' : li('tri', 'de dia', 'Trilha do mirante') + li('ped', 'R$ 12', 'Pedalinho')}${!util() || S.livre ? li('est', 'de moto', 'Pegar a estrada') : ''}</ul><div class="din"><p><b>R$ ${Math.round(S.m)}</b>na conta</p><p><b>R$ ${S.rec}</b>do CAPS, cai na sexta</p><p><b>R$ ${conta()[0] || 0}</b>${conta()[0] ? conta()[2] : 'contas em dia'}</p></div>${S.livre ? `<p class="sm">Modo livre · semana ${Math.floor(S.day / 7) + 1} · ${Math.round(S.km || 0)} km de estrada</p>` : ''}<div class="cfg"><button id="bdica">Dica dourada: ${S.dica ? 'ligada' : 'desligada'}</button><button id="binicio">Tela inicial</button></div>`;
   }
   if (aba == 'rec') {
     const n = recados(),
@@ -919,7 +980,7 @@ function celular() {
       const ex = extras(),
         nh = nHora();
       h =
-        `<p class="msg">${MSG[S.day]}</p>` +
+        `<p class="msg">${MSG[S.day] ?? MSGL[wd()]}</p>` +
         ex.map((q) => `<p class="msg pac2">${q}</p>`).join('') +
         REC.map((q, i) => i)
           .slice(0, nh)
@@ -938,7 +999,7 @@ function celular() {
         .filter((k) => S.day > 6 || (k != 'joaquim' && k != 'dani'))
         .map(
           (k) =>
-            `<div class="pac"><canvas data-k="${k == 'grupo' ? 'nair' : k}"></canvas><div><b>${NM[k]}</b><span>${BIO[k]}</span>${k != 'grupo' && boa(k) ? '<em class="st boa">Vínculo firme</em>' : k != 'grupo' && fria(k) ? '<em class="st fria">Vínculo frágil: pode faltar</em>' : ''}<i><u style="width:${Math.min(100, (S.b[k] / mx[k]) * 100)}%"></u></i></div></div>`,
+            `<div class="pac"><canvas data-k="${k == 'grupo' ? 'nair' : k}"></canvas><div><b>${NM[k]}</b><span>${BIO[k]}</span>${k != 'grupo' && boa(k) ? '<em class="st boa">Vínculo firme</em>' : k != 'grupo' && fria(k) ? '<em class="st fria">Vínculo frágil: pode faltar</em>' : ''}<i><u style="width:${Math.min(100, (S.livre && k != 'grupo' ? razao(k) : S.b[k] / mx[k]) * 100)}%"></u></i></div></div>`,
         )
         .join('') +
       `<h2 class="h3">Pequenas vitórias</h2><div class="vit">${VIT.map((v) => `<p class="${v[2]() ? 'ok' : ''}"><b>${v[0]}</b>${v[1]}</p>`).join('')}</div>`;
@@ -973,6 +1034,7 @@ function celular() {
       ['Discos Lado B', '10h às 20h'],
       ['Porão', '18h à meia-noite'],
       ['Trilha do mirante', 'fim do parque, só de moto'],
+      ['Estrada', 'saída no fim da rua, só de moto'],
     ]
       .map((q) => `<li><span>${q[0]}</span><em>${q[1]}</em></li>`)
       .join(
@@ -1072,12 +1134,13 @@ function mapa(m) {
   g.scale(d, d);
   g.fillStyle = '#cfe3d6';
   g.fillRect(0, 0, w, h);
-  const X = (x) => 16 + (x / 3920) * (w - 32),
+  const X = (x) => 16 + (x / 4300) * (w - 32),
     Y = 78;
   Pt(g, '#8fc9d3', ['M', X(1420), 0, 'Q', X(1500), 70, X(1400), h, 'L', X(1850), h, 'Q', X(1930), 70, X(1840), 0, 'Z']);
   O(g, X(3560), 46, 26, '#8fc9d3', 14);
-  Ln(g, 11, '#fffaf0', X(0), Y, X(3920), Y);
-  Ln(g, 1.2, '#c9b99c', X(0), Y, X(3920), Y);
+  Ln(g, 11, '#fffaf0', X(0), Y, X(4300), Y);
+  Ln(g, 1.2, '#c9b99c', X(0), Y, X(4300), Y);
+  Pt(g, '#6b727c', ['M', X(4300) - 2, Y - 9, 'L', X(4300) + 11, Y, 'L', X(4300) - 2, Y + 9, 'Z']);
   Ln(g, 3, '#c98d57', X(3800), Y, X(3860), 50, X(3700), 28, X(3880), 14);
   [
     [82, 'Casa', '#e08a68', 0],
@@ -1088,6 +1151,7 @@ function mapa(m) {
     [2430, 'Discos', '#2b8793', 0],
     [2730, 'Porão', '#7d2335', 1],
     [3560, 'Parque', '#4f8a5c', 1],
+    [4170, 'Estrada', '#1f7a4a', 0],
   ].forEach(([x, n, k, b]) => {
     const y = b ? Y + 22 : Y - 22;
     R(g, X(x) - 7, y - 7, 14, 14, 3, k);
@@ -1121,7 +1185,7 @@ $('ag').onclick = () => {
 function maximos() {
   const m = {};
   for (const w in ORD)
-    ORD[w].forEach((k) => {
+    ORD[w].slice(0, 14).forEach((k) => {
       if (k) m[k] = (m[k] || 0) + 4;
     });
   m.lurdes += 8;
@@ -1131,7 +1195,7 @@ function maximos() {
 function trilha() {
   if (mode == 'title') return Som.play('casa');
   if (D) return Som.play('sonho');
-  if (E) return Som.play(S.fone == 'off' ? '' : S.disc.includes(S.fone) ? S.fone : 'r3');
+  if (E || V) return Som.play(S.fone == 'off' ? '' : S.disc.includes(S.fone) ? S.fone : E ? 'r3' : S.disc.at(-1));
   if (P.jogo) return Som.play('');
   if (S.fone == 'off') return Som.play('');
   if (previa && S.sc == 'discos') return Som.play(previa);
@@ -1944,6 +2008,7 @@ async function mirante() {
   mode = 'walk';
 }
 function vista(m) {
+  if (m.dataset.v) return vistaEstrada(m, m.dataset.v);
   const w = m.clientWidth,
     h = m.clientHeight,
     d = Math.min(2, devicePixelRatio || 1);
@@ -2143,27 +2208,28 @@ async function wake(got, end, out) {
     gain = out ? 28 : 38 + got * 3 + (end ? 6 : 0) - (late ? 10 : 0);
   let ex = '';
   if (util() && !S.done.on) ex += ' A sessão online ficou sem acontecer.';
-  if (S.day == 4 || S.day == 11) {
-    const v = S.day == 4 ? RENT : PARC,
-      q = S.day == 4 ? 'Aluguel' : 'Parcela da moto',
+  if (wd() == 4 && conta()[0]) {
+    const [v, pago, , nome] = conta(),
       r = S.rec;
     S.m += r;
     S.rec = 0;
     if (S.m >= v) {
       S.m -= v;
-      ex += ` Caiu o pagamento do CAPS (R$ ${r}). <b>${q} pago!</b>`;
+      ex += ` Caiu o pagamento do CAPS (R$ ${r}). <b>${pago}</b>`;
       S.pg = (S.pg || 0) + 1;
-      S.an = cl(S.an + 15, 0, 100);
+      S.an = cl(S.an + (v == SEMANA ? 8 : 15), 0, 100);
     } else {
-      ex += ` Caiu o pagamento do CAPS (R$ ${r}), mas faltaram R$ ${Math.round(v - S.m)} para ${S.day == 4 ? 'o aluguel' : 'a parcela'}. Deu para negociar o resto.`;
+      ex += ` Caiu o pagamento do CAPS (R$ ${r}), mas faltaram R$ ${Math.round(v - S.m)} para ${nome}. Deu para negociar o resto.`;
       S.m = 20;
-      S.an = cl(S.an - 20, 0, 100);
+      S.an = cl(S.an - (v == SEMANA ? 10 : 20), 0, 100);
     }
   }
-  if (S.day >= 13) {
+  if (S.day == 13 && !S.livre) {
     D = null;
-    return ending();
+    if (!(await ending())) return;
+    ex += ' <b>Modo livre:</b> a agenda continua, sem contagem e sem final.';
   }
+  if (S.day > ORD.caps.length - 9) S.day -= 700;
   if (S.moto.x < 330) {
     if (S.moto.bat < 99) ex += ' A bateria da moto passou a noite na tomada: 100%.';
     S.moto.bat = 100;
@@ -2186,7 +2252,7 @@ async function wake(got, end, out) {
   snd(660, 0.1);
   setTimeout(() => snd(660, 0.1), 180);
   await say(
-    `<div class="sol"><i></i></div><h2>${DAYS[wd()]}, ${hm(S.t)}</h2><p>${out ? esc(S.nm) + ' apagou de cansaço, sem nem sonhar.' : end ? `Sonhou até o fim e juntou ${got} luzes.` : `Acordou no susto, com ${got} luzes no bolso.`} Energia +${Math.round(S.en) - e0}.${ex}</p><p class="msg">${MSG[S.day]}</p>`,
+    `<div class="sol"><i></i></div><h2>${DAYS[wd()]}, ${hm(S.t)}</h2><p>${out ? esc(S.nm) + ' apagou de cansaço, sem nem sonhar.' : end ? `Sonhou até o fim e juntou ${got} luzes.` : `Acordou no susto, com ${got} luzes no bolso.`} Energia +${Math.round(S.en) - e0}.${ex}</p><p class="msg">${MSG[S.day] ?? MSGL[wd()]}</p>`,
     0,
     1,
     'Levantar',
@@ -2205,18 +2271,26 @@ async function ending() {
     r = tot / mt,
     L = (k, a, z) => `<li>${b[k] >= mx[k] * 0.55 ? a : z}</li>`;
   good();
-  await ask(
+  const denovo = await ask(
     `<h2>${r > 0.7 ? 'Eles perguntam por você' : r > 0.4 ? 'Você está pegando o jeito' : 'O começo é assim mesmo'}</h2><p>Duas semanas, ${S.pg || 0} de 2 contas pagas, ${S.disc.length} ${S.disc.length > 1 ? 'discos' : 'disco'} na estante${S.gato >= 3 ? ', um gato na cama' : ''} e ${S.rit || 0} de 14 manhãs com café sentado.</p><ul>${L('lurdes', 'Dona Lurdes coordena a oficina de crochê. A filha faz aula com ela.', 'Dona Lurdes ainda está decidindo se confia em você.')}${L('rafael', 'Rafael ficou na gráfica e não larga o pandeiro.', 'Rafael avisou que volta na semana que vem. Talvez.')}${L('bia', 'Bia passou outro sábado sem meta nenhuma.', 'Bia remarcou. Estava com muito trabalho.')}${L('marcos', 'Marcos virou goleiro titular, por falta de concorrência.', 'Marcos disse que está ótimo.')}${L('joaquim', 'Seu Joaquim levou a primeira couve da horta para casa. Dois pratos.', 'Seu Joaquim ainda não quis falar do rádio.')}${L('dani', 'Dani tomou um café quente. Até o fim.', 'Dani respondeu “está tudo bem” no automático.')}${L('grupo', 'A festa na praça tem data marcada, e o bairro vem.', 'A festa na praça ficou para a próxima assembleia.')}</ul><p>Vínculo total: <b>${tot} de ${mt}</b></p><p class="sm">Personagens fictícios. O jogo simplifica a clínica e não ensina a fazer terapia.</p>`,
-    ['Jogar de novo'],
+    [{ t: 'Continuar no modo livre', go: 1 }, 'Jogar de novo'],
     0,
     1,
     1,
   );
+  if (!denovo) {
+    S.fim = false;
+    S.livre = true;
+    fecha();
+    mode = 'ui';
+    return true;
+  }
   const n = S.nm;
   S = novo();
   S.nm = n;
   save();
   start();
+  return false;
 }
 
 /* laço principal */
@@ -2269,12 +2343,13 @@ function quadro(ts) {
   const dt = Math.min(0.04, Math.max(0, bruto) / 1e3);
   frame.l = ts;
   T += dt;
-  const alvo = mode == 'sit' ? 1.32 : 1;
+  const alvo = mode == 'sit' ? 1.32 : V && !D && mode != 'title' ? cl(W / sk / 520, 0.68, 1) : 1;
   Z = calm || Math.abs(alvo - Z) < 0.002 ? alvo : Z + (alvo - Z) * Math.min(1, dt * 2.4);
   const kz = sk * Z;
   vw = W / kz;
   KZ = kz;
-  KY = oy + FL * sk - FL * kz - (Z - 1) * H * 0.12;
+  // na estrada com a tela deitada, a pista desce um pouco para não encostar no painel
+  KY = oy + FL * sk - FL * kz - (Z - 1) * H * 0.12 + (V && !D && mode != 'title' && H < W ? 42 * kz : 0);
   const sc = SC[S.sc];
   trilha();
   if (mode == 'walk') {
@@ -2329,7 +2404,11 @@ function quadro(ts) {
     S.t += dt * 0.8;
     near = null;
     let bd = 34;
-    if (P.r) near = { x: S.x, l: 'Estacionar', f: estaciona, m: 1 };
+    if (P.r)
+      near =
+        S.x > 4150 && S.sc == 'street'
+          ? { x: S.x, l: 'Pegar a estrada', f: () => pegaEstrada(), m: 1 }
+          : { x: S.x, l: 'Estacionar', f: estaciona, m: 1 };
     else {
       for (const s of sc.spots) {
         if (s.if && !s.if()) continue;
@@ -2381,23 +2460,43 @@ function quadro(ts) {
   } else if (mode == 'sit') senta(dt);
   else if (mode == 'dream') dream(dt);
   else if (E) trip(dt);
+  else if (V && mode == 'road') estrada(dt);
   else {
     P.mv = false;
     P.v = 0;
   }
   guiaUI();
   vida(dt);
-  Som.moto(P.r && mode == 'walk' ? Math.abs(P.v) / 340 : mode == 'trip' && E ? E.vx / 340 : 0);
-  if (mode != 'walk') $('bat').hidden = true;
-  const inD = !!(D || E),
+  Som.moto(
+    P.r && mode == 'walk'
+      ? Math.abs(P.v) / 340
+      : mode == 'trip' && E
+        ? E.vx / 340
+        : mode == 'road' && V
+          ? V.vx / 380
+          : 0,
+  );
+  if (mode == 'road' && V) {
+    $('bat').hidden = false;
+    const tb = `${Math.round((V.vx / 340) * 32)} km/h · bateria ${Math.round(S.moto.bat)}% · km ${kmTxt(V.x / KM)}`;
+    if ($('bat').textContent != tb) $('bat').textContent = tb;
+  } else if (mode != 'walk') $('bat').hidden = true;
+  const inD = !!(D || E || V),
     tx = D ? D.x : E ? E.x + E.vx * 0.22 + vw * 0.1 : S.x + (P.r ? P.v * 0.22 : 0),
-    ww = inD ? 1e5 : sc.w,
+    ww = inD ? 1e9 : sc.w,
     want =
-      mode == 'title' ? 838 : ww < vw ? (ww - vw) / 2 : cl(tx - vw * (P.sit ? 0.34 : 0.45), 0, E ? EF - vw : ww - vw);
+      mode == 'title'
+        ? 838
+        : V && !D
+          ? Math.max(0, V.x - vw * 0.5 + V.dir * (V.vx * 0.22 + vw * 0.15))
+          : ww < vw
+            ? (ww - vw) / 2
+            : cl(tx - vw * (P.sit ? 0.34 : 0.45), 0, E ? EF - vw : ww - vw);
   cam = cam < -9e3 || calm ? want : cam + (want - cam) * Math.min(1, dt * 7);
   const d = cv._d;
-  c.setTransform(d * kz, 0, 0, d * kz, -cam * d * kz, (oy + FL * sk - FL * kz - (Z - 1) * H * 0.12) * d);
+  c.setTransform(d * kz, 0, 0, d * kz, -cam * d * kz, KY * d);
   if (E) drawTrilha(E);
+  else if (V && !D) drawEstrada(V);
   else if (inD) drawDream();
   else if (mode == 'title') {
     const k = S.t,
@@ -2522,6 +2621,7 @@ function act() {
   vib(8);
   if (mode == 'dream') jump();
   else if (mode == 'trip') pula();
+  else if (mode == 'road') pulaEstrada();
   else if (mode == 'sit') {
     click();
     levanta();
@@ -2555,7 +2655,7 @@ addEventListener('keydown', (e) => {
   else if (k == 'arrowright' || k == 'd') keys.r = 1;
   else if (
     !e.repeat &&
-    (mode == 'walk' || mode == 'dream' || mode == 'trip' || mode == 'sit') &&
+    (mode == 'walk' || mode == 'dream' || mode == 'trip' || mode == 'road' || mode == 'sit') &&
     [' ', 'e', 'enter', 'arrowup', 'w'].includes(k) &&
     e.target.id != 'ag'
   ) {
@@ -2577,6 +2677,9 @@ addEventListener('pointerdown', () => {
   } catch {}
 });
 function start() {
+  V = null;
+  E = null;
+  D = null;
   Som.cfg(S.vol || 1, S.sfx !== false);
   iris(0);
   $('title').hidden = true;
@@ -2608,8 +2711,11 @@ function botoes() {
   const b = $('novo');
   clearTimeout(b._t);
   $('cont').hidden = !old;
+  $('cont').textContent = old && old.livre ? 'Continuar · modo livre' : 'Continuar';
   b.textContent = old ? 'Novo jogo' : 'Começar';
   b.className = old ? 'sec' : '';
+  $('livre').hidden = !!(old && old.livre);
+  $('duo').className = old && !old.livre ? 'par' : '';
   delete b.dataset.c;
 }
 botoes();
@@ -2622,6 +2728,7 @@ $('novo').onclick = () => {
   const b = $('novo');
   if (old && !b.dataset.c) {
     b.dataset.c = 1;
+    $('duo').className = '';
     b.textContent = 'Apagar o jogo salvo e começar do zero?';
     b._t = setTimeout(botoes, 4500);
     return;
@@ -2630,6 +2737,21 @@ $('novo').onclick = () => {
   S.nm = pega();
   old = null;
   start();
+};
+// modo livre: o jogo salvo continua de onde está, só que sem final; sem jogo salvo, começa um novo
+$('livre').onclick = () => {
+  const tinha = !!old;
+  S = old || novo();
+  S.nm = pega();
+  S.livre = true;
+  old = null;
+  start();
+  toast(
+    tinha
+      ? 'Modo livre ligado: a agenda continua, sem final.'
+      : 'Modo livre: sem final. A estrada fica no fim da rua, à direita.',
+    4200,
+  );
 };
 function paraTitulo() {
   save();
@@ -2640,6 +2762,7 @@ function paraTitulo() {
   P.sit = 0;
   P.alvo = null;
   $('title').hidden = false;
+  $('toast').classList.remove('on');
   for (const k of ['hud', 'pad', 'guia', 'bat']) $(k).hidden = true;
   $('nome').value = S.nm;
   botoes();
