@@ -1,250 +1,2692 @@
 // Regras, interface e minijogos.
-let Z=1;
-const DAYS=['Segunda','Terça','Quarta','Quinta','Sexta','Sábado','Domingo'],RENT=900,PARC=600;
-const novo=()=>({v:2,nm:'Téo',day:0,t:420,en:80,an:70,m:120,rec:0,b:{lurdes:0,rafael:0,bia:0,marcos:0,joaquim:0,dani:0,grupo:0},done:{},clar:false,sc:'home',x:575,fim:false,moto:{x:215,f:1,bat:100},disc:['r1'],fone:'auto',gato:0,rit:0,vis:{},fe:{},dica:true,pl:0,rec1:0});
-const esc=s=>String(s).replace(/[&<>"']/g,q=>'&#'+q.charCodeAt(0)+';');
-function migra(o){if(!o||typeof o!='object'||!(o.v==1||o.v==2))return null;const n=novo();const r={...n,...o,v:2,b:{...n.b,...o.b},moto:{...n.moto,...o.moto},done:o.done||{},vis:o.vis||(o.day||o.t>425?{ini:1,caps:1}:{}),fe:o.fe||{}};if(o.v==1&&o.sc=='home')r.x=575;if(!SC[r.sc])r.sc='home';return r}
-S=novo();
-const novoAqui=k=>!ORD.caps.slice(0,S.day).includes(k),wd=()=>S.day%7,util=()=>wd()<5;
-const hm=t=>String(t/60%24|0).padStart(2,'0')+':'+String((t%60)/10|0)+'0';
-const vib=ms=>{try{navigator.vibrate?.(ms)}catch{}},recados=()=>(S.t>=740)+(S.t>=970);
-function hud(){$('ag').classList.toggle('novo',recados()>(S.done.rc||0));$('clock').textContent=DAYS[wd()].slice(0,3)+' '+hm(S.t);$('fill').style.width=S.en+'%';$('fill').className=S.en<25?'low':'';$('anim').style.width=S.an+'%';$('money').textContent='R$ '+Math.round(S.m)}
-let tt;function toast(s,ms=2800){$('toast').textContent=s;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),ms)}
-function save(){try{localStorage.setItem('primeira-semana',JSON.stringify(S))}catch{}}
-function gasta(min,en=0,an=0,m=0){S.t+=min;S.en=cl(S.en+en,0,100);S.an=cl(S.an+an,0,100);S.m+=m;hud();save()}
-function abre(html,mid){mode='ui';P.alvo=null;$('toast').classList.remove('on');keys={};$('box').className='';$('box').innerHTML=html;$('ov').hidden=false;$('ov').className=mid?'mid':'';const vs=$('box').querySelector('.vista');if(vs)vista(vs);$('pad').hidden=true;$('box').scrollTop=0}
-function fecha(){local='';$('ov').hidden=true;$('pad').hidden=false;mode='walk'}
-function ask(html,ops,k,mood,mid){return new Promise(r=>{const bt=ops.map((o,i)=>`<button class="op ${ops.length==1||o.go?'go':''}" data-i="${i}" ${o.off?'disabled':''}>${o.t||o}</button>`).join('');
- abre(k?`<canvas class="cena"></canvas><b class="quem">${esc(LOOK[k].n||S.nm)}</b><p class="fala">${html}</p><div class="ops esp">${bt}</div>`:html+`<div class="ops">${bt}</div>`,mid);$('box').className=k?'conv':'';
- if(k){const e=cenaConversa($('box').querySelector('.cena'),k,mood),pronto=digita($('box').querySelector('.fala'),k,()=>{e.fala=false;$('box').querySelector('.ops')?.classList.remove('esp')});$('box').onpointerdown=pronto}else $('box').onpointerdown=null;
- $('box').querySelectorAll('.op').forEach(b=>b.onclick=()=>{if(b.parentNode.classList.contains('esp'))return;click();vib(8);r(+b.dataset.i)})})}
-async function say(h,k,m=1,b='Certo'){await ask(h,[b],k,m);fecha()}
-const wait=ms=>new Promise(r=>setTimeout(r,ms));
-async function fade(f){mode='ui';$('fade').classList.add('on');await wait(360);f();await wait(80);$('fade').classList.remove('on')}
-async function go(sc,x){keys={};P.alvo=null;snd(200,.12,'triangle',.08,120);await fade(()=>{S.sc=sc;S.x=x;cam=-1e4;P.r=false;hud();save()});mode='walk'}
-function cansado(n){if(S.en<n){toast(S.nm+' está exausto. Coma, tome um café ou descanse.');return true}}
-function once(k,msg){if(S.done[k]){toast(msg);return false}S.done[k]=1;return true}
-function caro(v){if(S.m<v){toast('Dinheiro curto para isso hoje.');return true}}
+'use strict';
+let Z = 1;
+const DAYS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'],
+  RENT = 900,
+  PARC = 600;
+const novo = () => ({
+  v: 2,
+  nm: 'Téo',
+  day: 0,
+  t: 420,
+  en: 80,
+  an: 70,
+  m: 120,
+  rec: 0,
+  b: { lurdes: 0, rafael: 0, bia: 0, marcos: 0, joaquim: 0, dani: 0, grupo: 0 },
+  done: {},
+  clar: false,
+  sc: 'home',
+  x: 575,
+  fim: false,
+  moto: { x: 215, f: 1, bat: 100 },
+  disc: ['r1'],
+  fone: 'auto',
+  gato: 0,
+  rit: 0,
+  vis: {},
+  fe: {},
+  ns: {},
+  falt: {},
+  hv: 0,
+  vol: 1,
+  sfx: true,
+  dica: true,
+  pl: 0,
+  rec1: 0,
+});
+const esc = (s) => String(s).replace(/[&<>"']/g, (q) => '&#' + q.charCodeAt(0) + ';');
+// jogos salvos antigos não contavam os encontros: assume que a pessoa foi a todos
+function contaNs(o) {
+  const ns = {};
+  for (const w of ['caps', 'on'])
+    ORD[w].forEach((k, d) => {
+      if (k && (d < o.day || (d == o.day && o.done && o.done[w == 'caps' ? 'acolh' : 'on']))) ns[k] = (ns[k] || 0) + 1;
+    });
+  return ns;
+}
+function migra(o) {
+  if (!o || typeof o != 'object' || !(o.v == 1 || o.v == 2)) return null;
+  const n = novo();
+  const r = {
+    ...n,
+    ...o,
+    v: 2,
+    b: { ...n.b, ...o.b },
+    moto: { ...n.moto, ...o.moto },
+    done: o.done || {},
+    vis: o.vis || (o.day || o.t > 425 ? { ini: 1, caps: 1 } : {}),
+    fe: o.fe || {},
+    falt: o.falt || {},
+    ns: o.ns || contaNs(o),
+  };
+  for (const k of ['day', 't', 'en', 'an', 'm', 'rec', 'x']) if (!Number.isFinite(r[k])) r[k] = n[k];
+  r.day = cl(r.day | 0, 0, 13);
+  if (o.v == 1 && o.sc == 'home') r.x = 575;
+  if (!SC[r.sc]) r.sc = 'home';
+  return r;
+}
+S = novo();
+const novoAqui = (k) => !ORD.caps.slice(0, S.day).includes(k),
+  wd = () => S.day % 7,
+  util = () => wd() < 5;
+const hm = (t) => String(((t / 60) % 24) | 0).padStart(2, '0') + ':' + String(((t % 60) / 10) | 0) + '0';
+const vib = (ms) => {
+    try {
+      navigator.vibrate?.(ms);
+    } catch {}
+  },
+  nHora = () => (S.t >= 740) + (S.t >= 970),
+  recados = () => nHora() + extras().length;
+const HV = {};
+function hud() {
+  const p = (k, v, f) => {
+    if (HV[k] !== v) {
+      HV[k] = v;
+      f(v);
+    }
+  };
+  p('nv', recados() > (S.done.rc || 0), (v) => $('ag').classList.toggle('novo', v));
+  p('ck', DAYS[wd()].slice(0, 3) + ' ' + hm(S.t), (v) => ($('clock').textContent = v));
+  p('en', Math.round(S.en), (v) => {
+    $('fill').style.width = v + '%';
+    $('fill').className = v < 25 ? 'low' : '';
+  });
+  p('an', Math.round(S.an), (v) => ($('anim').style.width = v + '%'));
+  HV.md =
+    HV.md == null || Math.abs(S.m - HV.md) < 1 || Math.abs(S.m - HV.md) > 400 ? S.m : HV.md + (S.m - HV.md) * 0.14;
+  p('m', Math.round(HV.md), (v) => ($('money').textContent = 'R$ ' + v));
+}
+let tt;
+function toast(s, ms = 2800) {
+  $('toast').textContent = s;
+  $('toast').classList.add('on');
+  clearTimeout(tt);
+  tt = setTimeout(() => $('toast').classList.remove('on'), ms);
+}
+const CHAVE = 'rockpsi';
+function save() {
+  if (mode == 'title') return;
+  try {
+    localStorage.setItem(CHAVE, JSON.stringify(S));
+  } catch {}
+}
+function carrega() {
+  for (const k of [CHAVE, 'primeira-semana', CHAVE + '-ontem'])
+    try {
+      const o = migra(JSON.parse(localStorage.getItem(k)));
+      if (o) return o;
+    } catch {}
+  return null;
+}
+addEventListener('pagehide', save);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) save();
+});
+function gasta(min, en = 0, an = 0, m = 0) {
+  const e0 = S.en,
+    a0 = S.an;
+  S.t += min;
+  S.en = cl(S.en + en, 0, 100);
+  S.an = cl(S.an + an, 0, 100);
+  S.m += m;
+  pop('en', S.en - e0);
+  pop('an', S.an - a0);
+  pop('m', m);
+  hud();
+  save();
+}
+function abre(html, mid) {
+  if ($('ov').hidden && !calm)
+    $('box').animate(
+      [
+        { transform: 'translateY(28px)', opacity: 0 },
+        { transform: 'none', opacity: 1 },
+      ],
+      { duration: 260, easing: 'cubic-bezier(.2,.9,.3,1.15)' },
+    );
+  mode = 'ui';
+  P.alvo = null;
+  $('toast').classList.remove('on');
+  keys = {};
+  $('box').className = '';
+  $('box').innerHTML = html;
+  $('ov').hidden = false;
+  $('ov').className = mid ? 'mid' : '';
+  const vs = $('box').querySelector('.vista');
+  if (vs) vista(vs);
+  $('pad').hidden = true;
+  $('box').scrollTop = 0;
+}
+function fecha() {
+  local = '';
+  $('ov').hidden = true;
+  $('pad').hidden = false;
+  mode = 'walk';
+}
+function ask(html, ops, k, mood, mid, ef) {
+  return new Promise((r) => {
+    const bt = ops
+      .map(
+        (o, i) =>
+          `<button class="op ${ops.length == 1 || o.go ? 'go' : ''}" data-i="${i}" ${o.off ? 'disabled' : ''}>${o.t || o}</button>`,
+      )
+      .join('');
+    abre(
+      k
+        ? `<canvas class="cena"></canvas><b class="quem">${esc(LOOK[k].n || S.nm)}</b><p class="fala">${html}</p><div class="ops esp">${bt}</div>`
+        : html + `<div class="ops">${bt}</div>`,
+      mid,
+    );
+    $('box').className = k ? 'conv' : '';
+    if (k) {
+      const e = cenaConversa($('box').querySelector('.cena'), k, mood, ef),
+        pronto = digita($('box').querySelector('.fala'), k, () => {
+          e.fala = false;
+          $('box').querySelector('.ops')?.classList.remove('esp');
+        });
+      $('box').onpointerdown = pronto;
+    } else $('box').onpointerdown = null;
+    $('box')
+      .querySelectorAll('.op')
+      .forEach(
+        (b) =>
+          (b.onclick = () => {
+            if (b.parentNode.classList.contains('esp')) return;
+            click();
+            vib(8);
+            r(+b.dataset.i);
+          }),
+      );
+  });
+}
+async function say(h, k, m = 1, b = 'Certo') {
+  await ask(h, [b], k, m);
+  fecha();
+}
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+async function fade(f) {
+  mode = 'ui';
+  iris(1);
+  await wait(calm ? 140 : 340);
+  f();
+  await wait(70);
+  iris(0);
+}
+async function go(sc, x) {
+  keys = {};
+  P.alvo = null;
+  snd(200, 0.12, 'triangle', 0.08, 120);
+  await fade(() => {
+    S.sc = sc;
+    S.x = x;
+    cam = -1e4;
+    P.r = false;
+    hud();
+    save();
+  });
+  mode = 'walk';
+}
+function cansado(n) {
+  if (S.en < n) {
+    toast(S.nm + ' está exausto. Coma, tome um café ou descanse.');
+    return true;
+  }
+}
+function once(k, msg) {
+  if (S.done[k]) {
+    toast(msg);
+    return false;
+  }
+  S.done[k] = 1;
+  return true;
+}
+function caro(v) {
+  if (S.m < v) {
+    toast('Dinheiro curto para isso hoje.');
+    return true;
+  }
+}
 
 /* sessões */
-const shuf=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]);
-async function conversa(list,k){let pts=0;const slow=S.en<25,cheia=S.an<20&&!S.done.rit,clar=S.clar;S.clar=false;
- for(const[q,...os]of list){let o=shuf(os);if(clar&&o.filter(a=>a[1]>0).length>1)o=o.filter(a=>a[1]>0);const who=q.k||k,i=await ask(q.t||q,o.map(a=>(slow||cheia)&&a[1]==2?{t:slow?'Cansado demais para achar as palavras...':'Cabeça cheia: a boa pergunta escapou...',off:1}:a[0]),who,0);
-  pts+=o[i][1];o[i][1]==2?good():snd(o[i][1]?392:196,.18);await ask(o[i][2],['Continuar'],who,o[i][1]-.6)}return pts}
-const veredito=p=>p>=4?['Que encontro!','Você perguntou mais do que respondeu, e isso abriu espaço.']:p>=2?['Um passo de cada vez','Houve escuta. Às vezes, uma pergunta aberta vai mais longe que um conselho.']:['Hoje não foi fácil','Acontece com todo mundo no começo. A supervisão com a Iara pode ajudar.'];
-async function session(w){const key=w=='caps'?'acolh':'on';if(S.done[key])return toast(w=='caps'?'O atendimento de hoje já foi feito.':'A sessão de hoje já foi feita.');if(cansado(10))return;
- const k=ORD[w][S.day],n=ORD[w].slice(0,S.day).filter(q=>q==k).length;local=w=='caps'?'caps':'on';const pts=await conversa(TALK[k][n],k);S.b[k]+=pts;S.done[key]=1;const pay=w=='caps'?40:80;gasta(60,-14,pts*2-16,w=='caps'?0:pay);if(w=='caps')S.rec+=pay;const v=veredito(pts);
- await ask(`<h2>${v[0]}</h2><p>${v[1]}</p><p><b>Vínculo +${pts}</b>. ${w=='caps'?`R$ ${pay} a receber na sexta`:`R$ ${pay} no Pix`}.</p>`,['Continuar']);
- if(w=='caps'&&EVO[S.day]){local='caps';const o=shuf(EVO[S.day]),i=await ask('<h2>Prontuário</h2><p>Como registrar o atendimento de hoje?</p>',o.map(a=>a[0]));S.t+=10;if(o[i][1]){S.an=cl(S.an+3,0,100);good();await ask('Registro claro, respeitoso e útil para a equipe. É isso.',['Certo'],'iara',1)}else{snd(196,.2);await ask(o[i][2],['Entendi'],'iara',0)}}
- fecha();hud();save()}
-async function online(){if(!util())return toast('Fim de semana: notebook fechado.');if(S.done.on)return toast('Por hoje, notebook fechado.');if(S.t<1080){if(S.t<960)return toast('A sessão online é às 18h.');const i=await ask('<h2>Sessão às 18h</h2><p>Quer esperar por aqui?</p>',[{t:'Esperar até as 18h',go:1},'Fazer outra coisa']);fecha();if(i)return;S.t=1080;hud()}
- if(S.t>1320)return toast('Já passou das 22h. A sessão de hoje foi perdida.');toast('Porta fechada, fone no ouvido: sigilo garantido.');session('on')}
-async function assem(){if(S.done.mus)return toast('A ata já foi assinada por todo mundo.');if(cansado(10))return;local='caps';await ask('<h2>Assembleia</h2><p>Usuários, familiares e equipe decidem juntos. Seu papel é ajudar a palavra a circular.</p>',['Sentar na roda']);const p=await conversa(ASS[S.day>6?1:0],'nair');S.b.grupo+=p;S.done.mus=1;S.rec+=40;gasta(60,-10,p*2-7);const v=veredito(p);await say(`<h2>Ata assinada</h2><p>${p>=3?'Todo mundo falou, e as decisões foram do grupo.':'Decidiu-se alguma coisa. Da próxima, dá para abrir mais a roda.'}</p><p><b>Vínculo com o grupo +${p}</b>. R$ 40 a receber.</p>`)}
-async function visita(){if(wd()!=3||S.t<480||S.t>1080)return toast('Casa da Dona Lurdes. A visita é na quinta, das 8h às 18h.');if(S.done.vis)return toast('A visita de hoje já foi feita.');if(cansado(10))return;local='visita';const p=await conversa(VIS[S.day>6?1:0],'sonia');S.b.lurdes+=p;S.done.vis=1;S.rec+=60;gasta(60,-12,p*2-10);await say(`<h2>Visita domiciliar</h2><p>${veredito(p)[1]}</p><p><b>Vínculo com Dona Lurdes +${p}</b>. R$ 60 a receber.</p>`)}
+const shuf = (a) =>
+  a
+    .map((v) => [Math.random(), v])
+    .sort((x, y) => x[0] - y[0])
+    .map((v) => v[1]);
+async function conversa(list, k) {
+  let pts = 0;
+  const slow = S.en < 25,
+    cheia = S.an < 20 && !S.done.rit,
+    clar = S.clar;
+  S.clar = false;
+  for (const [q, ...os] of list) {
+    let o = shuf(os);
+    if (clar && o.filter((a) => a[1] > 0).length > 1) o = o.filter((a) => a[1] > 0);
+    const who = q.k || k,
+      i = await ask(
+        q.t || q,
+        o.map((a) =>
+          (slow || cheia) && a[1] == 2
+            ? {
+                t: slow ? 'Cansado demais para achar as palavras...' : 'Cabeça cheia: a boa pergunta escapou...',
+                off: 1,
+              }
+            : a[0],
+        ),
+        who,
+        0,
+      );
+    pts += o[i][1];
+    o[i][1] == 2 ? good() : snd(o[i][1] ? 392 : 196, 0.18);
+    await ask(o[i][2], ['Continuar'], who, o[i][1] - 0.6, 0, ['ruim', 'meh', 'bom'][o[i][1]]);
+  }
+  return pts;
+}
+const veredito = (p) =>
+  p >= 4
+    ? ['Que encontro!', 'Você perguntou mais do que respondeu, e isso abriu espaço.']
+    : p >= 2
+      ? ['Um passo de cada vez', 'Houve escuta. Às vezes, uma pergunta aberta vai mais longe que um conselho.']
+      : ['Hoje não foi fácil', 'Acontece com todo mundo no começo. A supervisão com a Iara pode ajudar.'];
+async function session(w) {
+  const key = w == 'caps' ? 'acolh' : 'on';
+  if (S.done[key]) return toast(w == 'caps' ? 'O atendimento de hoje já foi feito.' : 'A sessão de hoje já foi feita.');
+  if (faltaHoje(w)) return falta(w);
+  if (cansado(10)) return;
+  const k = ORD[w][S.day],
+    n = Math.min(S.ns[k] || 0, TALK[k].length - 1);
+  local = w == 'caps' ? 'caps' : 'on';
+  const pts = await conversa(TALK[k][n], k);
+  S.b[k] += pts;
+  S.ns[k] = (S.ns[k] || 0) + 1;
+  S.done[key] = 1;
+  const pay = w == 'caps' ? 40 : 80;
+  gasta(60, -14, pts * 2 - 16, w == 'caps' ? 0 : pay);
+  if (w == 'caps') S.rec += pay;
+  const v = veredito(pts);
+  await ask(
+    `<h2>${v[0]}</h2><p>${v[1]}</p><p><b>Vínculo +${pts}</b>. ${w == 'caps' ? `R$ ${pay} a receber na sexta` : `R$ ${pay} no Pix`}.</p>`,
+    ['Continuar'],
+  );
+  if (w == 'caps' && EVO[S.day]) {
+    local = 'caps';
+    const o = shuf(EVO[S.day]),
+      i = await ask(
+        '<h2>Prontuário</h2><p>Como registrar o atendimento de hoje?</p>',
+        o.map((a) => a[0]),
+      );
+    S.t += 10;
+    if (o[i][1]) {
+      S.an = cl(S.an + 3, 0, 100);
+      pop('an', 3);
+      good();
+      await ask('Registro claro, respeitoso e útil para a equipe. É isso.', ['Certo'], 'iara', 1);
+    } else {
+      snd(196, 0.2);
+      await ask(o[i][2], ['Entendi'], 'iara', 0);
+    }
+  }
+  fecha();
+  hud();
+  save();
+}
+async function online() {
+  if (!util()) return toast('Fim de semana: notebook fechado.');
+  if (S.done.on) return toast('Por hoje, notebook fechado.');
+  if (S.t < 1080) {
+    if (S.t < 960) return toast('A sessão online é às 18h.');
+    const i = await ask('<h2>Sessão às 18h</h2><p>Quer esperar por aqui?</p>', [
+      { t: 'Esperar até as 18h', go: 1 },
+      'Fazer outra coisa',
+    ]);
+    fecha();
+    if (i) return;
+    S.t = 1080;
+    hud();
+  }
+  if (S.t > 1320) return toast('Já passou das 22h. A sessão de hoje foi perdida.');
+  toast('Porta fechada, fone no ouvido: sigilo garantido.');
+  session('on');
+}
+async function assem() {
+  if (S.done.mus) return toast('A ata já foi assinada por todo mundo.');
+  if (cansado(10)) return;
+  local = 'caps';
+  await ask(
+    '<h2>Assembleia</h2><p>Usuários, familiares e equipe decidem juntos. Seu papel é ajudar a palavra a circular.</p>',
+    ['Sentar na roda'],
+  );
+  const p = await conversa(ASS[S.day > 6 ? 1 : 0], 'nair');
+  S.b.grupo += p;
+  S.done.mus = 1;
+  S.rec += 40;
+  gasta(60, -10, p * 2 - 7);
+  const v = veredito(p);
+  await say(
+    `<h2>Ata assinada</h2><p>${p >= 3 ? 'Todo mundo falou, e as decisões foram do grupo.' : 'Decidiu-se alguma coisa. Da próxima, dá para abrir mais a roda.'}</p><p><b>Vínculo com o grupo +${p}</b>. R$ 40 a receber.</p>`,
+  );
+}
+async function visita() {
+  if (wd() != 3 || S.t < 480 || S.t > 1080) return toast('Casa da Dona Lurdes. A visita é na quinta, das 8h às 18h.');
+  if (S.done.vis) return toast('A visita de hoje já foi feita.');
+  if (cansado(10)) return;
+  local = 'visita';
+  const p = await conversa(VIS[S.day > 6 ? 1 : 0], 'sonia');
+  S.b.lurdes += p;
+  S.ns.lurdes = (S.ns.lurdes || 0) + 1;
+  S.done.vis = 1;
+  S.rec += 60;
+  gasta(60, -12, p * 2 - 10);
+  await say(
+    `<h2>Visita domiciliar</h2><p>${veredito(p)[1]}</p><p><b>Vínculo com Dona Lurdes +${p}</b>. R$ 60 a receber.</p>`,
+  );
+}
 
 /* casa */
-function cook(){if((S.done.eat||0)>=2)return toast('Já comeu bem hoje.');if(caro(8))return;S.done.eat=(S.done.eat||0)+1;gasta(30,18,3,-8);good();toast('Arroz, feijão e ovo. Energia +18')}
-function regar(){if(!once('pl','Terra úmida. Agora é esperar.'))return;S.pl++;gasta(5,0,4);snd(700,.3,'sine',.06,500);toast(S.pl>4?'Está enorme! Ânimo +4':'Folha nova a caminho. Ânimo +4')}
-function guitar(){if(!once('gui','Os vizinhos pediram uma pausa.'))return;[40,43,45,40,43,46,45].forEach((m,i)=>setTimeout(()=>Som.gt(m,.45),i*230));P.gt=T+2.4;P.f=1;gasta(30,-3,14);toast('Volume no dois, alma no onze. Ânimo +14')}
-async function vitrola(){const ds=DISC.filter(d=>S.disc.includes(d[0])),i=await ask(`<h2>Vitrola</h2><p>${ds.length} de ${DISC.length} discos na coleção. Os outros estão na Discos Lado B, no centro.</p>`,[...ds.map(d=>'Tocar “'+d[1]+'”'),'Parar o disco','Agora não']);fecha();if(i<ds.length){S.fone=ds[i][0];if(!S.done.vit){S.done.vit=1;gasta(20,2,8+ds.length*2);toast('Ânimo +'+(8+ds.length*2))}}else if(i==ds.length)S.fone='auto';save()}
-async function bed(){const cedo=util()&&!S.done.on&&S.t<1320,i=await ask(`<h2>Cama</h2><p>${cedo?'Você ainda tem uma sessão online hoje, das 18h às 22h.':'O dia rendeu. Hora de descansar?'}</p>`,[{t:'Dormir até amanhã',go:1},'Cochilar uma hora (energia +8)','Ainda não']);fecha();
- if(i==1){if(!once('nap','Um cochilo por dia já está bom.'))return;fade(()=>gasta(60,8,4)).then(()=>mode='walk')}if(i==0)startDream()}
+function cook() {
+  if ((S.done.eat || 0) >= 2) return toast('Já comeu bem hoje.');
+  if (caro(8)) return;
+  S.done.eat = (S.done.eat || 0) + 1;
+  gasta(30, 18, 3, -8);
+  good();
+  toast('Arroz, feijão e ovo. Energia +18');
+}
+function regar() {
+  if (!once('pl', 'Terra úmida. Agora é esperar.')) return;
+  part('gota', 364, FL - 46, 9, { vy: -20, s: 0.7 });
+  S.pl++;
+  gasta(5, 0, 4);
+  snd(700, 0.3, 'sine', 0.06, 500);
+  toast(S.pl > 4 ? 'Está enorme! Ânimo +4' : 'Folha nova a caminho. Ânimo +4');
+}
+function guitar() {
+  if (!once('gui', 'Os vizinhos pediram uma pausa.')) return;
+  [40, 43, 45, 40, 43, 46, 45].forEach((m, i) => setTimeout(() => Som.gt(m, 0.45), i * 230));
+  P.gt = T + 2.4;
+  P.f = 1;
+  gasta(30, -3, 14);
+  toast('Volume no dois, alma no onze. Ânimo +14');
+}
+async function vitrola() {
+  const ds = DISC.filter((d) => S.disc.includes(d[0])),
+    i = await ask(
+      `<h2>Vitrola</h2><p>${ds.length} de ${DISC.length} discos na coleção. Os outros estão na Discos Lado B, no centro.</p>`,
+      [...ds.map((d) => 'Tocar “' + d[1] + '”'), 'Parar o disco', 'Agora não'],
+    );
+  fecha();
+  if (i < ds.length) {
+    S.fone = ds[i][0];
+    if (!S.done.vit) {
+      S.done.vit = 1;
+      gasta(20, 2, 8 + ds.length * 2);
+      toast('Ânimo +' + (8 + ds.length * 2));
+    }
+  } else if (i == ds.length) S.fone = 'auto';
+  save();
+}
+async function bed() {
+  const cedo = util() && !S.done.on && S.t < 1320,
+    i = await ask(
+      `<h2>Cama</h2><p>${cedo ? 'Você ainda tem uma sessão online hoje, das 18h às 22h.' : 'O dia rendeu. Hora de descansar?'}</p>`,
+      [{ t: 'Dormir até amanhã', go: 1 }, 'Cochilar uma hora (energia +8)', 'Ainda não'],
+    );
+  fecha();
+  if (i == 1) {
+    if (!once('nap', 'Um cochilo por dia já está bom.')) return;
+    fade(() => gasta(60, 8, 4)).then(() => (mode = 'walk'));
+  }
+  if (i == 0) startDream();
+}
 /* rua, centro e parque */
-function snack(){if(S.t<450||S.t>1200)return toast('Seu Arnaldo já guardou a chapa.');if(S.done.sn)return toast('“Amanhã tem mais, doutor!”');if(caro(15))return;S.done.sn=1;gasta(10,16,4,-15);good();toast('Pastel com caldo de cana. Energia +16')}
-function petcat(){if(!once('cat','O gato já está satisfeito. Mais ou menos.'))return;S.gato++;gasta(5,2,8);snd(90,.7,'sawtooth',.05,70);toast(S.gato>=3?'O gato foi atrás de você. Agora ele mora na sua cama.':'Prrrrr. Ânimo +8')}
-function rio(){const n=!S.done.rio;S.done.rio=1;if(n)gasta(5,0,5);toast(RIO[S.day%4]+(n?' Ânimo +5':''))}
-function entra(sc,a,b,msg){if(S.t<a||S.t>=b)return toast(msg);go(sc,72)}
-async function enterCaps(){if(!util())return toast('Fim de semana: o CAPS abre na segunda.');if(S.t>=1020)return toast('O CAPS funciona das 7h30 às 17h.');if(S.t<450){S.t=450;toast(S.nm+' esperou o portão abrir.')}await go('caps',72);if(!S.vis.caps){S.vis.caps=1;local='caps';await say('Primeiro dia, doutor! Aqui a porta fica aberta: quem precisa de cuidado em saúde mental chega, fica e participa. Tem atendimento, oficina, roda de música e horta. A Dona Lurdes já está esperando na poltrona.','nair')}}
-function correr(){if(S.done.run)return toast('As pernas pedem descanso.');if(cansado(20))return;S.done.run=1;gasta(30,-8,16);good();toast('Três voltas no lago. Energia −8, ânimo +16')}
-async function banco(){if(!once('ban','Já descansou aqui hoje. O banco agradece.'))return;await ask('<h2>Banco do lago</h2><p>Celular no bolso. Acompanhe o círculo: ele cresce, você inspira; ele diminui, você solta o ar.</p><div class="resp"><i></i></div>',['Levantar']);fecha();gasta(20,5,12);toast('Ânimo +12, energia +5')}
-function patos(){if(!once('pat','Os patos já estão satisfeitos.'))return;gasta(10,0,7);[620,560,640].forEach((f,i)=>setTimeout(()=>snd(f,.12,'square',.05,f*.7),i*170));toast('Folhinhas de couve para os patos. Ânimo +7')}
-function pedal(){if(S.t<480||S.t>1110)return toast('O pedalinho funciona de dia.');if(S.done.ped)return toast('Uma volta por dia, avisa a placa.');if(caro(12))return;S.done.ped=1;gasta(30,-4,15,-12);good();toast('Um cisne amarelo e você. Ânimo +15')}
-function espresso(){if((S.done.esp||0)>=2)return toast('“Mais um e você sai voando”, diz Beto.');if(caro(9))return;S.done.esp=(S.done.esp||0)+1;gasta(10,12,5,-9);good();toast('Na xícara verde de sempre. Energia +12')}
+function snack() {
+  if (S.t < 450 || S.t > 1200) return toast('Seu Arnaldo já guardou a chapa.');
+  if (S.done.sn) return toast('“Amanhã tem mais, doutor!”');
+  if (caro(15)) return;
+  S.done.sn = 1;
+  gasta(10, 16, 4, -15);
+  good();
+  toast('Pastel com caldo de cana. Energia +16');
+}
+function petcat() {
+  if (!once('cat', 'O gato já está satisfeito. Mais ou menos.')) return;
+  part('cor', 812, FL - 40, 7, { s: 0.8 });
+  S.gato++;
+  if (S.gato == 3) festa();
+  gasta(5, 2, 8);
+  snd(90, 0.7, 'sawtooth', 0.05, 70);
+  toast(S.gato >= 3 ? 'O gato foi atrás de você. Agora ele mora na sua cama.' : 'Prrrrr. Ânimo +8');
+}
+function rio() {
+  const n = !S.done.rio;
+  S.done.rio = 1;
+  if (n) gasta(5, 0, 5);
+  toast(RIO[S.day % 4] + (n ? ' Ânimo +5' : ''));
+}
+function entra(sc, a, b, msg) {
+  if (S.t < a || S.t >= b) return toast(msg);
+  go(sc, 72);
+}
+async function enterCaps() {
+  if (!util()) return toast('Fim de semana: o CAPS abre na segunda.');
+  if (S.t >= 1020) return toast('O CAPS funciona das 7h30 às 17h.');
+  if (S.t < 450) {
+    S.t = 450;
+    toast(S.nm + ' esperou o portão abrir.');
+  }
+  await go('caps', 72);
+  if (!S.vis.caps) {
+    S.vis.caps = 1;
+    local = 'caps';
+    await say(
+      'Primeiro dia, doutor! Aqui a porta fica aberta: quem precisa de cuidado em saúde mental chega, fica e participa. Tem atendimento, oficina, roda de música e horta. A Dona Lurdes já está esperando na poltrona.',
+      'nair',
+    );
+  }
+  if (faltaHoje('caps')) await falta('caps');
+}
+function correr() {
+  if (S.done.run) return toast('As pernas pedem descanso.');
+  if (cansado(20)) return;
+  S.done.run = 1;
+  gasta(30, -8, 16);
+  good();
+  toast('Três voltas no lago. Energia −8, ânimo +16');
+}
+async function banco() {
+  if (!once('ban', 'Já descansou aqui hoje. O banco agradece.')) return;
+  await ask(
+    '<h2>Banco do lago</h2><p>Celular no bolso. Acompanhe o círculo: ele cresce, você inspira; ele diminui, você solta o ar.</p><div class="resp"><i></i></div>',
+    ['Levantar'],
+  );
+  fecha();
+  gasta(20, 5, 12);
+  toast('Ânimo +12, energia +5');
+}
+function patos() {
+  if (!once('pat', 'Os patos já estão satisfeitos.')) return;
+  gasta(10, 0, 7);
+  [620, 560, 640].forEach((f, i) => setTimeout(() => snd(f, 0.12, 'square', 0.05, f * 0.7), i * 170));
+  toast('Folhinhas de couve para os patos. Ânimo +7');
+}
+function pedal() {
+  if (S.t < 480 || S.t > 1110) return toast('O pedalinho funciona de dia.');
+  if (S.done.ped) return toast('Uma volta por dia, avisa a placa.');
+  if (caro(12)) return;
+  S.done.ped = 1;
+  gasta(30, -4, 15, -12);
+  good();
+  toast('Um cisne amarelo e você. Ânimo +15');
+}
+function espresso() {
+  if ((S.done.esp || 0) >= 2) return toast('“Mais um e você sai voando”, diz Beto.');
+  if (caro(9)) return;
+  S.done.esp = (S.done.esp || 0) + 1;
+  gasta(10, 12, 5, -9);
+  good();
+  toast('Na xícara verde de sempre. Energia +12');
+}
 /* sentar: o ritual de todo dia */
-const CARD={padaria:[['Média com pão na chapa: R$ 9',9,14,'pao','media'],['Média e pão de queijo: R$ 11',11,16,'queijo','media'],['Só um cafezinho: R$ 4',4,6,'','media']],cafe:[['Espresso na xícara verde: R$ 9',9,10,'','verde'],['Espresso e bolo de fubá: R$ 16',16,18,'pao','verde'],['Coado sem pressa: R$ 7',7,8,'','verde']]};
-async function sentar(){const L=CARD[S.sc],ja=S.done['pe'+S.sc]||0,q=S.sc=='padaria'?'neide':'beto';let com='';
- if(ja<2){const i=await ask(S.sc=='padaria'?(S.t<660?'Bom dia, meu filho! A mesa da janela está livre. O de sempre?':'Senta, que o café acabou de passar.'):(S.t<660?'Bom dia! Xícara verde, mesa do canto?':'Pode sentar. O que vai ser?'),[...L.map(l=>l[0]),'Agora não'],q,1);if(i>=L.length)return fecha();if(S.m<L[i][1]){fecha();return toast('Dinheiro curto para isso hoje.')}S.m-=L[i][1];S.en=cl(S.en+L[i][2],0,100);S.done['pe'+S.sc]=ja+1;com=L[i][3];snd(900,.05,'sine',.05);}
- const o=await ask('<h2>Mesa da janela</h2><p>Sem pressa. O que ele faz enquanto toma o café?</p>',['Ler um livro','Mexer no celular','Olhar o movimento']);fecha();P.sit={o:['livro','cel','olhar'][o],t:0,g:0,com,n:Math.random()*8|0,ini:S.t,ja,pr:1.2};const m=S.sc=='padaria'?454:424;S.x=m-26;P.f=1;mode='sit';$('pad').classList.add('so');$('A').textContent='Levantar';$('A').disabled=false;hud()}
-function senta(dt){const q=P.sit;q.t+=dt;S.t+=dt*2.6;const max=Math.min(q.ja?6:16,q.g+30-(S.done.sg||0));if(q.g<max){const a=Math.min(dt*(q.ja?.5:1),max-q.g);q.g+=a;S.done.sg=(S.done.sg||0)+a;S.an=cl(S.an+a,0,100)}const c0=q.t%7.5;q.gole=c0>5.6&&c0<7.1;if(q.gole&&!q.sg){q.sg=1;snd(420,.09,'sine',.02,300)}if(!q.gole)q.sg=0;if(q.t>q.pr){toast(SENTA[q.o][q.n++%8],4300);q.pr=q.t+4.8}
- if(!S.done.rit&&!q.ja&&q.ini<660&&q.g>=9){S.done.rit=1;S.rit=(S.rit||0)+1;S.dr=S.day;save();q.pr=q.t+3.6;good();toast('Ritual da manhã completo. Hoje a cabeça aguenta mais.',3400)}
- hud();if(S.t>=(S.sc=='cafe'?1262:1202)||S.t>=1430)levanta()}
-function levanta(){if(!P.sit)return;P.sit=0;mode='walk';$('pad').classList.remove('so');save()}
-async function balcao(){const i=await ask(['Fornada saindo! Cuidado que queima.','Guardei um pão de queijo para o senhor.','Doutor, o senhor conserta gente? Conserta meu marido.','Todo dia aqui, hein? Gosto assim.'][S.day%4],[`Levar um pão para casa: R$ 5`,'Vim sentar um pouco','Só dar bom dia'],'neide',1);fecha();if(i==0){if(caro(5))return;if(!once('pao','O pão de hoje já está na mochila.'))return;gasta(5,8,3,-5);good();toast('Pão quentinho embaixo do braço. Energia +8')}if(i==1)sentar();if(i==2&&once('bd','Bom dia de novo!'))gasta(2,0,3),toast('Ânimo +3')}
-async function garimpo(){const f=DISC.filter(d=>!S.disc.includes(d[0]));if(!f.length)return toast('Você já levou todas as raridades da loja!');const i=await ask('<h2>Caixa de raridades</h2><p>Cada disco é uma música nova para a vitrola e para o fone.</p>',[...f.map(d=>`“${d[1]}”: R$ 45`),'Só olhando']);fecha();if(i>=f.length||caro(45))return;S.disc.push(f[i][0]);S.fone=f[i][0];gasta(20,0,14,-45);good();toast('“'+f[i][1]+'” é seu! Ânimo +14')}
-function lu(){say(['Guitarra boa é a que incomoda um pouquinho.','Dizem que o solo de “Estrada azul” foi gravado de primeira. Mentira, mas eu gosto.','Sábado tem palco aberto no Porão. Se você tocar, eu apareço.','Doutor, disco cura? Não? Então me vende uma sessão.'][S.day%4],'lu')}
-async function cabine(){const i=await ask('<h2>Cabine de escuta</h2>',[...DISC.map(d=>'Ouvir “'+d[1]+'”'),'Sair']);fecha();if(i<DISC.length){previa=DISC[i][0];if(!S.done.cab){S.done.cab=1;gasta(15,0,7);toast('Ânimo +7')}}}
-let previa='';
-async function petisco(){const i=await ask('E aí, doutor. O que vai ser?',['Batata com alecrim: R$ 22','Limonada: R$ 8','Só vim ouvir o som'],'cris');fecha();const v=[22,8,0][i];if(caro(v))return;if(i==2){if(once('som','Som bom, noite boa.'))gasta(20,0,6),toast('Ânimo +6');return}if(!once('pet'+i,'“Um por noite, senão você não dorme.”'))return;gasta(15,i?4:14,i?4:8,-v);good()}
-function coffee(){if(!once('cof','Mais um café e '+S.nm+' não dorme.'))return;gasta(10,10,2);good();toast('Café da copa. Energia +10')}
-async function superv(){if(S.done.sup)return toast('Iara está em reunião de equipe.');S.done.sup=1;S.clar=true;gasta(30,2,8);await say(TIPS[S.day]+'<br><br><b>Clareza:</b> na próxima conversa, a pior resposta some.','iara')}
-function nair(){const f=[];if(!S.done.acolh)f.push('atendimento com '+LOOK[ORD.caps[S.day]].n);if(!S.done.art)f.push('oficina de arte');if(!S.done.mus)f.push(wd()==2?'assembleia':'roda de música');if(!S.done.hor)f.push('horta');if(wd()==3&&!S.done.vis)f.push('visita na casa da Dona Lurdes, logo ali ao lado');say(f.length?'Hoje ainda tem: '+f.join(', ')+'. A gente fecha às 17h!':'Tudo feito por aqui, doutor. Vai para casa descansar!','nair')}
+const CARD = {
+  padaria: [
+    ['Média com pão na chapa: R$ 9', 9, 14, 'pao', 'media'],
+    ['Média e pão de queijo: R$ 11', 11, 16, 'queijo', 'media'],
+    ['Só um cafezinho: R$ 4', 4, 6, '', 'media'],
+  ],
+  cafe: [
+    ['Espresso na xícara verde: R$ 9', 9, 10, '', 'verde'],
+    ['Espresso e bolo de fubá: R$ 16', 16, 18, 'pao', 'verde'],
+    ['Coado sem pressa: R$ 7', 7, 8, '', 'verde'],
+  ],
+};
+async function sentar() {
+  const L = CARD[S.sc],
+    ja = S.done['pe' + S.sc] || 0,
+    q = S.sc == 'padaria' ? 'neide' : 'beto';
+  let com = '';
+  if (ja < 2) {
+    const i = await ask(
+      S.sc == 'padaria'
+        ? S.t < 660
+          ? 'Bom dia, meu filho! A mesa da janela está livre. O de sempre?'
+          : 'Senta, que o café acabou de passar.'
+        : S.t < 660
+          ? 'Bom dia! Xícara verde, mesa do canto?'
+          : 'Pode sentar. O que vai ser?',
+      [...L.map((l) => l[0]), 'Agora não'],
+      q,
+      1,
+    );
+    if (i >= L.length) return fecha();
+    if (S.m < L[i][1]) {
+      fecha();
+      return toast('Dinheiro curto para isso hoje.');
+    }
+    S.m -= L[i][1];
+    pop('m', -L[i][1]);
+    pop('en', Math.min(L[i][2], 100 - S.en));
+    S.en = cl(S.en + L[i][2], 0, 100);
+    S.done['pe' + S.sc] = ja + 1;
+    com = L[i][3];
+    snd(900, 0.05, 'sine', 0.05);
+  }
+  const o = await ask('<h2>Mesa da janela</h2><p>Sem pressa. O que ele faz enquanto toma o café?</p>', [
+    'Ler um livro',
+    'Mexer no celular',
+    'Olhar o movimento',
+  ]);
+  fecha();
+  P.sit = { o: ['livro', 'cel', 'olhar'][o], t: 0, g: 0, com, n: (Math.random() * 8) | 0, ini: S.t, ja, pr: 1.2 };
+  const m = S.sc == 'padaria' ? 454 : 424;
+  S.x = m - 26;
+  P.f = 1;
+  mode = 'sit';
+  $('pad').classList.add('so');
+  $('A').textContent = 'Levantar';
+  $('A').disabled = false;
+  hud();
+}
+function senta(dt) {
+  const q = P.sit;
+  q.t += dt;
+  S.t += dt * 2.6;
+  const max = Math.min(q.ja ? 6 : 16, q.g + 30 - (S.done.sg || 0));
+  if (q.g < max) {
+    const a = Math.min(dt * (q.ja ? 0.5 : 1), max - q.g);
+    q.g += a;
+    S.done.sg = (S.done.sg || 0) + a;
+    S.an = cl(S.an + a, 0, 100);
+  }
+  const c0 = q.t % 7.5;
+  q.gole = c0 > 5.6 && c0 < 7.1;
+  if (q.gole && !q.sg) {
+    q.sg = 1;
+    snd(420, 0.09, 'sine', 0.02, 300);
+  }
+  if (!q.gole) q.sg = 0;
+  if (q.t > q.pr) {
+    toast(SENTA[q.o][q.n++ % 8], 4300);
+    q.pr = q.t + 4.8;
+  }
+  if (!S.done.rit && !q.ja && q.ini < 660 && q.g >= 9) {
+    S.done.rit = 1;
+    S.rit = (S.rit || 0) + 1;
+    S.dr = S.day;
+    save();
+    part('brilho', S.x, FL - 80, 10, { w: 22 });
+    q.pr = q.t + 3.6;
+    good();
+    toast('Ritual da manhã completo. Hoje a cabeça aguenta mais.', 3400);
+  }
+  hud();
+  if (S.t >= (S.sc == 'cafe' ? 1262 : 1202) || S.t >= 1430) levanta();
+}
+function levanta() {
+  if (!P.sit) return;
+  pop('an', P.sit.g);
+  P.sit = 0;
+  mode = 'walk';
+  $('pad').classList.remove('so');
+  save();
+}
+async function balcao() {
+  const i = await ask(
+    [
+      'Fornada saindo! Cuidado que queima.',
+      'Guardei um pão de queijo para o senhor.',
+      'Doutor, o senhor conserta gente? Conserta meu marido.',
+      'Todo dia aqui, hein? Gosto assim.',
+    ][S.day % 4],
+    [`Levar um pão para casa: R$ 5`, 'Vim sentar um pouco', 'Só dar bom dia'],
+    'neide',
+    1,
+  );
+  fecha();
+  if (i == 0) {
+    if (caro(5)) return;
+    if (!once('pao', 'O pão de hoje já está na mochila.')) return;
+    gasta(5, 8, 3, -5);
+    good();
+    toast('Pão quentinho embaixo do braço. Energia +8');
+  }
+  if (i == 1) sentar();
+  if (i == 2 && once('bd', 'Bom dia de novo!')) (gasta(2, 0, 3), toast('Ânimo +3'));
+}
+async function garimpo() {
+  const f = DISC.filter((d) => !S.disc.includes(d[0]));
+  if (!f.length) return toast('Você já levou todas as raridades da loja!');
+  const i = await ask('<h2>Caixa de raridades</h2><p>Cada disco é uma música nova para a vitrola e para o fone.</p>', [
+    ...f.map((d) => `“${d[1]}”: R$ 45`),
+    'Só olhando',
+  ]);
+  fecha();
+  if (i >= f.length || caro(45)) return;
+  S.disc.push(f[i][0]);
+  setTimeout(festa, 300);
+  S.fone = f[i][0];
+  gasta(20, 0, 14, -45);
+  good();
+  toast('“' + f[i][1] + '” é seu! Ânimo +14');
+}
+function lu() {
+  say(
+    [
+      'Guitarra boa é a que incomoda um pouquinho.',
+      'Dizem que o solo de “Estrada azul” foi gravado de primeira. Mentira, mas eu gosto.',
+      'Sábado tem palco aberto no Porão. Se você tocar, eu apareço.',
+      'Doutor, disco cura? Não? Então me vende uma sessão.',
+    ][S.day % 4],
+    'lu',
+  );
+}
+async function cabine() {
+  const i = await ask('<h2>Cabine de escuta</h2>', [...DISC.map((d) => 'Ouvir “' + d[1] + '”'), 'Sair']);
+  fecha();
+  if (i < DISC.length) {
+    previa = DISC[i][0];
+    if (!S.done.cab) {
+      S.done.cab = 1;
+      gasta(15, 0, 7);
+      toast('Ânimo +7');
+    }
+  }
+}
+let previa = '';
+async function petisco() {
+  const i = await ask(
+    'E aí, doutor. O que vai ser?',
+    ['Batata com alecrim: R$ 22', 'Limonada: R$ 8', 'Só vim ouvir o som'],
+    'cris',
+  );
+  fecha();
+  const v = [22, 8, 0][i];
+  if (caro(v)) return;
+  if (i == 2) {
+    if (once('som', 'Som bom, noite boa.')) (gasta(20, 0, 6), toast('Ânimo +6'));
+    return;
+  }
+  if (!once('pet' + i, '“Um por noite, senão você não dorme.”')) return;
+  gasta(15, i ? 4 : 14, i ? 4 : 8, -v);
+  good();
+}
+function coffee() {
+  if (!once('cof', 'Mais um café e ' + S.nm + ' não dorme.')) return;
+  gasta(10, 10, 2);
+  good();
+  toast('Café da copa. Energia +10');
+}
+async function superv() {
+  if (S.done.sup) return toast('Iara está em reunião de equipe.');
+  S.done.sup = 1;
+  S.clar = true;
+  gasta(30, 2, 8);
+  await say(TIPS[S.day] + '<br><br><b>Clareza:</b> na próxima conversa, a pior resposta some.', 'iara');
+}
+function nair() {
+  const f = [];
+  if (!S.done.acolh) f.push('atendimento com ' + LOOK[ORD.caps[S.day]].n);
+  if (!S.done.art) f.push('oficina de arte');
+  if (!S.done.mus) f.push(wd() == 2 ? 'assembleia' : 'roda de música');
+  if (!S.done.hor) f.push('horta');
+  if (wd() == 3 && !S.done.vis) f.push('visita na casa da Dona Lurdes, logo ali ao lado');
+  say(
+    f.length
+      ? 'Hoje ainda tem: ' + f.join(', ') + '. A gente fecha às 17h!'
+      : 'Tudo feito por aqui, doutor. Vai para casa descansar!',
+    'nair',
+  );
+}
 
 /* dica dourada: qual é o próximo passo e para que lado ele fica */
-const PORTA={home:82,padaria:640,caps:940,cafe:2150,discos:2430,bar:2730},SAIDA={home:46,padaria:46,caps:50,cafe:46,discos:46,bar:46};
-let gx=null,KZ=1,KY=0;
-function meta(){const t=S.t,u=util(),d=S.done;
- if(S.en<16)return{t:'Energia baixa: coma algo ou descanse'};
- if(!d.rit&&!d.pepadaria&&t<630&&S.m>=4)return{sc:'padaria',x:432,t:'Café da manhã na padaria'};
- if(u&&t<1000){const k=ORD.caps[S.day];if(!d.acolh)return{sc:'caps',x:345,t:(novoAqui(k)?'Acolher ':'Atender ')+LOOK[k].n.split(',')[0]+' no CAPS'};
-  if(wd()==3&&!d.vis&&t>=480)return{sc:'street',x:1250,t:'Visita na casa da Dona Lurdes'};
-  if(!d.art)return{sc:'caps',x:530,t:'Oficina de arte no CAPS'};if(!d.mus)return{sc:'caps',x:708,t:wd()==2?'Assembleia no CAPS':'Roda de música no CAPS'};if(!d.hor)return{sc:'caps',x:1120,t:'Horta do CAPS'}}
- if(u&&!d.on&&t<1320)return t<1050?{t:'Tempo livre. Às 18h, sessão online em casa'}:{sc:'home',x:288,t:t<1080?'Volte para casa: sessão online às 18h':'Sessão online com '+LOOK[ORD.on[S.day]].n+', no notebook'};
- if([3,5,6].includes(wd())&&!d.pal&&t>=1080&&t<1350&&S.en>=20)return{sc:'bar',x:560,t:'Palco aberto no Porão'};
- if(t>=1230||S.en<28)return{sc:'home',x:630,t:'Hora de dormir'};
- return{t:u?'Noite livre':'Dia livre: passeie, toque, descanse'}}
-function guiaUI(){const G=$('guia');if(mode!='walk'||!S.dica){G.hidden=true;gx=null;return}const m=meta();gx=!m.sc?null:S.sc==m.sc?m.x:S.sc!='street'?SAIDA[S.sc]:PORTA[m.sc];const d=gx==null?0:gx-S.x,dir=gx==null?'':Math.abs(d)<36?'aqui':d<0?'esq':'dir',tx=m.t+(dir=='aqui'&&P.r?' (estacione)':'');if(G._t!=tx+dir){G._t=tx+dir;G.className=dir;$('gtxt').textContent=tx}G.hidden=false}
-$('guia').onclick=()=>{if(mode!='walk'||P.r&&Math.abs(P.v)>20)return;click();aba='hoje';celular()};
+const PORTA = { home: 82, padaria: 640, caps: 940, cafe: 2150, discos: 2430, bar: 2730 },
+  SAIDA = { home: 46, padaria: 46, caps: 50, cafe: 46, discos: 46, bar: 46 };
+let gx = null,
+  KZ = 1,
+  KY = 0;
+function meta() {
+  const t = S.t,
+    u = util(),
+    d = S.done;
+  if (S.en < 16) return { t: 'Energia baixa: coma algo ou descanse' };
+  if (!d.rit && !d.pepadaria && t < 630 && S.m >= 4 && S.sc != 'caps')
+    return { sc: 'padaria', x: 432, t: 'Café da manhã na padaria' };
+  if (u && t < 1000) {
+    const k = ORD.caps[S.day];
+    if (!d.acolh)
+      return { sc: 'caps', x: 345, t: (novoAqui(k) ? 'Acolher ' : 'Atender ') + LOOK[k].n.split(',')[0] + ' no CAPS' };
+    if (wd() == 3 && !d.vis && t >= 480) return { sc: 'street', x: 1250, t: 'Visita na casa da Dona Lurdes' };
+    if (!d.art) return { sc: 'caps', x: 530, t: 'Oficina de arte no CAPS' };
+    if (!d.mus) return { sc: 'caps', x: 708, t: wd() == 2 ? 'Assembleia no CAPS' : 'Roda de música no CAPS' };
+    if (!d.hor) return { sc: 'caps', x: 1120, t: 'Horta do CAPS' };
+  }
+  if (u && !d.on && t < 1320)
+    return t < 1050
+      ? { t: 'Tempo livre. Às 18h, sessão online em casa' }
+      : {
+          sc: 'home',
+          x: 288,
+          t:
+            t < 1080
+              ? 'Volte para casa: sessão online às 18h'
+              : 'Sessão online com ' + LOOK[ORD.on[S.day]].n + ', no notebook',
+        };
+  if ([3, 5, 6].includes(wd()) && !d.pal && t >= 1080 && t < 1350 && S.en >= 20)
+    return { sc: 'bar', x: 560, t: 'Palco aberto no Porão' };
+  if (t >= 1230 || S.en < 28) return { sc: 'home', x: 630, t: 'Hora de dormir' };
+  return { t: u ? 'Noite livre' : 'Dia livre: passeie, toque, descanse' };
+}
+function guiaUI() {
+  const G = $('guia');
+  if (mode != 'walk' || !S.dica) {
+    G.hidden = true;
+    gx = null;
+    return;
+  }
+  const m = meta();
+  gx = !m.sc ? null : S.sc == m.sc ? m.x : S.sc != 'street' ? SAIDA[S.sc] : PORTA[m.sc];
+  const d = gx == null ? 0 : gx - S.x,
+    dir = gx == null ? '' : Math.abs(d) < 36 ? 'aqui' : d < 0 ? 'esq' : 'dir',
+    tx = m.t + (dir == 'aqui' && P.r ? ' (estacione)' : '');
+  if (G._t != tx + dir) {
+    G._t = tx + dir;
+    G.className = dir;
+    $('gtxt').textContent = tx;
+  }
+  if (G._m != m.t) {
+    G._m = m.t;
+    if (!calm)
+      G.animate(
+        [
+          { transform: 'none' },
+          { transform: 'translateY(-6px) scale(1.05)' },
+          { transform: 'translateY(1px)' },
+          { transform: 'none' },
+        ],
+        { duration: 520 },
+      );
+  }
+  G.hidden = false;
+}
+$('guia').onclick = () => {
+  if (mode != 'walk' || (P.r && Math.abs(P.v) > 20)) return;
+  click();
+  aba = 'hoje';
+  celular();
+};
 // tocar no cenário: anda até lá; tocar numa porta ou objeto: vai e usa
-cv.addEventListener('pointerdown',e=>{if(mode=='dream')return jump();if(mode=='trip')return pula();if(mode!='walk')return;const r=cv.getBoundingClientRect(),wx=cam+(e.clientX-r.left)/KZ,wy=(e.clientY-r.top-KY)/KZ,sc=SC[S.sc];let x=cl(wx,16,sc.w-16),auto=null,bd=38;if(!P.r&&wy<FL+16){for(const s of sc.spots){if(s.if&&!s.if())continue;const a=Math.abs(s.x-wx);if(a<bd){bd=a;x=s.x;auto=s}}if(S.sc=='street'&&Math.abs(S.moto.x-wx)<bd){x=S.moto.x;auto={f:sobe}}}P.alvo={x,auto,t:T}});
+cv.addEventListener('pointerdown', (e) => {
+  if (mode == 'dream') return jump();
+  if (mode == 'trip') return pula();
+  if (mode != 'walk') return;
+  const r = cv.getBoundingClientRect(),
+    wx = cam + (e.clientX - r.left) / KZ,
+    wy = (e.clientY - r.top - KY) / KZ,
+    sc = SC[S.sc];
+  let x = cl(wx, 16, sc.w - 16),
+    auto = null,
+    bd = 38;
+  if (!P.r && wy < FL + 16) {
+    for (const s of sc.spots) {
+      if (s.if && !s.if()) continue;
+      const a = Math.abs(s.x - wx);
+      if (a < bd) {
+        bd = a;
+        x = s.x;
+        auto = s;
+      }
+    }
+    if (S.sc == 'street' && Math.abs(S.moto.x - wx) < bd) {
+      x = S.moto.x;
+      auto = { f: sobe };
+    }
+  }
+  P.alvo = { x, auto, t: T };
+});
 
 /* moto */
-function sobe(){P.r=true;P.v=0;S.x=S.moto.x;P.f=S.moto.f||1;snd(440,.1);setTimeout(()=>snd(660,.15),110);toast(S.moto.bat<1?'Bateria zerada: vai no empurrão.':'Capacete ok. Bateria em '+Math.round(S.moto.bat)+'%.')}
-function estaciona(){let x=S.x;for(const s of SC.street.spots)if(Math.abs(s.x-x)<56)x=s.x+(x>=s.x?58:-58);S.moto.x=cl(x,30,SC.street.w-40);S.moto.f=P.f;P.r=false;P.v=0;snd(330,.1,'triangle',.08,220);save();toast(S.moto.x<330?'Moto na frente de casa: hoje ela carrega.':'Moto estacionada.')}
+function sobe() {
+  P.r = true;
+  P.v = 0;
+  S.x = S.moto.x;
+  P.f = S.moto.f || 1;
+  snd(440, 0.1);
+  setTimeout(() => snd(660, 0.15), 110);
+  toast(
+    S.moto.bat < 1 ? 'Bateria zerada: vai no empurrão.' : 'Capacete ok. Bateria em ' + Math.round(S.moto.bat) + '%.',
+  );
+}
+function estaciona() {
+  let x = S.x;
+  for (const s of SC.street.spots) if (Math.abs(s.x - x) < 56) x = s.x + (x >= s.x ? 58 : -58);
+  S.moto.x = cl(x, 30, SC.street.w - 40);
+  S.moto.f = P.f;
+  P.r = false;
+  P.v = 0;
+  snd(330, 0.1, 'triangle', 0.08, 220);
+  save();
+  toast(S.moto.x < 330 ? 'Moto na frente de casa: hoje ela carrega.' : 'Moto estacionada.');
+}
 
 /* celular */
-const BIO={lurdes:'Escuta vozes há quarenta anos. Melhor crochê do bairro.',rafael:'24 anos. Voltando de uma crise e procurando trabalho.',bia:'28 anos. Trabalha demais e descansa de menos.',marcos:'41 anos, recém-separado. Diz que está ótimo.',joaquim:'Viúvo. Ainda põe dois pratos na mesa.',dani:'Mãe de um bebê de quatro meses. Dorme duas horas por vez.',grupo:'Oficinas, roda, horta e assembleia.'},NM={lurdes:'Dona Lurdes',rafael:'Rafael',bia:'Bia',marcos:'Marcos',joaquim:'Seu Joaquim',dani:'Dani',grupo:'Grupo do CAPS'};
-let aba='hoje';
-let ultFeed='';
-const VIT=[['Mesa cativa','5 manhãs com café sentado',()=>S.rit>=5],['Coleção completa','os 4 discos na estante',()=>S.disc.length>=4],['Gato adotado','3 dias de carinho e ele se muda',()=>S.gato>=3],['Selva particular','regar a planta em 5 dias',()=>S.pl>=5],['Casa cheia','80% das notas no palco',()=>S.fe.pal],['Sem tranco','mirante sem bater em nada',()=>S.fe.mir],['Sono dos justos','sonho até o fim, com as 10 luzes',()=>S.fe.son],['Piloto de fliperama','300 pontos no Meteoro',()=>(S.rec1||0)>=300]];
-function celular(){const mx=maximos(),li=(k,h,t)=>`<li class="${S.done[k]?'ok':''}"><i></i><span>${t}</span><em>${h}</em></li>`,abas={hoje:'Hoje',rec:'Recados',pac:'Vínculos',som:'Música',mapa:'Mapa'};let h='';
- if(aba=='hoje'){h=`<h2>${DAYS[wd()]}, ${hm(S.t)}</h2><ul class="ag">${li('rit','até 11h','Café da manhã sentado')}${util()?li('acolh','CAPS',(novoAqui(ORD.caps[S.day])?'Acolher ':'Atender ')+LOOK[ORD.caps[S.day]].n)+li('art','CAPS','Oficina de arte')+li('mus','CAPS',wd()==2?'Assembleia':'Roda de música')+li('hor','CAPS','Horta')+(wd()==3?li('vis','até 18h','Visitar a casa da Dona Lurdes'):'')+li('on','18h às 22h',LOOK[ORD.on[S.day]].n+', online'):''}${[3,5,6].includes(wd())?li('pal','após 18h','Palco aberto no Porão'):''}${util()?'':li('tri','de dia','Trilha do mirante')+li('ped','R$ 12','Pedalinho')}</ul><div class="din"><p><b>R$ ${Math.round(S.m)}</b>na conta</p><p><b>R$ ${S.rec}</b>do CAPS, cai na sexta</p><p><b>R$ ${S.day<5?RENT:S.day<12?PARC:0}</b>${S.day<5?'aluguel, sexta':S.day<12?'parcela da moto, sexta 2':'contas em dia'}</p></div><div class="cfg"><button id="bdica">Dica dourada: ${S.dica?'ligada':'desligada'}</button><button id="binicio">Tela inicial</button></div>`}
- if(aba=='rec'){const n=recados(),l=S.done.rc||0;if(n>l){S.an=cl(S.an+2*(n-l),0,100);S.done.rc=n;hud()}h=`<p class="msg">${MSG[S.day]}</p>`+REC.map((q,i)=>i).slice(0,n).map(i=>{const q=REC[(S.day*2+i)%REC.length];return`<p class="msg">${q[0]}: “${q[1]}”</p>`}).join('')+(n<2?`<p class="sm">Sem mais recados por enquanto.</p>`:'')+`<button class="fx" id="feed"><b>Rolar o feed</b><span>10 minutos do seu dia</span></button>${ultFeed?`<p class="feed">${ultFeed}</p>`:''}`}
- if(aba=='pac')h=Object.keys(NM).filter(k=>S.day>6||k!='joaquim'&&k!='dani').map(k=>`<div class="pac"><canvas data-k="${k=='grupo'?'nair':k}"></canvas><div><b>${NM[k]}</b><span>${BIO[k]}</span><i><u style="width:${Math.min(100,S.b[k]/mx[k]*100)}%"></u></i></div></div>`).join('')+`<h2 class="h3">Pequenas vitórias</h2><div class="vit">${VIT.map(v=>`<p class="${v[2]()?'ok':''}"><b>${v[0]}</b>${v[1]}</p>`).join('')}</div>`;
- if(aba=='som'){const l=[['auto','Som do lugar','muda com o cenário'],...DISC.map(d=>[d[0],d[1],S.disc.includes(d[0])?'rock':'à venda na Discos Lado B',!S.disc.includes(d[0])]),['casa','Fim de tarde','calma'],['parque','Beira do lago','violão'],['off','Silêncio','só os sons do jogo']];h=`<p class="sm">O que toca no seu fone:</p>`+l.map(q=>`<button class="fx ${S.fone==q[0]?'on':''}" data-f="${q[0]}" ${q[3]?'disabled':''}><b>${q[1]}</b><span>${q[2]}</span></button>`).join('')}
- if(aba=='mapa')h=`<canvas class="mapa"></canvas><ul class="ag">${[['CAPS','seg. a sex., 7h30 às 17h'],['Padaria Aurora','6h às 20h'],['Pastel do Seu Arnaldo','7h30 às 20h'],['Café Grão','8h às 21h'],['Discos Lado B','10h às 20h'],['Porão','18h à meia-noite'],['Trilha do mirante','fim do parque, só de moto']].map(q=>`<li><span>${q[0]}</span><em>${q[1]}</em></li>`).join('')}</ul><p class="sm">Bateria da moto: ${Math.round(S.moto.bat)}%. Ela carrega à noite, se dormir na porta de casa.</p>`;
- abre(`<div class="abas" role="tablist">${Object.keys(abas).map(k=>`<button role="tab" aria-selected="${k==aba}" data-a="${k}">${abas[k]}</button>`).join('')}</div><div class="tela">${h}</div><button class="op go" id="guarda">Guardar o celular</button>`);$('box').className='cel';$('box').onpointerdown=null;
- const B=$('box');B.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{click();aba=b.dataset.a;celular()});B.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{S.fone=b.dataset.f;previa='';save();celular()});$('guarda').onclick=()=>{click();ultFeed='';fecha();save()};if($('bdica'))$('bdica').onclick=()=>{click();S.dica=!S.dica;save();celular()};if($('binicio'))$('binicio').onclick=()=>{click();paraTitulo()};if($('feed'))$('feed').onclick=()=>{click();const k=S.done.fd||0;S.done.fd=k+1;const g=[5,2,0][Math.min(k,2)];gasta(10,0,g);ultFeed=(k<2?FEED[(S.day*3+k)%FEED.length]:SUMIU[k%3])+(g?` Ânimo +${g}.`:' Nenhum ânimo a mais.');celular();$('box').querySelector('.tela').scrollTop=1e4};
- B.querySelectorAll('.pac canvas').forEach(m=>{m.width=m.height=120;const g=m.getContext('2d'),k=m.dataset.k;g.fillStyle=LOOK[k].bg;g.fillRect(0,0,120,120);g.scale(.72,.72);g.translate(-37,-22);busto(g,k,.6,{t:1})});const mp=B.querySelector('.mapa');if(mp)mapa(mp)}
-function mapa(m){const w=m.clientWidth,h=150,d=Math.min(2,devicePixelRatio||1);m.width=w*d;m.height=h*d;const g=m.getContext('2d');g.scale(d,d);g.fillStyle='#cfe3d6';g.fillRect(0,0,w,h);const X=x=>16+x/3920*(w-32),Y=78;Pt(g,'#8fc9d3',['M',X(1420),0,'Q',X(1500),70,X(1400),h,'L',X(1850),h,'Q',X(1930),70,X(1840),0,'Z']);O(g,X(3560),46,26,'#8fc9d3',14);Ln(g,11,'#fffaf0',X(0),Y,X(3920),Y);Ln(g,1.2,'#c9b99c',X(0),Y,X(3920),Y);Ln(g,3,'#c98d57',X(3800),Y,X(3860),50,X(3700),28,X(3880),14);
- [[82,'Casa','#e08a68',0],[640,'Padaria','#3c6fb0',0],[940,'CAPS','#f6b93b',1],[1250,'Lurdes','#c2417a',0],[2150,'Café','#a5573a',1],[2430,'Discos','#2b8793',0],[2730,'Porão','#7d2335',1],[3560,'Parque','#4f8a5c',1]].forEach(([x,n,k,b])=>{const y=b?Y+22:Y-22;R(g,X(x)-7,y-7,14,14,3,k);g.fillStyle='#2b2320';g.font='800 11px Nunito,sans-serif';g.textAlign='center';const tw=g.measureText(n).width/2;g.fillText(n,cl(X(x),tw+4,w-tw-4),b?y+21:y-12)});
- const px=X(S.sc=='street'?S.x:{home:82,padaria:640,caps:940,cafe:2150,discos:2430,bar:2730}[S.sc]);O(g,X(S.moto.x),Y,5.5,'#25282f');O(g,X(S.moto.x),Y,2.4,'#f0921e');O(g,px,Y,7.5,'#fff');O(g,px,Y,5.4,'#d8432f');g.textAlign='left';g.font='700 11px Nunito,sans-serif';O(g,14,h-12,4.4,'#d8432f');g.fillStyle='#2b2320';g.fillText('você',22,h-8);O(g,58,h-12,4.4,'#25282f');g.fillStyle='#2b2320';g.fillText('moto',66,h-8)}
-$('ag').onclick=()=>{if(mode!='walk'||P.r&&Math.abs(P.v)>20)return;click();celular()};
-function maximos(){const m={};for(const w in ORD)ORD[w].forEach(k=>{if(k)m[k]=(m[k]||0)+4});m.lurdes+=8;m.grupo=120;return m}
-function trilha(){if(mode=='title')return Som.play('casa');if(D)return Som.play('sonho');if(E)return Som.play(S.fone=='off'?'':S.disc.includes(S.fone)?S.fone:'r3');if(P.jogo)return Som.play('');if(S.fone=='off')return Som.play('');if(previa&&S.sc=='discos')return Som.play(previa);previa='';if(S.sc=='bar')return Som.play('r2');if(S.fone!='auto')return Som.play(S.fone);Som.play(P.r?S.disc.at(-1):SC[S.sc].mus)}
+const BIO = {
+    lurdes: 'Escuta vozes há quarenta anos. Melhor crochê do bairro.',
+    rafael: '24 anos. Voltando de uma crise e procurando trabalho.',
+    bia: '28 anos. Trabalha demais e descansa de menos.',
+    marcos: '41 anos, recém-separado. Diz que está ótimo.',
+    joaquim: 'Viúvo. Ainda põe dois pratos na mesa.',
+    dani: 'Mãe de um bebê de quatro meses. Dorme duas horas por vez.',
+    grupo: 'Oficinas, roda, horta e assembleia.',
+  },
+  NM = {
+    lurdes: 'Dona Lurdes',
+    rafael: 'Rafael',
+    bia: 'Bia',
+    marcos: 'Marcos',
+    joaquim: 'Seu Joaquim',
+    dani: 'Dani',
+    grupo: 'Grupo do CAPS',
+  };
+let aba = 'hoje';
+let ultFeed = '';
+const VIT = [
+  ['Mesa cativa', '5 manhãs com café sentado', () => S.rit >= 5],
+  ['Coleção completa', 'os 4 discos na estante', () => S.disc.length >= 4],
+  ['Gato adotado', '3 dias de carinho e ele se muda', () => S.gato >= 3],
+  ['Selva particular', 'regar a planta em 5 dias', () => S.pl >= 5],
+  ['Casa cheia', '80% das notas no palco', () => S.fe.pal],
+  ['Sem tranco', 'mirante sem bater em nada', () => S.fe.mir],
+  ['Sono dos justos', 'sonho até o fim, com as 10 luzes', () => S.fe.son],
+  ['Piloto de fliperama', '300 pontos no Meteoro', () => (S.rec1 || 0) >= 300],
+];
+function celular() {
+  const mx = maximos(),
+    li = (k, h, t) => `<li class="${S.done[k] ? 'ok' : ''}"><i></i><span>${t}</span><em>${h}</em></li>`,
+    abas = { hoje: 'Hoje', rec: 'Recados', pac: 'Vínculos', som: 'Música', mapa: 'Mapa' };
+  let h = '';
+  if (aba == 'hoje') {
+    h = `<h2>${DAYS[wd()]}, ${hm(S.t)}</h2><ul class="ag">${li('rit', 'até 11h', 'Café da manhã sentado')}${util() ? li('acolh', 'CAPS', S.done.facolh ? curto(ORD.caps[S.day]) + ' faltou hoje' : (novoAqui(ORD.caps[S.day]) ? 'Acolher ' : 'Atender ') + LOOK[ORD.caps[S.day]].n) + li('art', 'CAPS', 'Oficina de arte') + li('mus', 'CAPS', wd() == 2 ? 'Assembleia' : 'Roda de música') + li('hor', 'CAPS', 'Horta') + (wd() == 3 ? li('vis', 'até 18h', 'Visitar a casa da Dona Lurdes') : '') + li('on', '18h às 22h', S.done.fon ? LOOK[ORD.on[S.day]].n + ' desmarcou' : LOOK[ORD.on[S.day]].n + ', online') : ''}${[3, 5, 6].includes(wd()) ? li('pal', 'após 18h', 'Palco aberto no Porão') : ''}${util() ? '' : li('tri', 'de dia', 'Trilha do mirante') + li('ped', 'R$ 12', 'Pedalinho')}</ul><div class="din"><p><b>R$ ${Math.round(S.m)}</b>na conta</p><p><b>R$ ${S.rec}</b>do CAPS, cai na sexta</p><p><b>R$ ${S.day < 5 ? RENT : S.day < 12 ? PARC : 0}</b>${S.day < 5 ? 'aluguel, sexta' : S.day < 12 ? 'parcela da moto, sexta 2' : 'contas em dia'}</p></div><div class="cfg"><button id="bdica">Dica dourada: ${S.dica ? 'ligada' : 'desligada'}</button><button id="binicio">Tela inicial</button></div>`;
+  }
+  if (aba == 'rec') {
+    const n = recados(),
+      l = S.done.rc || 0;
+    if (n > l) {
+      pop('an', Math.min(2 * (n - l), 100 - S.an));
+      S.an = cl(S.an + 2 * (n - l), 0, 100);
+      S.done.rc = n;
+      hud();
+    }
+    {
+      const ex = extras(),
+        nh = nHora();
+      h =
+        `<p class="msg">${MSG[S.day]}</p>` +
+        ex.map((q) => `<p class="msg pac2">${q}</p>`).join('') +
+        REC.map((q, i) => i)
+          .slice(0, nh)
+          .map((i) => {
+            const q = REC[(S.day * 2 + i) % REC.length];
+            return `<p class="msg">${q[0]}: “${q[1]}”</p>`;
+          })
+          .join('') +
+        (nh < 2 ? `<p class="sm">Sem mais recados por enquanto.</p>` : '') +
+        `<button class="fx" id="feed"><b>Rolar o feed</b><span>10 minutos do seu dia</span></button>${ultFeed ? `<p class="feed">${ultFeed}</p>` : ''}`;
+    }
+  }
+  if (aba == 'pac')
+    h =
+      Object.keys(NM)
+        .filter((k) => S.day > 6 || (k != 'joaquim' && k != 'dani'))
+        .map(
+          (k) =>
+            `<div class="pac"><canvas data-k="${k == 'grupo' ? 'nair' : k}"></canvas><div><b>${NM[k]}</b><span>${BIO[k]}</span>${k != 'grupo' && boa(k) ? '<em class="st boa">Vínculo firme</em>' : k != 'grupo' && fria(k) ? '<em class="st fria">Vínculo frágil: pode faltar</em>' : ''}<i><u style="width:${Math.min(100, (S.b[k] / mx[k]) * 100)}%"></u></i></div></div>`,
+        )
+        .join('') +
+      `<h2 class="h3">Pequenas vitórias</h2><div class="vit">${VIT.map((v) => `<p class="${v[2]() ? 'ok' : ''}"><b>${v[0]}</b>${v[1]}</p>`).join('')}</div>`;
+  if (aba == 'som') {
+    const l = [
+      ['auto', 'Som do lugar', 'muda com o cenário'],
+      ...DISC.map((d) => [
+        d[0],
+        d[1],
+        S.disc.includes(d[0]) ? 'rock' : 'à venda na Discos Lado B',
+        !S.disc.includes(d[0]),
+      ]),
+      ['casa', 'Fim de tarde', 'calma'],
+      ['parque', 'Beira do lago', 'violão'],
+      ['off', 'Silêncio', 'só os sons do jogo'],
+    ];
+    h =
+      `<div class="cfg" style="margin:0 0 12px"><button id="bvol">Música: ${S.vol >= 1 ? 'alta' : S.vol >= 0.65 ? 'média' : 'baixa'}</button><button id="bsfx">Efeitos: ${S.sfx ? 'ligados' : 'desligados'}</button></div><p class="sm">O que toca no seu fone:</p>` +
+      l
+        .map(
+          (q) =>
+            `<button class="fx ${S.fone == q[0] ? 'on' : ''}" data-f="${q[0]}" ${q[3] ? 'disabled' : ''}><b>${q[1]}</b><span>${q[2]}</span></button>`,
+        )
+        .join('');
+  }
+  if (aba == 'mapa')
+    h = `<canvas class="mapa"></canvas><ul class="ag">${[
+      ['CAPS', 'seg. a sex., 7h30 às 17h'],
+      ['Padaria Aurora', '6h às 20h'],
+      ['Pastel do Seu Arnaldo', '7h30 às 20h'],
+      ['Café Grão', '8h às 21h'],
+      ['Discos Lado B', '10h às 20h'],
+      ['Porão', '18h à meia-noite'],
+      ['Trilha do mirante', 'fim do parque, só de moto'],
+    ]
+      .map((q) => `<li><span>${q[0]}</span><em>${q[1]}</em></li>`)
+      .join(
+        '',
+      )}</ul><p class="sm">Bateria da moto: ${Math.round(S.moto.bat)}%. Ela carrega à noite, se dormir na porta de casa.</p>`;
+  abre(
+    `<div class="abas" role="tablist">${Object.keys(abas)
+      .map((k) => `<button role="tab" aria-selected="${k == aba}" data-a="${k}">${abas[k]}</button>`)
+      .join('')}</div><div class="tela">${h}</div><button class="op go" id="guarda">Guardar o celular</button>`,
+  );
+  $('box').className = 'cel';
+  $('box').onpointerdown = null;
+  const B = $('box');
+  B.querySelectorAll('[data-a]').forEach(
+    (b) =>
+      (b.onclick = () => {
+        click();
+        aba = b.dataset.a;
+        celular();
+      }),
+  );
+  B.querySelectorAll('[data-f]').forEach(
+    (b) =>
+      (b.onclick = () => {
+        S.fone = b.dataset.f;
+        previa = '';
+        save();
+        celular();
+      }),
+  );
+  $('guarda').onclick = () => {
+    click();
+    ultFeed = '';
+    fecha();
+    save();
+  };
+  if ($('bvol'))
+    $('bvol').onclick = () => {
+      S.vol = S.vol >= 1 ? 0.4 : S.vol >= 0.65 ? 1 : 0.7;
+      Som.cfg(S.vol, S.sfx);
+      click();
+      save();
+      celular();
+    };
+  if ($('bsfx'))
+    $('bsfx').onclick = () => {
+      S.sfx = !S.sfx;
+      Som.cfg(S.vol, S.sfx);
+      click();
+      save();
+      celular();
+    };
+  if ($('bdica'))
+    $('bdica').onclick = () => {
+      click();
+      S.dica = !S.dica;
+      save();
+      celular();
+    };
+  if ($('binicio'))
+    $('binicio').onclick = () => {
+      click();
+      paraTitulo();
+    };
+  if ($('feed'))
+    $('feed').onclick = () => {
+      click();
+      const k = S.done.fd || 0;
+      S.done.fd = k + 1;
+      const g = [5, 2, 0][Math.min(k, 2)];
+      gasta(10, 0, g);
+      ultFeed =
+        (k < 2 ? FEED[(S.day * 3 + k) % FEED.length] : SUMIU[k % 3]) + (g ? ` Ânimo +${g}.` : ' Nenhum ânimo a mais.');
+      celular();
+      $('box').querySelector('.tela').scrollTop = 1e4;
+    };
+  B.querySelectorAll('.pac canvas').forEach((m) => {
+    m.width = m.height = 120;
+    const g = m.getContext('2d'),
+      k = m.dataset.k;
+    g.fillStyle = LOOK[k].bg;
+    g.fillRect(0, 0, 120, 120);
+    g.scale(0.72, 0.72);
+    g.translate(-37, -22);
+    busto(g, k, 0.6, { t: 1 });
+  });
+  const mp = B.querySelector('.mapa');
+  if (mp) mapa(mp);
+}
+function mapa(m) {
+  const w = m.clientWidth,
+    h = 150,
+    d = Math.min(2, devicePixelRatio || 1);
+  m.width = w * d;
+  m.height = h * d;
+  const g = m.getContext('2d');
+  g.scale(d, d);
+  g.fillStyle = '#cfe3d6';
+  g.fillRect(0, 0, w, h);
+  const X = (x) => 16 + (x / 3920) * (w - 32),
+    Y = 78;
+  Pt(g, '#8fc9d3', ['M', X(1420), 0, 'Q', X(1500), 70, X(1400), h, 'L', X(1850), h, 'Q', X(1930), 70, X(1840), 0, 'Z']);
+  O(g, X(3560), 46, 26, '#8fc9d3', 14);
+  Ln(g, 11, '#fffaf0', X(0), Y, X(3920), Y);
+  Ln(g, 1.2, '#c9b99c', X(0), Y, X(3920), Y);
+  Ln(g, 3, '#c98d57', X(3800), Y, X(3860), 50, X(3700), 28, X(3880), 14);
+  [
+    [82, 'Casa', '#e08a68', 0],
+    [640, 'Padaria', '#3c6fb0', 0],
+    [940, 'CAPS', '#f6b93b', 1],
+    [1250, 'Lurdes', '#c2417a', 0],
+    [2150, 'Café', '#a5573a', 1],
+    [2430, 'Discos', '#2b8793', 0],
+    [2730, 'Porão', '#7d2335', 1],
+    [3560, 'Parque', '#4f8a5c', 1],
+  ].forEach(([x, n, k, b]) => {
+    const y = b ? Y + 22 : Y - 22;
+    R(g, X(x) - 7, y - 7, 14, 14, 3, k);
+    g.fillStyle = '#2b2320';
+    g.font = '800 11px Nunito,sans-serif';
+    g.textAlign = 'center';
+    const tw = g.measureText(n).width / 2;
+    g.fillText(n, cl(X(x), tw + 4, w - tw - 4), b ? y + 21 : y - 12);
+  });
+  const px = X(
+    S.sc == 'street' ? S.x : { home: 82, padaria: 640, caps: 940, cafe: 2150, discos: 2430, bar: 2730 }[S.sc],
+  );
+  O(g, X(S.moto.x), Y, 5.5, '#25282f');
+  O(g, X(S.moto.x), Y, 2.4, '#f0921e');
+  O(g, px, Y, 7.5, '#fff');
+  O(g, px, Y, 5.4, '#d8432f');
+  g.textAlign = 'left';
+  g.font = '700 11px Nunito,sans-serif';
+  O(g, 14, h - 12, 4.4, '#d8432f');
+  g.fillStyle = '#2b2320';
+  g.fillText('você', 22, h - 8);
+  O(g, 58, h - 12, 4.4, '#25282f');
+  g.fillStyle = '#2b2320';
+  g.fillText('moto', 66, h - 8);
+}
+$('ag').onclick = () => {
+  if (mode != 'walk' || (P.r && Math.abs(P.v) > 20)) return;
+  click();
+  celular();
+};
+function maximos() {
+  const m = {};
+  for (const w in ORD)
+    ORD[w].forEach((k) => {
+      if (k) m[k] = (m[k] || 0) + 4;
+    });
+  m.lurdes += 8;
+  m.grupo = 120;
+  return m;
+}
+function trilha() {
+  if (mode == 'title') return Som.play('casa');
+  if (D) return Som.play('sonho');
+  if (E) return Som.play(S.fone == 'off' ? '' : S.disc.includes(S.fone) ? S.fone : 'r3');
+  if (P.jogo) return Som.play('');
+  if (S.fone == 'off') return Som.play('');
+  if (previa && S.sc == 'discos') return Som.play(previa);
+  previa = '';
+  if (S.sc == 'bar') return Som.play('r2');
+  if (S.fone != 'auto') return Som.play(S.fone);
+  Som.play(P.r ? S.disc.at(-1) : SC[S.sc].mus);
+}
 
 /* minijogos */
-const COR=[['Azul','#3c6fb0',['a cor do mar fundo','cor de céu limpo']],['Verde','#2f7d5b',['cor de mato molhado','a cor da couve']],['Amarelo','#c98f0c',['cor de manga madura','cor de sol na parede']],['Vermelho','#d8432f',['cor de tomate','cor de sirene']],['Rosa','#c2417a',['cor de chiclete','cor de buganvília']]];
-function tela(extra='',h=300){abre('<canvas id="mg"></canvas>'+extra,1);const m=$('mg'),bw=m.clientWidth,bh=Math.min(h,innerHeight-190),d=Math.min(2,devicePixelRatio||1);m.width=bw*d;m.height=bh*d;m.style.height=bh+'px';const g=m.getContext('2d');g.setTransform(d,0,0,d,0,0);return{m,g,bw,bh}}
-function laco(m,f){let last=performance.now();const r=t=>{if(!m.isConnected||$('ov').hidden)return;const dt=Math.min(.05,Math.max(0,t-last)/1e3);last=t;if(f(dt)!==false)requestAnimationFrame(r)};requestAnimationFrame(r)}
-function fimJogo(key,sc,en,min,txt){P.jogo=0;S.done[key]=1;S.b.grupo+=sc*2;S.rec+=40;gasta(min,-en,sc*3-7);return say(`<h2>${txt[sc]}</h2><p><b>Vínculo com o grupo +${sc*2}</b>. R$ 40 a receber na sexta.</p>`)}
-async function art(){if(S.done.art)return toast('A tinta de hoje está secando.');if(cansado(12))return;await ask('<h2>Oficina de arte</h2><p>O grupo está pintando uma mandala. Cada pessoa pede a cor do seu jeito: entregue o pote certo antes do tempo acabar.</p>',['Começar']);
- const{m,g,bw,bh}=tela('<div class="pots">'+COR.map((k,i)=>`<button data-i="${i}" style="background:${k[1]}">${k[0]}</button>`).join('')+'</div>'),who=['lurdes',S.day>6?'joaquim':'nair','rafael'],til=[];let q,left,n=0,ok=0,on=true;const next=()=>{const i=Math.random()*5|0;q={i,w:n%3,t:COR[i][2][Math.random()*2|0]};left=1};next();
- await new Promise(done=>{const ans=i=>{if(!on)return;const y=i===q.i;til.push(y?COR[i][1]:'#d9cdb8');ok+=y;y?good():snd(160,.2);if(++n>=12){on=false;setTimeout(done,900)}else next()};
-  $('box').querySelectorAll('.pots button').forEach(b=>{b.onpointerdown=()=>ans(+b.dataset.i);b.onclick=e=>{if(e.detail===0)ans(+b.dataset.i)}});
-  laco(m,dt=>{if(on&&(left-=dt/(5.2-n*.17))<=0)ans(-1);g.fillStyle='#9ad1c9';g.fillRect(0,0,bw,bh);const cx=bw/2,cy=bh*.33,r=bh*.27;O(g,cx,cy,r+8,'#fff6e6');for(let i=0;i<12;i++){g.save();g.translate(cx,cy);g.rotate(i*Math.PI/6);O(g,0,-r*.62,r*.15,til[i]||'#efe2c8',r*.34);g.restore()}O(g,cx,cy,r*.22,'#2b2320');
-   who.forEach((k,i)=>person(g,k,bw*(.2+i*.3),bh+18,1,{arm:on&&q.w==i,mood:1}));if(on){const x=bw*(.2+q.w*.3);g.font='800 15px Nunito,sans-serif';const w=g.measureText(q.t).width+24,bx=cl(x-w/2,6,bw-w-6);R(g,bx,bh-116,w,28,12,'#fff');g.fillStyle='#2b2320';g.textAlign='center';g.fillText(q.t,bx+w/2,bh-97);R(g,bx+8,bh-92,(w-16)*left,4,2,'#d8432f')}})});
- await fimJogo('art',ok>=10?2:ok>=6?1:0,12,90,['A mandala ficou... abstrata','Mandala pronta!','Mandala na parede do CAPS!'])}
-async function horta(){if(S.done.hor)return toast('Horta cuidada. Agora é com o sol.');if(cansado(12))return;await ask('<h2>Horta</h2><p>Planta murcha pede água, mato pede para sair. Toque em quem precisa. Quem está bem, deixe em paz.</p>',['Começar']);
- const{m,g,bw,bh}=tela('',360),B=Array.from({length:6},()=>({s:0,t:rnd(.3,2.5),v:0,z:0}));let tm=26,ok=0,tot=0,er=0;const pos=i=>[bw*(.2+(i%3)*.3),bh*(i<3?.45:.88)];
- await new Promise(done=>{m.onpointerdown=e=>{const b=m.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;B.forEach((p,i)=>{const[a,q]=pos(i);if(Math.abs(x-a)<bw*.14&&y<q+18&&y>q-90){if(p.s){ok++;p.z=.5;p.zt=p.s;p.s=0;p.t=rnd(.7,2.2);good()}else{er++;p.er=.4;snd(150,.15)}}})};
-  laco(m,dt=>{tm-=dt;const cg=g.createLinearGradient(0,0,0,bh*.3);cg.addColorStop(0,'#8fd0d6');cg.addColorStop(1,'#e6f1df');g.fillStyle=cg;g.fillRect(0,0,bw,bh);O(g,bw*.84,bh*.1,15,'#fff3c4');for(let i=0;i<9;i++)O(g,i*bw/8,bh*.21,bw*.09,i%2?'#4f9a62':'#5fae72',bh*.1);g.fillStyle='#7fae62';g.fillRect(0,bh*.21,bw,bh);for(let i=0;i<bw/17+1;i++){R(g,i*17,bh*.12,11,bh*.13,[5,5,0,0],'#fff6e6');R(g,i*17+8,bh*.13,3,bh*.12,0,'#e0cfae')}R(g,0,bh*.155,bw,4,1,'#f0e2c6');for(let i=0;i<40;i++)Ln(g,1.6,'#6a9a50',(i*71)%bw,bh*.3+(i*47)%(bh*.7),(i*71)%bw+2,bh*.3+(i*47)%(bh*.7)-6);R(g,12,10,(bw-24),7,4,'#ffffff88');R(g,12,10,(bw-24)*Math.max(0,tm/26),7,4,'#d8432f');
-   B.forEach((p,i)=>{const[x,y]=pos(i),L=bw*.135;p.t-=dt;p.z-=dt;p.er=(p.er||0)-dt;if(!p.s&&p.t<0){p.s=Math.random()<.6?1:2;p.t=2.6;tot++}else if(p.s&&p.t<0){p.s=0;p.t=rnd(.6,1.8)}O(g,x,y+19,L*1.05,'#0000001f',7);R(g,x-L,y-6,L*2,26,4,'#8f5a3b');R(g,x-L,y+6,L*2,1.6,0,'#6b3f28');R(g,x-L,y-10,L*2,9,4,'#5b3a2e');R(g,x-L-3,y-9,6,30,2,'#7b4a2f');R(g,x+L-3,y-9,6,30,2,'#7b4a2f');const w=p.s==1,sg=w?1:0,al=1+(p.z>0?p.z*.25:0);g.save();g.translate(x,y-7);g.scale(al,al);for(const[a,z]of[[-1.15,.8],[1.15,.8],[-.75,1],[.75,1],[-.35,1.12],[.35,1.12],[0,1.18]]){g.save();g.rotate(a*(1+sg*.45)+Math.sin(T*2+i)*.035);const h=30*z*(1-sg*.22);Pt(g,w?(Math.abs(a)>.5?'#a89647':'#c4b25c'):Math.abs(a)>.5?'#3a8f5c':'#58b878',['M',0,2,'C',-13,-h*.3,-11,-h,0,-h,'C',11,-h,13,-h*.3,0,2,'Z']);Ln(g,1,w?'#8a7a34':'#2f7a4c',0,0,0,-h*.8);g.restore()}g.restore();
-    if(p.s==2)for(const a of[-26,24,32]){Ln(g,3,'#24502e',x+a,y-6,x+a-5,y-30);Ln(g,3,'#24502e',x+a,y-6,x+a+6,y-27);O(g,x+a-5,y-31,2.6,'#e8d36a')}if(w){const q=Math.sin(T*6)*2;O(g,x+24,y-60+q,8,'#3c6fb0');Pt(g,'#3c6fb0',['M',x+16.4,y-63+q,'L',x+24,y-77+q,'L',x+31.6,y-63+q,'Z']);O(g,x+21,y-59+q,2,'#ffffffaa',3)}
-    if(p.z>0)for(let j=0;j<6;j++)O(g,x-20+j*8,y-20-(p.z*60+j*9)%50,3,p.zt==1?'#8fd0f0':'#2b5a34');if(p.er>0){g.fillStyle='#fff';g.font='800 14px Nunito,sans-serif';g.textAlign='center';g.fillText('Deixa eu crescer!',x,y-66)}});
-   if(tm<=0){done();return false}})});const r=(ok-er*.7)/Math.max(1,tot);await fimJogo('hor',r>.75?2:r>.45?1:0,12,60,['As lesmas agradecem','Canteiro em ordem!','Couve para o CAPS inteiro!'])}
+const COR = [
+  ['Azul', '#3c6fb0', ['a cor do mar fundo', 'cor de céu limpo']],
+  ['Verde', '#2f7d5b', ['cor de mato molhado', 'a cor da couve']],
+  ['Amarelo', '#c98f0c', ['cor de manga madura', 'cor de sol na parede']],
+  ['Vermelho', '#d8432f', ['cor de tomate', 'cor de sirene']],
+  ['Rosa', '#c2417a', ['cor de chiclete', 'cor de buganvília']],
+];
+function tela(extra = '', h = 300) {
+  abre('<canvas id="mg"></canvas>' + extra, 1);
+  const m = $('mg'),
+    bw = m.clientWidth,
+    bh = Math.min(h, innerHeight - 190),
+    d = Math.min(2, devicePixelRatio || 1);
+  m.width = bw * d;
+  m.height = bh * d;
+  m.style.height = bh + 'px';
+  const g = m.getContext('2d');
+  g.setTransform(d, 0, 0, d, 0, 0);
+  return { m, g, bw, bh };
+}
+function laco(m, f) {
+  let last = performance.now();
+  const r = (t) => {
+    if (!m.isConnected || $('ov').hidden) return;
+    const dt = Math.min(0.05, Math.max(0, t - last) / 1e3);
+    last = t;
+    if (f(dt) !== false) requestAnimationFrame(r);
+  };
+  requestAnimationFrame(r);
+}
+function fimJogo(key, sc, en, min, txt) {
+  P.jogo = 0;
+  S.done[key] = 1;
+  if (key == 'hor' && sc) S.hv = (S.hv || 0) + 1;
+  if (sc == 2) setTimeout(festa, 350);
+  S.b.grupo += sc * 2;
+  S.rec += 40;
+  gasta(min, -en, sc * 3 - 7);
+  return say(`<h2>${txt[sc]}</h2><p><b>Vínculo com o grupo +${sc * 2}</b>. R$ 40 a receber na sexta.</p>`);
+}
+async function art() {
+  if (S.done.art) return toast('A tinta de hoje está secando.');
+  if (cansado(12)) return;
+  await ask(
+    '<h2>Oficina de arte</h2><p>O grupo está pintando uma mandala. Cada pessoa pede a cor do seu jeito: entregue o pote certo antes do tempo acabar.</p>',
+    ['Começar'],
+  );
+  const { m, g, bw, bh } = tela(
+      '<div class="pots">' +
+        COR.map((k, i) => `<button data-i="${i}" style="background:${k[1]}">${k[0]}</button>`).join('') +
+        '</div>',
+    ),
+    who = ['lurdes', S.day > 6 ? 'joaquim' : 'nair', 'rafael'],
+    til = [];
+  let q,
+    left,
+    n = 0,
+    ok = 0,
+    on = true;
+  const next = () => {
+    const i = (Math.random() * 5) | 0;
+    q = { i, w: n % 3, t: COR[i][2][(Math.random() * 2) | 0] };
+    left = 1;
+  };
+  next();
+  await new Promise((done) => {
+    const ans = (i) => {
+      if (!on) return;
+      const y = i === q.i;
+      til.push(y ? COR[i][1] : '#d9cdb8');
+      ok += y;
+      y ? good() : snd(160, 0.2);
+      if (++n >= 12) {
+        on = false;
+        setTimeout(done, 900);
+      } else next();
+    };
+    $('box')
+      .querySelectorAll('.pots button')
+      .forEach((b) => {
+        b.onpointerdown = () => ans(+b.dataset.i);
+        b.onclick = (e) => {
+          if (e.detail === 0) ans(+b.dataset.i);
+        };
+      });
+    laco(m, (dt) => {
+      if (on && (left -= dt / (5.2 - n * 0.17)) <= 0) ans(-1);
+      g.fillStyle = '#9ad1c9';
+      g.fillRect(0, 0, bw, bh);
+      const cx = bw / 2,
+        cy = bh * 0.33,
+        r = bh * 0.27;
+      O(g, cx, cy, r + 8, '#fff6e6');
+      for (let i = 0; i < 12; i++) {
+        g.save();
+        g.translate(cx, cy);
+        g.rotate((i * Math.PI) / 6);
+        O(g, 0, -r * 0.62, r * 0.15, til[i] || '#efe2c8', r * 0.34);
+        g.restore();
+      }
+      O(g, cx, cy, r * 0.22, '#2b2320');
+      who.forEach((k, i) => person(g, k, bw * (0.2 + i * 0.3), bh + 18, 1, { arm: on && q.w == i, mood: 1 }));
+      if (on) {
+        const x = bw * (0.2 + q.w * 0.3);
+        g.font = '800 15px Nunito,sans-serif';
+        const w = g.measureText(q.t).width + 24,
+          bx = cl(x - w / 2, 6, bw - w - 6);
+        R(g, bx, bh - 116, w, 28, 12, '#fff');
+        g.fillStyle = '#2b2320';
+        g.textAlign = 'center';
+        g.fillText(q.t, bx + w / 2, bh - 97);
+        R(g, bx + 8, bh - 92, (w - 16) * left, 4, 2, '#d8432f');
+      }
+    });
+  });
+  await fimJogo('art', ok >= 10 ? 2 : ok >= 6 ? 1 : 0, 12, 90, [
+    'A mandala ficou... abstrata',
+    'Mandala pronta!',
+    'Mandala na parede do CAPS!',
+  ]);
+}
+async function horta() {
+  if (S.done.hor) return toast('Horta cuidada. Agora é com o sol.');
+  if (cansado(12)) return;
+  await ask(
+    '<h2>Horta</h2><p>Planta murcha pede água, mato pede para sair. Toque em quem precisa. Quem está bem, deixe em paz.</p>',
+    ['Começar'],
+  );
+  const { m, g, bw, bh } = tela('', 360),
+    B = Array.from({ length: 6 }, () => ({ s: 0, t: rnd(0.3, 2.5), v: 0, z: 0 }));
+  let tm = 26,
+    ok = 0,
+    tot = 0,
+    er = 0;
+  const pos = (i) => [bw * (0.2 + (i % 3) * 0.3), bh * (i < 3 ? 0.45 : 0.88)];
+  await new Promise((done) => {
+    m.onpointerdown = (e) => {
+      const b = m.getBoundingClientRect(),
+        x = e.clientX - b.left,
+        y = e.clientY - b.top;
+      B.forEach((p, i) => {
+        const [a, q] = pos(i);
+        if (Math.abs(x - a) < bw * 0.14 && y < q + 18 && y > q - 90) {
+          if (p.s) {
+            ok++;
+            p.z = 0.5;
+            p.zt = p.s;
+            p.s = 0;
+            p.t = rnd(0.7, 2.2);
+            good();
+          } else {
+            er++;
+            p.er = 0.4;
+            snd(150, 0.15);
+          }
+        }
+      });
+    };
+    laco(m, (dt) => {
+      tm -= dt;
+      const cg = g.createLinearGradient(0, 0, 0, bh * 0.3);
+      cg.addColorStop(0, '#8fd0d6');
+      cg.addColorStop(1, '#e6f1df');
+      g.fillStyle = cg;
+      g.fillRect(0, 0, bw, bh);
+      O(g, bw * 0.84, bh * 0.1, 15, '#fff3c4');
+      for (let i = 0; i < 9; i++) O(g, (i * bw) / 8, bh * 0.21, bw * 0.09, i % 2 ? '#4f9a62' : '#5fae72', bh * 0.1);
+      g.fillStyle = '#7fae62';
+      g.fillRect(0, bh * 0.21, bw, bh);
+      for (let i = 0; i < bw / 17 + 1; i++) {
+        R(g, i * 17, bh * 0.12, 11, bh * 0.13, [5, 5, 0, 0], '#fff6e6');
+        R(g, i * 17 + 8, bh * 0.13, 3, bh * 0.12, 0, '#e0cfae');
+      }
+      R(g, 0, bh * 0.155, bw, 4, 1, '#f0e2c6');
+      for (let i = 0; i < 40; i++)
+        Ln(
+          g,
+          1.6,
+          '#6a9a50',
+          (i * 71) % bw,
+          bh * 0.3 + ((i * 47) % (bh * 0.7)),
+          ((i * 71) % bw) + 2,
+          bh * 0.3 + ((i * 47) % (bh * 0.7)) - 6,
+        );
+      R(g, 12, 10, bw - 24, 7, 4, '#ffffff88');
+      R(g, 12, 10, (bw - 24) * Math.max(0, tm / 26), 7, 4, '#d8432f');
+      B.forEach((p, i) => {
+        const [x, y] = pos(i),
+          L = bw * 0.135;
+        p.t -= dt;
+        p.z -= dt;
+        p.er = (p.er || 0) - dt;
+        if (!p.s && p.t < 0) {
+          p.s = Math.random() < 0.6 ? 1 : 2;
+          p.t = 2.6;
+          tot++;
+        } else if (p.s && p.t < 0) {
+          p.s = 0;
+          p.t = rnd(0.6, 1.8);
+        }
+        O(g, x, y + 19, L * 1.05, '#0000001f', 7);
+        R(g, x - L, y - 6, L * 2, 26, 4, '#8f5a3b');
+        R(g, x - L, y + 6, L * 2, 1.6, 0, '#6b3f28');
+        R(g, x - L, y - 10, L * 2, 9, 4, '#5b3a2e');
+        R(g, x - L - 3, y - 9, 6, 30, 2, '#7b4a2f');
+        R(g, x + L - 3, y - 9, 6, 30, 2, '#7b4a2f');
+        const w = p.s == 1,
+          sg = w ? 1 : 0,
+          al = 1 + (p.z > 0 ? p.z * 0.25 : 0);
+        g.save();
+        g.translate(x, y - 7);
+        g.scale(al, al);
+        for (const [a, z] of [
+          [-1.15, 0.8],
+          [1.15, 0.8],
+          [-0.75, 1],
+          [0.75, 1],
+          [-0.35, 1.12],
+          [0.35, 1.12],
+          [0, 1.18],
+        ]) {
+          g.save();
+          g.rotate(a * (1 + sg * 0.45) + Math.sin(T * 2 + i) * 0.035);
+          const h = 30 * z * (1 - sg * 0.22);
+          Pt(g, w ? (Math.abs(a) > 0.5 ? '#a89647' : '#c4b25c') : Math.abs(a) > 0.5 ? '#3a8f5c' : '#58b878', [
+            'M',
+            0,
+            2,
+            'C',
+            -13,
+            -h * 0.3,
+            -11,
+            -h,
+            0,
+            -h,
+            'C',
+            11,
+            -h,
+            13,
+            -h * 0.3,
+            0,
+            2,
+            'Z',
+          ]);
+          Ln(g, 1, w ? '#8a7a34' : '#2f7a4c', 0, 0, 0, -h * 0.8);
+          g.restore();
+        }
+        g.restore();
+        if (p.s == 2)
+          for (const a of [-26, 24, 32]) {
+            Ln(g, 3, '#24502e', x + a, y - 6, x + a - 5, y - 30);
+            Ln(g, 3, '#24502e', x + a, y - 6, x + a + 6, y - 27);
+            O(g, x + a - 5, y - 31, 2.6, '#e8d36a');
+          }
+        if (w) {
+          const q = Math.sin(T * 6) * 2;
+          O(g, x + 24, y - 60 + q, 8, '#3c6fb0');
+          Pt(g, '#3c6fb0', ['M', x + 16.4, y - 63 + q, 'L', x + 24, y - 77 + q, 'L', x + 31.6, y - 63 + q, 'Z']);
+          O(g, x + 21, y - 59 + q, 2, '#ffffffaa', 3);
+        }
+        if (p.z > 0)
+          for (let j = 0; j < 6; j++)
+            O(g, x - 20 + j * 8, y - 20 - ((p.z * 60 + j * 9) % 50), 3, p.zt == 1 ? '#8fd0f0' : '#2b5a34');
+        if (p.er > 0) {
+          g.fillStyle = '#fff';
+          g.font = '800 14px Nunito,sans-serif';
+          g.textAlign = 'center';
+          g.fillText('Deixa eu crescer!', x, y - 66);
+        }
+      });
+      if (tm <= 0) {
+        done();
+        return false;
+      }
+    });
+  });
+  const r = (ok - er * 0.7) / Math.max(1, tot);
+  await fimJogo('hor', r > 0.75 ? 2 : r > 0.45 ? 1 : 0, 12, 60, [
+    'As lesmas agradecem',
+    'Canteiro em ordem!',
+    'Couve para o CAPS inteiro!',
+  ]);
+}
 // ritmo: uma ou três pistas
-async function ritmo({lanes,pat,bt,back,hit,cor,ppl}){P.jogo=1;trilha();const nomes=['Grave','Médio','Agudo'],{m,g,bw,bh}=tela(lanes>1?'<div class="pots tr">'+nomes.map((n,i)=>`<button data-i="${i}" style="background:${['#d8432f','#c98f0c','#0f6b68'][i]}">${n}</button>`).join('')+'</div>':'<button class="op go" id="hit" style="height:76px;font-size:20px">Tocar</button>',lanes>1?330:280),N=pat.map(p=>({t:2.4+p[0]*bt,l:p[1],n:p[2],s:0})),t0=performance.now(),now=()=>(performance.now()-t0)/1e3;let ok=0,fl=[0,0,0],msg='',hb=-1;
- await new Promise(done=>{const ht=l=>{const t=now(),n=N.find(n=>!n.s&&n.l==l&&Math.abs(n.t-t)<.17);fl[l]=1;if(n){n.s=1;ok++;msg=Math.abs(n.t-t)<.07?'Perfeito!':'Boa!';hit(n,ok)}else{msg='Quase';snd(110,.08,'square',.03)}};
-  $('box').querySelectorAll('button').forEach(b=>b.onpointerdown=()=>ht(+(b.dataset.i||0)));m.onpointerdown=e=>ht(lanes>1?cl(Math.floor((e.clientY-m.getBoundingClientRect().top-10)/44),0,2):0);
-  const kd=e=>{const i=lanes>1?{a:0,s:1,d:2,1:0,2:1,3:2}[e.key.toLowerCase()]:e.code=='Space'?0:null;if(i!=null&&!e.repeat){e.preventDefault();ht(i)}};addEventListener('keydown',kd);
-  laco(m,()=>{const t=now();for(const n of N)if(!n.s&&t>n.t+.17){n.s=2;msg=''}const b=Math.floor((t-2.4+bt*4)/(bt/2));if(b>hb){hb=b;if(b>=0)back(b)}for(let i=0;i<3;i++)fl[i]*=.85;
-   g.fillStyle=cor;g.fillRect(0,0,bw,bh);if(lanes>1){for(let i=0;i<3;i++){g.save();g.globalAlpha=.16;g.fillStyle=['#ff6a4d','#f6b93b','#8fe3d8'][i];g.beginPath();const x=bw*(.2+i*.3),a=Math.sin(T*2+i*2)*40;g.moveTo(x,bh*.4);g.lineTo(x+a+50,bh);g.lineTo(x+a-50,bh);g.fill();g.restore()}R(g,0,bh-16,bw,20,0,'#5b3a2e')}else O(g,bw/2,bh+30,bw*.55,'#c2417a',74);
-   if(lanes<2||bh>250)ppl(g,bw,bh,t,(t-2.4)/bt);const x0=64;for(let l=0;l<lanes;l++){const y=lanes>1?30+l*44:52,hh=lanes>1?38:52;R(g,0,y-hh/2,bw,hh,0,lanes>1?'#fff6e6ee':'#fff6e6');g.strokeStyle='#0f6b68';g.lineWidth=5;g.beginPath();g.arc(x0,y,(lanes>1?14:20)+fl[l]*5,0,7);g.stroke();for(const n of N)if(n.l==l){const x=x0+(n.t-t)*170;if(n.s!=1&&x>-20&&x<bw+20)O(g,x,y,lanes>1?11:14,n.s==2?'#c9b99c':lanes>1?['#d8432f','#c98f0c','#0f6b68'][l]:'#d8432f')}}
-   g.fillStyle='#fff';g.font='700 22px "Baloo 2",sans-serif';g.textAlign='center';g.fillText(msg,bw/2,lanes>1?164:108);if(t>N.at(-1).t+1){removeEventListener('keydown',kd);done();return false}})});P.jogo=0;return ok/N.length}
-async function music(){if(S.done.mus)return toast('Os instrumentos já foram guardados.');if(cansado(12))return;await ask('<h2>Roda de música</h2><p>Toque no tambor (ou aperte espaço) quando cada nota chegar ao círculo.</p>',['Começar']);const pat=[0,1,2,2.5,3,4,5,6,6.5,7,8,8.5,9,10,11,12,12.5,13,14,14.5,15].map(b=>[b,0]),gente=['nair','rafael','lurdes',S.day>6?'joaquim':'iara'];
- const r=await ritmo({lanes:1,pat,bt:.6,cor:'#e98b6d',back:b=>{if(b%2==0)Som.dr('h')},hit:(n,ok)=>{snd(150,.25,'sine',.35,60);snd(392+(ok%4)*98,.2,'triangle',.1)},ppl:(g,bw,bh,t,q)=>gente.forEach((k,i)=>person(g,k,bw*(.15+i*.235),bh-10+(i%2?6:0)-Math.abs(Math.sin(q*Math.PI))*(calm?0:7),.95,{arm:1}))});
- await fimJogo('mus',r>=.8?2:r>=.5?1:0,12,60,['Desafinou, mas ninguém parou de rir','Roda animada!','Teve gente cantando no corredor!'])}
-async function palco(){if(![3,5,6].includes(wd()))return toast('Palco aberto: quinta, sábado e domingo.');if(S.done.pal)return toast('Já deu o seu show de hoje.');if(cansado(15))return;await ask('<h2>Palco aberto</h2><p>Três cordas, três botões. Toque na cor certa quando a nota chegar ao círculo. No teclado: A, S e D.</p>',['Subir no palco']);
- const base=[[0,0,40],[.5,0,40],[1.5,1,43],[2,0,40],[3,2,46],[3.5,1,45]],alt=[[0,1,45],[1,1,45],[1.5,2,48],[2.5,2,47],[3,1,45],[3.5,0,43]],pat=[];for(let b=0;b<8;b++)for(const n of(b%4==3?alt:b>3&&b%2?[...base,[2.5,1,43]].sort((a,b)=>a[0]-b[0]):base))pat.push([b*4+n[0],n[1],n[2]]);
- const r=await ritmo({lanes:3,pat,bt:.5,cor:'#2a1c26',back:b=>{const q=b%8;if([0,3,4].includes(q))Som.dr('k');if(q==2||q==6)Som.dr('s');Som.dr('h')},hit:n=>Som.gt(n.n,.42),ppl:(g,bw,bh,t,q)=>{const j=Math.abs(Math.sin(q*Math.PI))*(calm?0:5);person(g,'cris',bw*.2,bh-16-j,1,{arm:1});person(g,'casa',bw*.5,bh-14-j*.6,1.15,{mood:1,guit:1});person(g,'lu',bw*.83,bh-16-j,1,{f:-1,arm:1})}});
- S.done.pal=1;if(r>=.8)S.fe.pal=1;const v=r>=.8?60:r>=.5?35:15;gasta(50,-10,10+Math.round(r*20),v);good();await say(`<h2>${r>=.8?'O Porão veio abaixo!':r>=.5?'Pediram bis!':'Aplausos generosos'}</h2><p>${Math.round(r*100)}% das notas. O chapéu passou: R$ ${v}. Ânimo +${10+Math.round(r*20)}.</p>`)}
-async function arcade(){if((S.done.arc||0)>=3)return toast('Acabaram as fichas de hoje.');if(caro(3))return;S.done.arc=(S.done.arc||0)+1;S.m-=3;await ask(`<h2>Meteoro</h2><p>Arraste o dedo para mover a nave (ou use as setas). Ela atira sozinha. Recorde: ${S.rec1||0}.</p>`,['Colocar a ficha']);P.jogo=1;trilha();
- const{m,g,bw,bh}=tela('',400);let x=bw/2,tx=x,r=[],b=[],fx=[],pts=0,vid=3,t=0,ts=0,tr=0,inv=0;const k={};const kd=e=>{if(e.key=='ArrowLeft')k.l=1;if(e.key=='ArrowRight')k.r=1},ku=e=>{if(e.key=='ArrowLeft')k.l=0;if(e.key=='ArrowRight')k.r=0};addEventListener('keydown',kd);addEventListener('keyup',ku);const mv=e=>tx=cl(e.clientX-m.getBoundingClientRect().left,14,bw-14);m.onpointerdown=m.onpointermove=mv;
- await new Promise(done=>laco(m,dt=>{t+=dt;inv-=dt;tx=cl(tx+((k.r||0)-(k.l||0))*320*dt,14,bw-14);x+=(tx-x)*Math.min(1,dt*14);if((ts-=dt)<0){ts=.24;b.push({x,y:bh-40});snd(880,.05,'square',.02,440)}if((tr-=dt)<0){tr=Math.max(.28,.95-t*.014);const s=rnd(11,24);r.push({x:rnd(20,bw-20),y:-30,s,h:s>18?2:1,vx:rnd(-25,25),vy:rnd(70,110)+t*2.2,a:rnd(0,6)})}
-  for(const q of b)q.y-=430*dt;for(const q of r){q.x+=q.vx*dt;q.y+=q.vy*dt;q.a+=dt;for(const s of b)if(!s.d&&Math.hypot(s.x-q.x,s.y-q.y)<q.s+4){s.d=1;if(--q.h<=0){q.d=1;pts+=q.s>18?20:10;snd(200,.2,'sawtooth',.06,60);for(let i=0;i<9;i++)fx.push({x:q.x,y:q.y,vx:rnd(-90,90),vy:rnd(-90,90),l:.5})}}if(inv<0&&!q.d&&Math.hypot(x-q.x,bh-26-q.y)<q.s+9){q.d=1;vid--;inv=1.3;snd(120,.4,'sawtooth',.12,40)}}
-  b=b.filter(q=>!q.d&&q.y>-10);r=r.filter(q=>!q.d&&q.y<bh+40);for(const f of fx){f.x+=f.vx*dt;f.y+=f.vy*dt;f.l-=dt}fx=fx.filter(f=>f.l>0);
-  g.fillStyle='#0b1a20';g.fillRect(0,0,bw,bh);for(let i=0;i<40;i++)O(g,i*97%bw,(i*61+t*(20+i%3*20))%bh,1,'#ffffff88');for(const q of r){g.save();g.translate(q.x,q.y);g.rotate(q.a);g.fillStyle='#c98f6a';g.beginPath();for(let i=0;i<8;i++){const a=i*.785,z=q.s*(i%2?.82:1);g.lineTo(Math.cos(a)*z,Math.sin(a)*z)}g.fill();O(g,q.s*.25,-q.s*.2,q.s*.24,'#a56f50');g.restore()}for(const q of b)R(g,q.x-1.5,q.y,3,10,1,'#f6b93b');for(const f of fx)O(g,f.x,f.y,2,'#ff8a5c');
-  if(inv<0||(t*12|0)%2){const y=bh-26;g.fillStyle='#8fe3d8';g.beginPath();g.moveTo(x,y-16);g.lineTo(x-13,y+12);g.lineTo(x,y+6);g.lineTo(x+13,y+12);g.fill();O(g,x,y+13,4,'#f0921e',4+Math.random()*4)}g.fillStyle='#fff6e6';g.font='700 18px "Baloo 2",sans-serif';g.textAlign='left';g.fillText(pts,12,24);for(let i=0;i<vid;i++)O(g,bw-16-i*16,18,5,'#d8432f');if(vid<=0){done();return false}}));
- removeEventListener('keydown',kd);removeEventListener('keyup',ku);P.jogo=0;const rec=pts>(S.rec1||0);if(rec)S.rec1=pts;gasta(15,0,rec?12:7);await say(`<h2>${pts} pontos</h2><p>${rec?'Novo recorde! Suas iniciais estão no topo.':'O recorde continua '+S.rec1+'.'} Ânimo +${rec?12:7}.</p>`)}
+async function ritmo({ lanes, pat, bt, back, hit, cor, ppl }) {
+  P.jogo = 1;
+  trilha();
+  const nomes = ['Grave', 'Médio', 'Agudo'],
+    { m, g, bw, bh } = tela(
+      lanes > 1
+        ? '<div class="pots tr">' +
+            nomes
+              .map(
+                (n, i) =>
+                  `<button data-i="${i}" style="background:${['#d8432f', '#c98f0c', '#0f6b68'][i]}">${n}</button>`,
+              )
+              .join('') +
+            '</div>'
+        : '<button class="op go" id="hit" style="height:76px;font-size:20px">Tocar</button>',
+      lanes > 1 ? 330 : 280,
+    ),
+    N = pat.map((p) => ({ t: 2.4 + p[0] * bt, l: p[1], n: p[2], s: 0 })),
+    t0 = performance.now(),
+    now = () => (performance.now() - t0) / 1e3;
+  let ok = 0,
+    fl = [0, 0, 0],
+    msg = '',
+    hb = -1;
+  await new Promise((done) => {
+    const ht = (l) => {
+      const t = now(),
+        n = N.find((n) => !n.s && n.l == l && Math.abs(n.t - t) < 0.17);
+      fl[l] = 1;
+      if (n) {
+        n.s = 1;
+        ok++;
+        msg = Math.abs(n.t - t) < 0.07 ? 'Perfeito!' : 'Boa!';
+        hit(n, ok);
+      } else {
+        msg = 'Quase';
+        snd(110, 0.08, 'square', 0.03);
+      }
+    };
+    $('box')
+      .querySelectorAll('button')
+      .forEach((b) => (b.onpointerdown = () => ht(+(b.dataset.i || 0))));
+    m.onpointerdown = (e) =>
+      ht(lanes > 1 ? cl(Math.floor((e.clientY - m.getBoundingClientRect().top - 10) / 44), 0, 2) : 0);
+    const kd = (e) => {
+      const i = lanes > 1 ? { a: 0, s: 1, d: 2, 1: 0, 2: 1, 3: 2 }[e.key.toLowerCase()] : e.code == 'Space' ? 0 : null;
+      if (i != null && !e.repeat) {
+        e.preventDefault();
+        ht(i);
+      }
+    };
+    addEventListener('keydown', kd);
+    laco(m, () => {
+      const t = now();
+      for (const n of N)
+        if (!n.s && t > n.t + 0.17) {
+          n.s = 2;
+          msg = '';
+        }
+      const b = Math.floor((t - 2.4 + bt * 4) / (bt / 2));
+      if (b > hb) {
+        hb = b;
+        if (b >= 0) back(b);
+      }
+      for (let i = 0; i < 3; i++) fl[i] *= 0.85;
+      g.fillStyle = cor;
+      g.fillRect(0, 0, bw, bh);
+      if (lanes > 1) {
+        for (let i = 0; i < 3; i++) {
+          g.save();
+          g.globalAlpha = 0.16;
+          g.fillStyle = ['#ff6a4d', '#f6b93b', '#8fe3d8'][i];
+          g.beginPath();
+          const x = bw * (0.2 + i * 0.3),
+            a = Math.sin(T * 2 + i * 2) * 40;
+          g.moveTo(x, bh * 0.4);
+          g.lineTo(x + a + 50, bh);
+          g.lineTo(x + a - 50, bh);
+          g.fill();
+          g.restore();
+        }
+        R(g, 0, bh - 16, bw, 20, 0, '#5b3a2e');
+      } else O(g, bw / 2, bh + 30, bw * 0.55, '#c2417a', 74);
+      if (lanes < 2 || bh > 250) ppl(g, bw, bh, t, (t - 2.4) / bt);
+      const x0 = 64;
+      for (let l = 0; l < lanes; l++) {
+        const y = lanes > 1 ? 30 + l * 44 : 52,
+          hh = lanes > 1 ? 38 : 52;
+        R(g, 0, y - hh / 2, bw, hh, 0, lanes > 1 ? '#fff6e6ee' : '#fff6e6');
+        g.strokeStyle = '#0f6b68';
+        g.lineWidth = 5;
+        g.beginPath();
+        g.arc(x0, y, (lanes > 1 ? 14 : 20) + fl[l] * 5, 0, 7);
+        g.stroke();
+        for (const n of N)
+          if (n.l == l) {
+            const x = x0 + (n.t - t) * 170;
+            if (n.s != 1 && x > -20 && x < bw + 20)
+              O(
+                g,
+                x,
+                y,
+                lanes > 1 ? 11 : 14,
+                n.s == 2 ? '#c9b99c' : lanes > 1 ? ['#d8432f', '#c98f0c', '#0f6b68'][l] : '#d8432f',
+              );
+          }
+      }
+      g.fillStyle = '#fff';
+      g.font = '700 22px "Baloo 2",sans-serif';
+      g.textAlign = 'center';
+      g.fillText(msg, bw / 2, lanes > 1 ? 164 : 108);
+      if (t > N.at(-1).t + 1) {
+        removeEventListener('keydown', kd);
+        done();
+        return false;
+      }
+    });
+  });
+  P.jogo = 0;
+  return ok / N.length;
+}
+async function music() {
+  if (S.done.mus) return toast('Os instrumentos já foram guardados.');
+  if (cansado(12)) return;
+  await ask('<h2>Roda de música</h2><p>Toque no tambor (ou aperte espaço) quando cada nota chegar ao círculo.</p>', [
+    'Começar',
+  ]);
+  const pat = [0, 1, 2, 2.5, 3, 4, 5, 6, 6.5, 7, 8, 8.5, 9, 10, 11, 12, 12.5, 13, 14, 14.5, 15].map((b) => [b, 0]),
+    gente = ['nair', 'rafael', 'lurdes', S.day > 6 ? 'joaquim' : 'iara'];
+  const r = await ritmo({
+    lanes: 1,
+    pat,
+    bt: 0.6,
+    cor: '#e98b6d',
+    back: (b) => {
+      if (b % 2 == 0) Som.dr('h');
+    },
+    hit: (n, ok) => {
+      snd(150, 0.25, 'sine', 0.35, 60);
+      snd(392 + (ok % 4) * 98, 0.2, 'triangle', 0.1);
+    },
+    ppl: (g, bw, bh, t, q) =>
+      gente.forEach((k, i) =>
+        person(
+          g,
+          k,
+          bw * (0.15 + i * 0.235),
+          bh - 10 + (i % 2 ? 6 : 0) - Math.abs(Math.sin(q * Math.PI)) * (calm ? 0 : 7),
+          0.95,
+          { arm: 1 },
+        ),
+      ),
+  });
+  await fimJogo('mus', r >= 0.8 ? 2 : r >= 0.5 ? 1 : 0, 12, 60, [
+    'Desafinou, mas ninguém parou de rir',
+    'Roda animada!',
+    'Teve gente cantando no corredor!',
+  ]);
+}
+async function palco() {
+  if (![3, 5, 6].includes(wd())) return toast('Palco aberto: quinta, sábado e domingo.');
+  if (S.done.pal) return toast('Já deu o seu show de hoje.');
+  if (cansado(15)) return;
+  await ask(
+    '<h2>Palco aberto</h2><p>Três cordas, três botões. Toque na cor certa quando a nota chegar ao círculo. No teclado: A, S e D.</p>',
+    ['Subir no palco'],
+  );
+  const base = [
+      [0, 0, 40],
+      [0.5, 0, 40],
+      [1.5, 1, 43],
+      [2, 0, 40],
+      [3, 2, 46],
+      [3.5, 1, 45],
+    ],
+    alt = [
+      [0, 1, 45],
+      [1, 1, 45],
+      [1.5, 2, 48],
+      [2.5, 2, 47],
+      [3, 1, 45],
+      [3.5, 0, 43],
+    ],
+    pat = [];
+  for (let b = 0; b < 8; b++)
+    for (const n of b % 4 == 3 ? alt : b > 3 && b % 2 ? [...base, [2.5, 1, 43]].sort((a, b) => a[0] - b[0]) : base)
+      pat.push([b * 4 + n[0], n[1], n[2]]);
+  const r = await ritmo({
+    lanes: 3,
+    pat,
+    bt: 0.5,
+    cor: '#2a1c26',
+    back: (b) => {
+      const q = b % 8;
+      if ([0, 3, 4].includes(q)) Som.dr('k');
+      if (q == 2 || q == 6) Som.dr('s');
+      Som.dr('h');
+    },
+    hit: (n) => Som.gt(n.n, 0.42),
+    ppl: (g, bw, bh, t, q) => {
+      const j = Math.abs(Math.sin(q * Math.PI)) * (calm ? 0 : 5);
+      person(g, 'cris', bw * 0.2, bh - 16 - j, 1, { arm: 1 });
+      person(g, 'casa', bw * 0.5, bh - 14 - j * 0.6, 1.15, { mood: 1, guit: 1 });
+      person(g, 'lu', bw * 0.83, bh - 16 - j, 1, { f: -1, arm: 1 });
+    },
+  });
+  S.done.pal = 1;
+  if (r >= 0.8) {
+    S.fe.pal = 1;
+    setTimeout(festa, 350);
+  }
+  const v = r >= 0.8 ? 60 : r >= 0.5 ? 35 : 15;
+  gasta(50, -10, 10 + Math.round(r * 20), v);
+  good();
+  await say(
+    `<h2>${r >= 0.8 ? 'O Porão veio abaixo!' : r >= 0.5 ? 'Pediram bis!' : 'Aplausos generosos'}</h2><p>${Math.round(r * 100)}% das notas. O chapéu passou: R$ ${v}. Ânimo +${10 + Math.round(r * 20)}.</p>`,
+  );
+}
+async function arcade() {
+  if ((S.done.arc || 0) >= 3) return toast('Acabaram as fichas de hoje.');
+  if (caro(3)) return;
+  S.done.arc = (S.done.arc || 0) + 1;
+  S.m -= 3;
+  await ask(
+    `<h2>Meteoro</h2><p>Arraste o dedo para mover a nave (ou use as setas). Ela atira sozinha. Recorde: ${S.rec1 || 0}.</p>`,
+    ['Colocar a ficha'],
+  );
+  P.jogo = 1;
+  trilha();
+  const { m, g, bw, bh } = tela('', 400);
+  let x = bw / 2,
+    tx = x,
+    r = [],
+    b = [],
+    fx = [],
+    pts = 0,
+    vid = 3,
+    t = 0,
+    ts = 0,
+    tr = 0,
+    inv = 0;
+  const k = {};
+  const kd = (e) => {
+      if (e.key == 'ArrowLeft') k.l = 1;
+      if (e.key == 'ArrowRight') k.r = 1;
+    },
+    ku = (e) => {
+      if (e.key == 'ArrowLeft') k.l = 0;
+      if (e.key == 'ArrowRight') k.r = 0;
+    };
+  addEventListener('keydown', kd);
+  addEventListener('keyup', ku);
+  const mv = (e) => (tx = cl(e.clientX - m.getBoundingClientRect().left, 14, bw - 14));
+  m.onpointerdown = m.onpointermove = mv;
+  await new Promise((done) =>
+    laco(m, (dt) => {
+      t += dt;
+      inv -= dt;
+      tx = cl(tx + ((k.r || 0) - (k.l || 0)) * 320 * dt, 14, bw - 14);
+      x += (tx - x) * Math.min(1, dt * 14);
+      if ((ts -= dt) < 0) {
+        ts = 0.24;
+        b.push({ x, y: bh - 40 });
+        snd(880, 0.05, 'square', 0.02, 440);
+      }
+      if ((tr -= dt) < 0) {
+        tr = Math.max(0.28, 0.95 - t * 0.014);
+        const s = rnd(11, 24);
+        r.push({
+          x: rnd(20, bw - 20),
+          y: -30,
+          s,
+          h: s > 18 ? 2 : 1,
+          vx: rnd(-25, 25),
+          vy: rnd(70, 110) + t * 2.2,
+          a: rnd(0, 6),
+        });
+      }
+      for (const q of b) q.y -= 430 * dt;
+      for (const q of r) {
+        q.x += q.vx * dt;
+        q.y += q.vy * dt;
+        q.a += dt;
+        for (const s of b)
+          if (!s.d && Math.hypot(s.x - q.x, s.y - q.y) < q.s + 4) {
+            s.d = 1;
+            if (--q.h <= 0) {
+              q.d = 1;
+              pts += q.s > 18 ? 20 : 10;
+              snd(200, 0.2, 'sawtooth', 0.06, 60);
+              for (let i = 0; i < 9; i++) fx.push({ x: q.x, y: q.y, vx: rnd(-90, 90), vy: rnd(-90, 90), l: 0.5 });
+            }
+          }
+        if (inv < 0 && !q.d && Math.hypot(x - q.x, bh - 26 - q.y) < q.s + 9) {
+          q.d = 1;
+          vid--;
+          inv = 1.3;
+          snd(120, 0.4, 'sawtooth', 0.12, 40);
+        }
+      }
+      b = b.filter((q) => !q.d && q.y > -10);
+      r = r.filter((q) => !q.d && q.y < bh + 40);
+      for (const f of fx) {
+        f.x += f.vx * dt;
+        f.y += f.vy * dt;
+        f.l -= dt;
+      }
+      fx = fx.filter((f) => f.l > 0);
+      g.fillStyle = '#0b1a20';
+      g.fillRect(0, 0, bw, bh);
+      for (let i = 0; i < 40; i++) O(g, (i * 97) % bw, (i * 61 + t * (20 + (i % 3) * 20)) % bh, 1, '#ffffff88');
+      for (const q of r) {
+        g.save();
+        g.translate(q.x, q.y);
+        g.rotate(q.a);
+        g.fillStyle = '#c98f6a';
+        g.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const a = i * 0.785,
+            z = q.s * (i % 2 ? 0.82 : 1);
+          g.lineTo(Math.cos(a) * z, Math.sin(a) * z);
+        }
+        g.fill();
+        O(g, q.s * 0.25, -q.s * 0.2, q.s * 0.24, '#a56f50');
+        g.restore();
+      }
+      for (const q of b) R(g, q.x - 1.5, q.y, 3, 10, 1, '#f6b93b');
+      for (const f of fx) O(g, f.x, f.y, 2, '#ff8a5c');
+      if (inv < 0 || ((t * 12) | 0) % 2) {
+        const y = bh - 26;
+        g.fillStyle = '#8fe3d8';
+        g.beginPath();
+        g.moveTo(x, y - 16);
+        g.lineTo(x - 13, y + 12);
+        g.lineTo(x, y + 6);
+        g.lineTo(x + 13, y + 12);
+        g.fill();
+        O(g, x, y + 13, 4, '#f0921e', 4 + Math.random() * 4);
+      }
+      g.fillStyle = '#fff6e6';
+      g.font = '700 18px "Baloo 2",sans-serif';
+      g.textAlign = 'left';
+      g.fillText(pts, 12, 24);
+      for (let i = 0; i < vid; i++) O(g, bw - 16 - i * 16, 18, 5, '#d8432f');
+      if (vid <= 0) {
+        done();
+        return false;
+      }
+    }),
+  );
+  removeEventListener('keydown', kd);
+  removeEventListener('keyup', ku);
+  P.jogo = 0;
+  const rec = pts > (S.rec1 || 0);
+  if (rec) {
+    S.rec1 = pts;
+    setTimeout(festa, 350);
+  }
+  gasta(15, 0, rec ? 12 : 7);
+  await say(
+    `<h2>${pts} pontos</h2><p>${rec ? 'Novo recorde! Suas iniciais estão no topo.' : 'O recorde continua ' + S.rec1 + '.'} Ânimo +${rec ? 12 : 7}.</p>`,
+  );
+}
 
 /* trilha do mirante */
-let E=null;
-async function trilhaMoto(){if(S.done.tri)return toast('Uma subida por dia já está de bom tamanho.');if(Math.abs(S.moto.x-S.x)>260)return toast('A trilha é longa: venha com a moto.');if(S.moto.bat<30)return toast('Bateria baixa demais para a subida (precisa de 30%).');if(cansado(15))return;const i=await ask(`<h2>Trilha do mirante</h2><p>Estrada de terra, vento na cara e nenhuma notificação. Acelere, freie e pule pedras e troncos. As notas no caminho formam um riff.</p><p class="sm">Gasta 25% da bateria e uma hora e meia.</p>`,[{t:'Pegar a trilha',go:1},'Fica para outro dia']);fecha();if(i)return;
- await fade(()=>{const ob=[],no=[];for(let x=700,i=0;x<EF-500;x+=rnd(300,470),i++)ob.push({x,t:i%4==3?2:i%2});for(let i=0;i<16;i++){const x=480+i*(EF-1000)/16,q=ob.find(o=>Math.abs(o.x-x)<70);no.push({x:q?q.x:x,y:chao(q?q.x:x)-(q&&q.t<2?82:46),i})}E={x:60,y:chao(60),vx:0,vy:0,a:0,gr:true,ob,no,got:0,t:0,fx:[],bat:0};mode='trip';keys={};cam=-1e4;$('hud').hidden=true;$('pad').hidden=false;$('A').disabled=false;$('A').textContent='Pular'});mode='trip'}
-function pula(){if(!E||!E.gr||E.fim)return;E.vy=-300+Math.min(0,E.vy)*.35;E.gr=false;E.y-=2;snd(300,.16,'triangle',.08,520)}
-const RIFF=[52,52,55,57,52,52,58,57,52,52,55,57,55,52,50,52];
-function trip(dt){const q=E;q.t+=dt;const ac=q.fim?-1:(keys.r?1:0)-(keys.l?1:0),sl=(chao(q.x+6)-chao(q.x-6))/12;if(q.gr){q.vx+=((ac>0?285:ac<0?0:60)-q.vx)*Math.min(1,dt*(ac<0?3:1.15))+sl*170*dt}q.vx=cl(q.vx,0,340);q.x+=q.vx*dt;const g=chao(q.x);if(q.gr){const vg=sl*q.vx,prox=q.y+q.vy*dt+.5*760*dt*dt;if(prox<g-1.5&&q.vx>170&&q.vy<vg-26){q.gr=false}else{q.y=g;q.vy=vg}}if(!q.gr){q.vy+=760*dt;q.y+=q.vy*dt;if(q.y>=g){q.y=g;q.gr=true;if(q.vy>180){for(let i=0;i<8;i++)q.fx.push({x:q.x+rnd(-26,26),y:g,vx:rnd(-50,30),vy:rnd(-50,-10),l:.5,r:rnd(3,6)});snd(90,.12,'triangle',.12,50)}q.vy=sl*q.vx}}q.a+=((q.gr?Math.atan(sl):cl(q.vy/900,-.35,.3))-q.a)*Math.min(1,dt*(q.gr?14:4));
- if(q.gr&&q.vx>90&&Math.random()<.5)q.fx.push({x:q.x-32,y:g-2,vx:-rnd(10,50),vy:-rnd(8,34),l:.45,r:rnd(2,4.5)});
- for(const o of q.ob)if(!o.h&&Math.abs(o.x-q.x)<(o.t==2?30:28)&&(o.t==2?q.gr:chao(o.x)-q.y<13)){o.h=1;if(o.t==2){q.vx*=.72;snd(500,.2,'sine',.07,200);for(let i=0;i<14;i++)q.fx.push({x:q.x+rnd(-30,30),y:g,vx:rnd(-90,60),vy:rnd(-130,-40),l:.6,r:2.4,c:'#a9dbe6'})}else{q.vx*=.32;q.bat++;snd(110,.25,'sawtooth',.1,50);q.vy=-110;q.gr=false;q.y-=2}}
- for(const o of q.no)if(!o.g&&Math.hypot(o.x-q.x,o.y-(q.y-52))<44){o.g=1;Som.gt(RIFF[q.got%16]-12,.5);snd(hzn(RIFF[q.got%16]+24),.25,'triangle',.08);q.got++;for(let i=0;i<8;i++)q.fx.push({x:o.x,y:o.y,vx:rnd(-70,70),vy:rnd(-70,40),l:.55,r:2.2,c:'#ffe2a0'})}
- for(const f of q.fx){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=60*dt;f.l-=dt}q.fx=q.fx.filter(f=>f.l>0);if(!q.fim&&q.x>EF-260){q.fim=true;setTimeout(mirante,1100)}}
-const hzn=m=>440*2**((m-69)/12);
-async function mirante(){const q=E,an=8+q.got+(q.bat?0:4);S.done.tri=1;if(!q.bat)S.fe.mir=1;mode='ui';$('pad').hidden=true;await ask(`<canvas class="vista"></canvas><h2>Lá de cima</h2><p>${['A cidade cabe na palma da mão. O CAPS é aquele pontinho amarelo.','Dá para ver a ponte, o lago e a janela de casa.','O vento leva embora três preocupações. Uma volta.','Silêncio, e a guitarra ainda tocando na cabeça.'][S.day%4]}</p><p><b>${q.got} de 16 notas</b>${q.bat?'':', sem nenhum tranco'}. Ânimo +${an}.</p>`,['Voltar para a cidade'],0,1,1);
- await fade(()=>{E=null;fecha();S.moto.bat=Math.max(0,S.moto.bat-25);S.moto.x=3740;S.x=3790;P.r=false;$('hud').hidden=false;cam=-1e4;gasta(90,-6,an)});mode='walk'}
-function vista(m){const w=m.clientWidth,h=m.clientHeight,d=Math.min(2,devicePixelRatio||1);m.width=w*d;m.height=h*d;const g=m.getContext('2d');g.scale(d,d);const s=sky(S.t),n=nightK(S.t),q=g.createLinearGradient(0,0,0,h);q.addColorStop(0,s[0]);q.addColorStop(1,s[1]);g.fillStyle=q;g.fillRect(0,0,w,h);O(g,w*.74,h*.3,18,n>.5?'#fff6e6':'#fff3c4');
- for(let l=0;l<3;l++){g.fillStyle=mix(['#a9c9c4','#86b3a2','#6a9f7c'][l],'#17464c',n*.8);g.beginPath();g.moveTo(0,h);for(let x=0;x<=w;x+=6)g.lineTo(x,h*(.5+l*.09)-16*Math.sin(x*.016+l*2)-6*Math.sin(x*.05+l));g.lineTo(w,h);g.fill()}
- for(let i=0;i<34;i++){const x=w*.12+(i*47%(w*.76)),b=h*.8+(i*13%16),a=10+(i*29%26);R(g,x,b-a,9,a,1,mix(['#e3a583','#c97a5f','#f3ede2','#f6b93b'][i%4],'#1a4a54',n*.75));if(n>.3)for(let k=0;k<3;k++)R(g,x+2+k%2*3,b-a+3+k*4,2,2,0,'#ffd98a')}R(g,0,h*.84,w,h*.2,0,mix('#4f8a5c','#12383a',n*.8));Pt(g,0,['M',0,h*.92,'Q',w*.5,h*.84,w,h*.93],mix('#8fd0d6','#1b5663',n*.8),5);const e=h/150;g.save();g.translate(w*.3,h+2);moto(g,-14,0,1,0,0);person(g,'teo',46,0,e>1.2?1:.92,{f:1,mood:1});g.restore();R(g,0,h-22,w,4,1,'#5b3a2e');for(let i=0;i<w/40;i++)R(g,i*40+6,h-24,4,26,1,'#5b3a2e')}
+let E = null;
+async function trilhaMoto() {
+  if (S.done.tri) return toast('Uma subida por dia já está de bom tamanho.');
+  if (Math.abs(S.moto.x - S.x) > 260) return toast('A trilha é longa: venha com a moto.');
+  if (S.moto.bat < 30) return toast('Bateria baixa demais para a subida (precisa de 30%).');
+  if (cansado(15)) return;
+  const i = await ask(
+    `<h2>Trilha do mirante</h2><p>Estrada de terra, vento na cara e nenhuma notificação. Acelere, freie e pule pedras e troncos. As notas no caminho formam um riff.</p><p class="sm">Gasta 25% da bateria e uma hora e meia.</p>`,
+    [{ t: 'Pegar a trilha', go: 1 }, 'Fica para outro dia'],
+  );
+  fecha();
+  if (i) return;
+  await fade(() => {
+    const ob = [],
+      no = [];
+    for (let x = 700, i = 0; x < EF - 500; x += rnd(300, 470), i++) ob.push({ x, t: i % 4 == 3 ? 2 : i % 2 });
+    for (let i = 0; i < 16; i++) {
+      const x = 480 + (i * (EF - 1000)) / 16,
+        q = ob.find((o) => Math.abs(o.x - x) < 70);
+      no.push({ x: q ? q.x : x, y: chao(q ? q.x : x) - (q && q.t < 2 ? 82 : 46), i });
+    }
+    E = { x: 60, y: chao(60), vx: 0, vy: 0, a: 0, gr: true, ob, no, got: 0, t: 0, fx: [], bat: 0 };
+    mode = 'trip';
+    keys = {};
+    cam = -1e4;
+    $('hud').hidden = true;
+    $('pad').hidden = false;
+    $('A').disabled = false;
+    $('A').textContent = 'Pular';
+  });
+  mode = 'trip';
+}
+function pula() {
+  if (!E || !E.gr || E.fim) return;
+  E.vy = -300 + Math.min(0, E.vy) * 0.35;
+  E.gr = false;
+  E.y -= 2;
+  snd(300, 0.16, 'triangle', 0.08, 520);
+}
+const RIFF = [52, 52, 55, 57, 52, 52, 58, 57, 52, 52, 55, 57, 55, 52, 50, 52];
+function trip(dt) {
+  const q = E;
+  q.t += dt;
+  const ac = q.fim ? -1 : (keys.r ? 1 : 0) - (keys.l ? 1 : 0),
+    sl = (chao(q.x + 6) - chao(q.x - 6)) / 12;
+  if (q.gr) {
+    q.vx += ((ac > 0 ? 285 : ac < 0 ? 0 : 60) - q.vx) * Math.min(1, dt * (ac < 0 ? 3 : 1.15)) + sl * 170 * dt;
+  }
+  q.vx = cl(q.vx, 0, 340);
+  q.x += q.vx * dt;
+  const g = chao(q.x);
+  if (q.gr) {
+    const vg = sl * q.vx,
+      prox = q.y + q.vy * dt + 0.5 * 760 * dt * dt;
+    if (prox < g - 1.5 && q.vx > 170 && q.vy < vg - 26) {
+      q.gr = false;
+    } else {
+      q.y = g;
+      q.vy = vg;
+    }
+  }
+  if (!q.gr) {
+    q.vy += 760 * dt;
+    q.y += q.vy * dt;
+    if (q.y >= g) {
+      q.y = g;
+      q.gr = true;
+      if (q.vy > 180) {
+        for (let i = 0; i < 8; i++)
+          q.fx.push({ x: q.x + rnd(-26, 26), y: g, vx: rnd(-50, 30), vy: rnd(-50, -10), l: 0.5, r: rnd(3, 6) });
+        snd(90, 0.12, 'triangle', 0.12, 50);
+      }
+      q.vy = sl * q.vx;
+    }
+  }
+  q.a += ((q.gr ? Math.atan(sl) : cl(q.vy / 900, -0.35, 0.3)) - q.a) * Math.min(1, dt * (q.gr ? 14 : 4));
+  if (q.gr && q.vx > 90 && Math.random() < 0.5)
+    q.fx.push({ x: q.x - 32, y: g - 2, vx: -rnd(10, 50), vy: -rnd(8, 34), l: 0.45, r: rnd(2, 4.5) });
+  for (const o of q.ob)
+    if (!o.h && Math.abs(o.x - q.x) < (o.t == 2 ? 30 : 28) && (o.t == 2 ? q.gr : chao(o.x) - q.y < 13)) {
+      o.h = 1;
+      if (o.t == 2) {
+        q.vx *= 0.72;
+        snd(500, 0.2, 'sine', 0.07, 200);
+        for (let i = 0; i < 14; i++)
+          q.fx.push({
+            x: q.x + rnd(-30, 30),
+            y: g,
+            vx: rnd(-90, 60),
+            vy: rnd(-130, -40),
+            l: 0.6,
+            r: 2.4,
+            c: '#a9dbe6',
+          });
+      } else {
+        q.vx *= 0.32;
+        q.bat++;
+        snd(110, 0.25, 'sawtooth', 0.1, 50);
+        q.vy = -110;
+        q.gr = false;
+        q.y -= 2;
+      }
+    }
+  for (const o of q.no)
+    if (!o.g && Math.hypot(o.x - q.x, o.y - (q.y - 52)) < 44) {
+      o.g = 1;
+      Som.gt(RIFF[q.got % 16] - 12, 0.5);
+      snd(hzn(RIFF[q.got % 16] + 24), 0.25, 'triangle', 0.08);
+      q.got++;
+      for (let i = 0; i < 8; i++)
+        q.fx.push({ x: o.x, y: o.y, vx: rnd(-70, 70), vy: rnd(-70, 40), l: 0.55, r: 2.2, c: '#ffe2a0' });
+    }
+  for (const f of q.fx) {
+    f.x += f.vx * dt;
+    f.y += f.vy * dt;
+    f.vy += 60 * dt;
+    f.l -= dt;
+  }
+  q.fx = q.fx.filter((f) => f.l > 0);
+  if (!q.fim && q.x > EF - 260) {
+    q.fim = true;
+    setTimeout(mirante, 1100);
+  }
+}
+const hzn = (m) => 440 * 2 ** ((m - 69) / 12);
+async function mirante() {
+  const q = E,
+    an = 8 + q.got + (q.bat ? 0 : 4);
+  S.done.tri = 1;
+  if (!q.bat) S.fe.mir = 1;
+  mode = 'ui';
+  $('pad').hidden = true;
+  await ask(
+    `<canvas class="vista"></canvas><h2>Lá de cima</h2><p>${['A cidade cabe na palma da mão. O CAPS é aquele pontinho amarelo.', 'Dá para ver a ponte, o lago e a janela de casa.', 'O vento leva embora três preocupações. Uma volta.', 'Silêncio, e a guitarra ainda tocando na cabeça.'][S.day % 4]}</p><p><b>${q.got} de 16 notas</b>${q.bat ? '' : ', sem nenhum tranco'}. Ânimo +${an}.</p>`,
+    ['Voltar para a cidade'],
+    0,
+    1,
+    1,
+  );
+  await fade(() => {
+    E = null;
+    fecha();
+    S.moto.bat = Math.max(0, S.moto.bat - 25);
+    S.moto.x = 3740;
+    S.x = 3790;
+    P.r = false;
+    $('hud').hidden = false;
+    cam = -1e4;
+    gasta(90, -6, an);
+  });
+  mode = 'walk';
+}
+function vista(m) {
+  const w = m.clientWidth,
+    h = m.clientHeight,
+    d = Math.min(2, devicePixelRatio || 1);
+  m.width = w * d;
+  m.height = h * d;
+  const g = m.getContext('2d');
+  g.scale(d, d);
+  const s = sky(S.t),
+    n = nightK(S.t),
+    q = g.createLinearGradient(0, 0, 0, h);
+  q.addColorStop(0, s[0]);
+  q.addColorStop(1, s[1]);
+  g.fillStyle = q;
+  g.fillRect(0, 0, w, h);
+  O(g, w * 0.74, h * 0.3, 18, n > 0.5 ? '#fff6e6' : '#fff3c4');
+  for (let l = 0; l < 3; l++) {
+    g.fillStyle = mix(['#a9c9c4', '#86b3a2', '#6a9f7c'][l], '#17464c', n * 0.8);
+    g.beginPath();
+    g.moveTo(0, h);
+    for (let x = 0; x <= w; x += 6)
+      g.lineTo(x, h * (0.5 + l * 0.09) - 16 * Math.sin(x * 0.016 + l * 2) - 6 * Math.sin(x * 0.05 + l));
+    g.lineTo(w, h);
+    g.fill();
+  }
+  for (let i = 0; i < 34; i++) {
+    const x = w * 0.12 + ((i * 47) % (w * 0.76)),
+      b = h * 0.8 + ((i * 13) % 16),
+      a = 10 + ((i * 29) % 26);
+    R(g, x, b - a, 9, a, 1, mix(['#e3a583', '#c97a5f', '#f3ede2', '#f6b93b'][i % 4], '#1a4a54', n * 0.75));
+    if (n > 0.3) for (let k = 0; k < 3; k++) R(g, x + 2 + (k % 2) * 3, b - a + 3 + k * 4, 2, 2, 0, '#ffd98a');
+  }
+  R(g, 0, h * 0.84, w, h * 0.2, 0, mix('#4f8a5c', '#12383a', n * 0.8));
+  Pt(g, 0, ['M', 0, h * 0.92, 'Q', w * 0.5, h * 0.84, w, h * 0.93], mix('#8fd0d6', '#1b5663', n * 0.8), 5);
+  const e = h / 150;
+  g.save();
+  g.translate(w * 0.3, h + 2);
+  moto(g, -14, 0, 1, 0, 0);
+  person(g, 'teo', 46, 0, e > 1.2 ? 1 : 0.92, { f: 1, mood: 1 });
+  g.restore();
+  R(g, 0, h - 22, w, 4, 1, '#5b3a2e');
+  for (let i = 0; i < w / 40; i++) R(g, i * 40 + 6, h - 24, 4, 26, 1, '#5b3a2e');
+}
 /* sonho */
-async function startDream(){await fade(()=>{const pl=[{x:0,y:200,w:150}],li=[];let x=150,y=200;const N=13+(S.day>6?3:0);for(let i=0;i<N;i++){x+=rnd(42,72);const w=rnd(70,120);y=cl(y+rnd(-38,34),110,225);pl.push({x,y,y0:y,w,mv:S.day>1&&i%4==2?18:0,p:i});if(li.length<10)li.push({x:x+w/2,y:y-rnd(28,62),i});x+=w}
-  D={pl,li,end:x-40,x:50,y:200,vx:0,vy:0,j:0,got:0,falls:0,fx:[],over:false};mode='dream';keys={};cam=-1e4;$('hud').hidden=true;$('pad').hidden=false;$('A').disabled=false;$('A').textContent='Pular'});mode='dream';toast('Sonho: pegue as luzes. Dá para pular duas vezes no ar.')}
-function jump(){if(!D||D.over||D.j>=2)return;D.vy=D.j?-300:-345;D.j++;snd(D.j>1?520:390,.16,'sine',.1,D.j>1?780:560);for(let i=0;i<7;i++)D.fx.push({x:D.x,y:D.y,vx:rnd(-50,50),vy:rnd(-10,30),l:.6})}
-function dream(dt){const v=(keys.r?1:0)-(keys.l?1:0);D.vx+=(v*150-D.vx)*Math.min(1,dt*12);if(v)P.f=v;P.mv=!!v;P.w+=dt*14;const py=D.y;D.x=Math.max(8,D.x+D.vx*dt);D.vy=Math.min(520,D.vy+900*dt);D.y+=D.vy*dt;let gr=false;for(const p of D.pl){const o=p.y;if(p.mv)p.y=p.y0+Math.sin(T*1.3+p.p)*p.mv;if(D.vy>=0&&D.x>p.x-6&&D.x<p.x+p.w+6&&py<=Math.max(o,p.y)+4&&D.y>=p.y){D.y=p.y;D.vy=0;D.j=0;gr=true;D.last=p}}D.gr=gr;if(!gr&&D.j==0&&D.vy>120)D.j=1;
- for(const l of D.li)if(!l.g&&Math.hypot(l.x-D.x,l.y-(D.y-38))<34){l.g=1;D.got++;snd(523*2**([0,2,4,7,9][D.got%5]/12),.35,'sine',.14);for(let i=0;i<12;i++)D.fx.push({x:l.x,y:l.y,vx:rnd(-80,80),vy:rnd(-80,80),l:.8})}
- for(const f of D.fx){f.x+=f.vx*dt;f.y+=f.vy*dt;f.l-=dt}D.fx=D.fx.filter(f=>f.l>0);
- if(!D.over&&D.y>430&&D.falls<2&&D.last){D.falls++;D.x=D.last.x+D.last.w/2;D.y=D.last.y-90;D.vx=D.vy=0;D.j=1;snd(300,.3,'sine',.1,150);toast(D.falls==1?'Quase acordou! Mais duas chances.':'Última chance antes de acordar.')}
- if(!D.over&&(D.y>430||D.x>D.end)){D.over=true;wake(D.got,D.x>D.end)}}
-function drawDream(){const p2=S.day%3;c.fillStyle=grad(-250,330,['#08363f','#2a1d3a','#0b2b45'][p2],['#e8794f','#d8587a','#e9a15a'][p2]);c.fillRect(cam-50,-900,vw+100,2200);const mx=cam*.97+vw*.6;glow(mx,60,190,'#ffd98a66');O(c,mx,60,54,'#ffeec2');O(c,mx-16,48,9,'#f3d79a');O(c,mx+18,74,13,'#f3d79a');
- for(let i=0;i<60;i++)O(c,cam*.98+(i*83%1300)-40,-330+(i*47%420),1+(i%3)*.4,'#fff6e6'+['55','99','dd'][(i+(T*2|0))%3]);
- // vinis gigantes boiando no sonho
- for(let i=0;i<5;i++){const x=300+i*460+cam*.45,y=70+Math.sin(T*.5+i)*14+i%2*50;if(vis(x))c.globalAlpha=.8,vinil(x,y,30,DISC[i%4][2],T*.6),c.globalAlpha=1}
- for(let l=0;l<3;l++){const k=[.8,.6,.35][l];c.fillStyle=['#a3524c','#5d3f4c','#1d3f49'][l];for(let i=-1;i<34;i++){const x=i*110+cam*k+l*40;if(!vis(x))continue;const y=270+l*28+Math.sin(i*2.1+l)*18;c.beginPath();c.arc(x,y+60,72,0,7);c.fill();c.fillRect(x-60,y+50,130,900)}}
- for(const p of D.pl){if(!vis(p.x+p.w/2,200))continue;R(c,p.x,p.y,p.w,16,8,'#0a2a31');for(let i=0;i<p.w/22;i++)O(c,p.x+14+i*22,p.y+13+(i%2)*3,13,'#0a2a31',10);R(c,p.x+3,p.y,p.w-6,3,2,'#ffd98a');for(let i=0;i<p.w/16;i++)Ln(c,2,'#0a2a31',p.x+8+i*16,p.y+1,p.x+9+i*16+Math.sin(T*2+i)*2,p.y-7)}
- for(const l of D.li)if(!l.g){const y=l.y+Math.sin(T*2+l.i)*4;glow(l.x,y,30,'#ffd98a99');O(c,l.x,y,6,'#fff6d8')}const e=D.pl.at(-1);R(c,e.x+e.w-46,e.y-70,40,70,[20,20,0,0],'#fff1c0');glow(e.x+e.w-26,e.y-35,80,'#ffd98aaa');
- person(c,'pij',D.x,D.y,.82,{f:P.f,walk:P.w,mv:P.mv&&D.gr,air:!D.gr,mood:1});for(const f of D.fx){c.globalAlpha=cl(f.l,0,1);O(c,f.x,f.y,2.4,'#ffeec2')}c.globalAlpha=1}
-async function wake(got,end,out){await wait(out?0:250);if(end&&got>=10)S.fe.son=1;const e0=Math.round(S.en),late=S.t>1380,gain=out?28:38+got*3+(end?6:0)-(late?10:0);let ex='';
- if(util()&&!S.done.on)ex+=' A sessão online ficou sem acontecer.';
- if(S.day==4||S.day==11){const v=S.day==4?RENT:PARC,q=S.day==4?'Aluguel':'Parcela da moto',r=S.rec;S.m+=r;S.rec=0;if(S.m>=v){S.m-=v;ex+=` Caiu o pagamento do CAPS (R$ ${r}). <b>${q} pago!</b>`;S.pg=(S.pg||0)+1;S.an=cl(S.an+15,0,100)}else{ex+=` Caiu o pagamento do CAPS (R$ ${r}), mas faltaram R$ ${Math.round(v-S.m)} para ${S.day==4?'o aluguel':'a parcela'}. Deu para negociar o resto.`;S.m=20;S.an=cl(S.an-20,0,100)}}
- if(S.day>=13){D=null;return ending()}
- if(S.moto.x<330){if(S.moto.bat<99)ex+=' A bateria da moto passou a noite na tomada: 100%.';S.moto.bat=100}else ex+=' A moto dormiu longe de casa e não carregou.';
- await fade(()=>{D=null;P.r=false;S.day++;S.t=wd()>4?540:420;S.done={};S.en=cl(e0+gain,0,100);S.an=cl(S.an+(out?-5:4),0,100);S.sc='home';S.x=590;cam=-1e4;$('hud').hidden=false;hud();save()});snd(660,.1);setTimeout(()=>snd(660,.1),180);
- await say(`<h2>${DAYS[wd()]}, ${hm(S.t)}</h2><p>${out?esc(S.nm)+' apagou de cansaço, sem nem sonhar.':end?`Sonhou até o fim e juntou ${got} luzes.`:`Acordou no susto, com ${got} luzes no bolso.`} Energia +${Math.round(S.en)-e0}.${ex}</p><p class="msg">${MSG[S.day]}</p>`,0,1,'Levantar')}
-async function ending(){S.fim=true;save();$('hud').hidden=true;$('pad').hidden=true;const b=S.b,mx=maximos(),ks=Object.keys(b),tot=ks.reduce((a,k)=>a+b[k],0),mt=ks.reduce((a,k)=>a+mx[k],0),r=tot/mt,L=(k,a,z)=>`<li>${b[k]>=mx[k]*.55?a:z}</li>`;good();
- await ask(`<h2>${r>.7?'Eles perguntam por você':r>.4?'Você está pegando o jeito':'O começo é assim mesmo'}</h2><p>Duas semanas, ${S.pg||0} de 2 contas pagas, ${S.disc.length} ${S.disc.length>1?'discos':'disco'} na estante${S.gato>=3?', um gato na cama':''} e ${S.rit||0} de 14 manhãs com café sentado.</p><ul>${L('lurdes','Dona Lurdes coordena a oficina de crochê. A filha faz aula com ela.','Dona Lurdes ainda está decidindo se confia em você.')}${L('rafael','Rafael ficou na gráfica e não larga o pandeiro.','Rafael avisou que volta na semana que vem. Talvez.')}${L('bia','Bia passou outro sábado sem meta nenhuma.','Bia remarcou. Estava com muito trabalho.')}${L('marcos','Marcos virou goleiro titular, por falta de concorrência.','Marcos disse que está ótimo.')}${L('joaquim','Seu Joaquim levou a primeira couve da horta para casa. Dois pratos.','Seu Joaquim ainda não quis falar do rádio.')}${L('dani','Dani tomou um café quente. Até o fim.','Dani respondeu “está tudo bem” no automático.')}${L('grupo','A festa na praça tem data marcada, e o bairro vem.','A festa na praça ficou para a próxima assembleia.')}</ul><p>Vínculo total: <b>${tot} de ${mt}</b></p><p class="sm">Personagens fictícios. O jogo simplifica a clínica e não ensina a fazer terapia.</p>`,['Jogar de novo'],0,1,1);const n=S.nm;S=novo();S.nm=n;save();start()}
+async function startDream() {
+  await fade(() => {
+    const pl = [{ x: 0, y: 200, w: 150 }],
+      li = [];
+    let x = 150,
+      y = 200;
+    const N = 13 + (S.day > 6 ? 3 : 0);
+    for (let i = 0; i < N; i++) {
+      x += rnd(42, 72);
+      const w = rnd(70, 120);
+      y = cl(y + rnd(-38, 34), 110, 225);
+      pl.push({ x, y, y0: y, w, mv: S.day > 1 && i % 4 == 2 ? 18 : 0, p: i });
+      if (li.length < 10) li.push({ x: x + w / 2, y: y - rnd(28, 62), i });
+      x += w;
+    }
+    D = { pl, li, end: x - 40, x: 50, y: 200, vx: 0, vy: 0, j: 0, got: 0, falls: 0, fx: [], over: false };
+    mode = 'dream';
+    keys = {};
+    cam = -1e4;
+    $('hud').hidden = true;
+    $('pad').hidden = false;
+    $('A').disabled = false;
+    $('A').textContent = 'Pular';
+  });
+  mode = 'dream';
+  toast('Sonho: pegue as luzes. Dá para pular duas vezes no ar.');
+}
+function jump() {
+  if (!D || D.over || D.j >= 2) return;
+  D.vy = D.j ? -300 : -345;
+  D.j++;
+  snd(D.j > 1 ? 520 : 390, 0.16, 'sine', 0.1, D.j > 1 ? 780 : 560);
+  for (let i = 0; i < 7; i++) D.fx.push({ x: D.x, y: D.y, vx: rnd(-50, 50), vy: rnd(-10, 30), l: 0.6 });
+}
+function dream(dt) {
+  const v = (keys.r ? 1 : 0) - (keys.l ? 1 : 0);
+  D.vx += (v * 150 - D.vx) * Math.min(1, dt * 12);
+  if (v) P.f = v;
+  P.mv = !!v;
+  P.w += dt * 14;
+  const py = D.y;
+  D.x = Math.max(8, D.x + D.vx * dt);
+  D.vy = Math.min(520, D.vy + 900 * dt);
+  D.y += D.vy * dt;
+  let gr = false;
+  for (const p of D.pl) {
+    const o = p.y;
+    if (p.mv) p.y = p.y0 + Math.sin(T * 1.3 + p.p) * p.mv;
+    if (D.vy >= 0 && D.x > p.x - 6 && D.x < p.x + p.w + 6 && py <= Math.max(o, p.y) + 4 && D.y >= p.y) {
+      D.y = p.y;
+      D.vy = 0;
+      D.j = 0;
+      gr = true;
+      D.last = p;
+    }
+  }
+  D.gr = gr;
+  if (!gr && D.j == 0 && D.vy > 120) D.j = 1;
+  for (const l of D.li)
+    if (!l.g && Math.hypot(l.x - D.x, l.y - (D.y - 38)) < 34) {
+      l.g = 1;
+      D.got++;
+      snd(523 * 2 ** ([0, 2, 4, 7, 9][D.got % 5] / 12), 0.35, 'sine', 0.14);
+      for (let i = 0; i < 12; i++) D.fx.push({ x: l.x, y: l.y, vx: rnd(-80, 80), vy: rnd(-80, 80), l: 0.8 });
+    }
+  for (const f of D.fx) {
+    f.x += f.vx * dt;
+    f.y += f.vy * dt;
+    f.l -= dt;
+  }
+  D.fx = D.fx.filter((f) => f.l > 0);
+  if (!D.over && D.y > 430 && D.falls < 2 && D.last) {
+    D.falls++;
+    D.x = D.last.x + D.last.w / 2;
+    D.y = D.last.y - 90;
+    D.vx = D.vy = 0;
+    D.j = 1;
+    snd(300, 0.3, 'sine', 0.1, 150);
+    toast(D.falls == 1 ? 'Quase acordou! Mais duas chances.' : 'Última chance antes de acordar.');
+  }
+  if (!D.over && (D.y > 430 || D.x > D.end)) {
+    D.over = true;
+    wake(D.got, D.x > D.end);
+  }
+}
+function drawDream() {
+  const p2 = S.day % 3;
+  c.fillStyle = grad(-250, 330, ['#08363f', '#2a1d3a', '#0b2b45'][p2], ['#e8794f', '#d8587a', '#e9a15a'][p2]);
+  c.fillRect(cam - 50, -900, vw + 100, 2200);
+  const mx = cam * 0.97 + vw * 0.6;
+  glow(mx, 60, 190, '#ffd98a66');
+  O(c, mx, 60, 54, '#ffeec2');
+  O(c, mx - 16, 48, 9, '#f3d79a');
+  O(c, mx + 18, 74, 13, '#f3d79a');
+  for (let i = 0; i < 60; i++)
+    O(
+      c,
+      cam * 0.98 + ((i * 83) % 1300) - 40,
+      -330 + ((i * 47) % 420),
+      1 + (i % 3) * 0.4,
+      '#fff6e6' + ['55', '99', 'dd'][(i + ((T * 2) | 0)) % 3],
+    );
+  // vinis gigantes boiando no sonho
+  for (let i = 0; i < 5; i++) {
+    const x = 300 + i * 460 + cam * 0.45,
+      y = 70 + Math.sin(T * 0.5 + i) * 14 + (i % 2) * 50;
+    if (vis(x)) ((c.globalAlpha = 0.8), vinil(x, y, 30, DISC[i % 4][2], T * 0.6), (c.globalAlpha = 1));
+  }
+  for (let l = 0; l < 3; l++) {
+    const k = [0.8, 0.6, 0.35][l];
+    c.fillStyle = ['#a3524c', '#5d3f4c', '#1d3f49'][l];
+    for (let i = -1; i < 34; i++) {
+      const x = i * 110 + cam * k + l * 40;
+      if (!vis(x)) continue;
+      const y = 270 + l * 28 + Math.sin(i * 2.1 + l) * 18;
+      c.beginPath();
+      c.arc(x, y + 60, 72, 0, 7);
+      c.fill();
+      c.fillRect(x - 60, y + 50, 130, 900);
+    }
+  }
+  for (const p of D.pl) {
+    if (!vis(p.x + p.w / 2, 200)) continue;
+    R(c, p.x, p.y, p.w, 16, 8, '#0a2a31');
+    for (let i = 0; i < p.w / 22; i++) O(c, p.x + 14 + i * 22, p.y + 13 + (i % 2) * 3, 13, '#0a2a31', 10);
+    R(c, p.x + 3, p.y, p.w - 6, 3, 2, '#ffd98a');
+    for (let i = 0; i < p.w / 16; i++)
+      Ln(c, 2, '#0a2a31', p.x + 8 + i * 16, p.y + 1, p.x + 9 + i * 16 + Math.sin(T * 2 + i) * 2, p.y - 7);
+  }
+  for (const l of D.li)
+    if (!l.g) {
+      const y = l.y + Math.sin(T * 2 + l.i) * 4;
+      glow(l.x, y, 30, '#ffd98a99');
+      O(c, l.x, y, 6, '#fff6d8');
+    }
+  const e = D.pl.at(-1);
+  R(c, e.x + e.w - 46, e.y - 70, 40, 70, [20, 20, 0, 0], '#fff1c0');
+  glow(e.x + e.w - 26, e.y - 35, 80, '#ffd98aaa');
+  person(c, 'pij', D.x, D.y, 0.82, { f: P.f, walk: P.w, mv: P.mv && D.gr, air: !D.gr, mood: 1 });
+  for (const f of D.fx) {
+    c.globalAlpha = cl(f.l, 0, 1);
+    O(c, f.x, f.y, 2.4, '#ffeec2');
+  }
+  c.globalAlpha = 1;
+}
+async function wake(got, end, out) {
+  try {
+    localStorage.setItem(CHAVE + '-ontem', JSON.stringify(S));
+  } catch {}
+  await wait(out ? 0 : 250);
+  if (end && got >= 10) S.fe.son = 1;
+  const e0 = Math.round(S.en),
+    late = S.t > 1380,
+    gain = out ? 28 : 38 + got * 3 + (end ? 6 : 0) - (late ? 10 : 0);
+  let ex = '';
+  if (util() && !S.done.on) ex += ' A sessão online ficou sem acontecer.';
+  if (S.day == 4 || S.day == 11) {
+    const v = S.day == 4 ? RENT : PARC,
+      q = S.day == 4 ? 'Aluguel' : 'Parcela da moto',
+      r = S.rec;
+    S.m += r;
+    S.rec = 0;
+    if (S.m >= v) {
+      S.m -= v;
+      ex += ` Caiu o pagamento do CAPS (R$ ${r}). <b>${q} pago!</b>`;
+      S.pg = (S.pg || 0) + 1;
+      S.an = cl(S.an + 15, 0, 100);
+    } else {
+      ex += ` Caiu o pagamento do CAPS (R$ ${r}), mas faltaram R$ ${Math.round(v - S.m)} para ${S.day == 4 ? 'o aluguel' : 'a parcela'}. Deu para negociar o resto.`;
+      S.m = 20;
+      S.an = cl(S.an - 20, 0, 100);
+    }
+  }
+  if (S.day >= 13) {
+    D = null;
+    return ending();
+  }
+  if (S.moto.x < 330) {
+    if (S.moto.bat < 99) ex += ' A bateria da moto passou a noite na tomada: 100%.';
+    S.moto.bat = 100;
+  } else ex += ' A moto dormiu longe de casa e não carregou.';
+  await fade(() => {
+    D = null;
+    P.r = false;
+    S.day++;
+    S.t = wd() > 4 ? 540 : 420;
+    S.done = {};
+    S.en = cl(e0 + gain, 0, 100);
+    S.an = cl(S.an + (out ? -5 : 4), 0, 100);
+    S.sc = 'home';
+    S.x = 590;
+    cam = -1e4;
+    $('hud').hidden = false;
+    hud();
+    save();
+  });
+  snd(660, 0.1);
+  setTimeout(() => snd(660, 0.1), 180);
+  await say(
+    `<div class="sol"><i></i></div><h2>${DAYS[wd()]}, ${hm(S.t)}</h2><p>${out ? esc(S.nm) + ' apagou de cansaço, sem nem sonhar.' : end ? `Sonhou até o fim e juntou ${got} luzes.` : `Acordou no susto, com ${got} luzes no bolso.`} Energia +${Math.round(S.en) - e0}.${ex}</p><p class="msg">${MSG[S.day]}</p>`,
+    0,
+    1,
+    'Levantar',
+  );
+}
+async function ending() {
+  S.fim = true;
+  save();
+  $('hud').hidden = true;
+  $('pad').hidden = true;
+  const b = S.b,
+    mx = maximos(),
+    ks = Object.keys(b),
+    tot = ks.reduce((a, k) => a + b[k], 0),
+    mt = ks.reduce((a, k) => a + mx[k], 0),
+    r = tot / mt,
+    L = (k, a, z) => `<li>${b[k] >= mx[k] * 0.55 ? a : z}</li>`;
+  good();
+  await ask(
+    `<h2>${r > 0.7 ? 'Eles perguntam por você' : r > 0.4 ? 'Você está pegando o jeito' : 'O começo é assim mesmo'}</h2><p>Duas semanas, ${S.pg || 0} de 2 contas pagas, ${S.disc.length} ${S.disc.length > 1 ? 'discos' : 'disco'} na estante${S.gato >= 3 ? ', um gato na cama' : ''} e ${S.rit || 0} de 14 manhãs com café sentado.</p><ul>${L('lurdes', 'Dona Lurdes coordena a oficina de crochê. A filha faz aula com ela.', 'Dona Lurdes ainda está decidindo se confia em você.')}${L('rafael', 'Rafael ficou na gráfica e não larga o pandeiro.', 'Rafael avisou que volta na semana que vem. Talvez.')}${L('bia', 'Bia passou outro sábado sem meta nenhuma.', 'Bia remarcou. Estava com muito trabalho.')}${L('marcos', 'Marcos virou goleiro titular, por falta de concorrência.', 'Marcos disse que está ótimo.')}${L('joaquim', 'Seu Joaquim levou a primeira couve da horta para casa. Dois pratos.', 'Seu Joaquim ainda não quis falar do rádio.')}${L('dani', 'Dani tomou um café quente. Até o fim.', 'Dani respondeu “está tudo bem” no automático.')}${L('grupo', 'A festa na praça tem data marcada, e o bairro vem.', 'A festa na praça ficou para a próxima assembleia.')}</ul><p>Vínculo total: <b>${tot} de ${mt}</b></p><p class="sm">Personagens fictícios. O jogo simplifica a clínica e não ensina a fazer terapia.</p>`,
+    ['Jogar de novo'],
+    0,
+    1,
+    1,
+  );
+  const n = S.nm;
+  S = novo();
+  S.nm = n;
+  save();
+  start();
+}
 
 /* laço principal */
-function size(){W=$('game').clientWidth;H=$('game').clientHeight;const d=Math.min(2,devicePixelRatio||1);cv.width=W*d;cv.height=H*d;sk=Math.min(H/300,W/270);oy=Math.max(0,H*.7-FL*sk);if(H/300<=W/270)oy=H*.76-FL*sk;cv._d=d;cam=-1e4}
-function frame(ts){const dt=Math.min(.04,Math.max(0,ts-(frame.l||ts))/1e3);frame.l=ts;T+=dt;const alvo=mode=='sit'?1.32:1;Z=calm||Math.abs(alvo-Z)<.002?alvo:Z+(alvo-Z)*Math.min(1,dt*2.4);const kz=sk*Z;vw=W/kz;KZ=kz;KY=oy+FL*sk-FL*kz-(Z-1)*H*.12;const sc=SC[S.sc];trilha();
- if(mode=='walk'){let v=(keys.r?1:0)-(keys.l?1:0);if(v)P.alvo=null;else if(P.alvo){const d=P.alvo.x-S.x,lim=P.r?Math.max(24,Math.abs(P.v)*.3):4;if(Math.abs(d)>lim)v=Math.sign(d);else if(!P.r){S.x=P.alvo.x;P.fire=P.alvo.auto;P.alvo=null}else if(Math.abs(P.v)<30)P.alvo=null}if(P.r){const mx=S.moto.bat>0?(chuva()?260:340):70;P.v+=(v*mx-P.v)*Math.min(1,dt*(v?2.2:3.4));if(Math.abs(P.v)<4&&!v)P.v=0;const x0=S.x;S.x=cl(S.x+P.v*dt,30,sc.w-40);const dx=Math.abs(S.x-x0);S.moto.bat=Math.max(0,S.moto.bat-dx/120);S.moto.x=S.x;P.w+=(S.x-x0)*P.f/13;if(v)P.f=v;P.mv=dx>.1;S.t+=dx/110}
-  else{P.v=0;P.mv=!!v;if(v){P.f=v;const x0=S.x;S.x=cl(S.x+v*(S.en<25?100:140)*dt,16,sc.w-16);P.w+=Math.abs(S.x-x0)*.105;if(S.sc=='street'){const dx=Math.abs(S.x-x0);S.en=cl(S.en-dx/420,0,100);S.t+=dx/75}const p=Math.floor(P.w/Math.PI);if(p!=P.pp){P.pp=p;snd(S.sc=='street'?150:190,.04,'triangle',.018)}}}
-  S.t+=dt*.8;near=null;let bd=34;if(P.r)near={x:S.x,l:'Estacionar',f:estaciona,m:1};else{for(const s of sc.spots){if(s.if&&!s.if())continue;const a=Math.abs(s.x-S.x);if(a<bd){bd=a;near=s}}if(S.sc=='street'&&Math.abs(S.moto.x-S.x)<bd)near={x:S.moto.x,l:'Subir na moto',f:sobe,h:-96}}
-  const A=$('A'),l=near?near.l:'Ação';if(A.textContent!=l)A.textContent=l;A.disabled=!near;hud();$('bat').hidden=!P.r;if(P.r)$('bat').textContent=`${Math.round(Math.abs(P.v)/340*32)} km/h, bateria ${Math.round(S.moto.bat)}%`;{const nr=recados();if(nr>(S.done.av||0)){S.done.av=nr;snd(1180,.09,'sine',.07);setTimeout(()=>snd(1570,.14,'sine',.07),110);vib(40);toast('O celular vibrou: recado novo.')}}
-  if(S.sc=='caps'&&S.t>=1020){toast('17h: o CAPS fechou por hoje.');go('street',940)}else if(S.sc=='cafe'&&S.t>=1270||(S.sc=='discos'||S.sc=='padaria')&&S.t>=1210){toast('Hora de fechar. Até amanhã!');go('street',{cafe:2150,discos:2430,padaria:640}[S.sc])}
-  else if(S.t>=1440||S.en<=0){toast(S.nm+' não aguenta mais ficar em pé.');mode='ui';wake(0,false,true)}}
- else if(mode=='sit')senta(dt);else if(mode=='dream')dream(dt);else if(E)trip(dt);else{P.mv=false;P.v=0}
- guiaUI();vida(dt);Som.moto(P.r&&mode=='walk'?Math.abs(P.v)/340:mode=='trip'&&E?E.vx/340:0);if(mode!='walk')$('bat').hidden=true;
- const inD=!!(D||E),tx=D?D.x:E?E.x+E.vx*.22+vw*.1:S.x+(P.r?P.v*.22:0),ww=inD?1e5:sc.w,want=mode=='title'?838:ww<vw?(ww-vw)/2:cl(tx-vw*(P.sit?.34:.45),0,E?EF-vw:ww-vw);cam=cam<-9e3||calm?want:cam+(want-cam)*Math.min(1,dt*7);const d=cv._d;c.setTransform(d*kz,0,0,d*kz,-cam*d*kz,(oy+FL*sk-FL*kz-(Z-1)*H*.12)*d);
- if(E)drawTrilha(E);else if(inD)drawDream();else if(mode=='title'){const k=S.t,q=S.day,mx=S.moto;S.t=1050;S.day=0;S.moto={x:-500,f:1};const cg=gente.map(q=>q.a);gente.forEach(q=>q.a=0);SC.street.draw();gente.forEach((q,i)=>q.a=cg[i]);person(c,'teo',cam+vw*.7,FL+10,1.12,{mood:1});moto(c,cam+vw*.3,FL+30,1.0);S.t=k;S.day=q;S.moto=mx}
- else{sc.draw();{const nk=nightK(S.t);if(sc.luz&&nk>0){c.save();c.globalCompositeOperation='multiply';c.globalAlpha=nk;c.fillStyle='#9a9cba';c.fillRect(cam-20,-900,vw+40,2000);c.restore();for(const[lx,ly,lr,lc]of sc.luz)if(vis(lx,lr))glow(lx,ly,lr*1.1,(lc||'#ffc27a')+'55',nk)}}if(mode=='walk'){if(gx!=null&&Math.abs(gx-S.x)>36&&vis(gx,30)){const sp=sc.spots.find(q=>q.x==gx),y=FL+(sp&&sp.h?sp.h-4:-152)+Math.sin(T*3.4)*5;glow(gx,y,30,'#f6b93b99');Pt(c,'#f6b93b',['M',gx,y-12,'L',gx+9,y,'L',gx,y+12,'L',gx-9,y,'Z'],'#fff6e6',2)}if(P.alvo){const a=Math.max(.35,1-(T-P.alvo.t)*2.2),r=7+Math.min(1,(T-P.alvo.t)*3)*9;c.save();c.globalAlpha=a;c.strokeStyle='#fff';c.lineWidth=2.4;c.beginPath();c.ellipse(P.alvo.x,FL+(P.r?48:10),r,r*.32,0,0,7);c.stroke();c.restore()}}if(near&&!near.m&&mode=='walk'){const y=FL+(near.h||-128)+Math.sin(T*4)*3;c.fillStyle='#fff';c.beginPath();c.moveTo(near.x-10,y-2);c.lineTo(near.x+10,y-2);c.lineTo(near.x,y+12);c.fill();c.fillStyle='#d8432f';c.beginPath();c.moveTo(near.x-7,y);c.lineTo(near.x+7,y);c.lineTo(near.x,y+9);c.fill()}
-  const k=S.sc=='home'?'casa':'teo';const hum=S.en<25||S.an<20?-.8:1,rua=S.sc=='street';if(P.sit){const q=P.sit,mx=S.sc=='padaria'?454:424;person(c,'teo',mx-34,FL-4,1,{sit:1,ler:q.o=='olhar'?0:q.o,gole:q.gole?(S.sc=='padaria'?'media':'verde'):0,mood:1,air:1});mesa2(mx,S.sc=='padaria'?'#fffaf0':'#d99a4a',q)}else if(P.r){const l=P.v*P.f/340*.03,y=FL+48+Math.sin(S.x*.09)*Math.min(.7,Math.abs(P.v)/300);c.save();moto(c,S.x,y,P.f,P.w,1,-l);person(c,'teo',S.x-9*P.f,y-15.5,.95,{f:P.f,sit:1,ride:1,arm:'bar',helm:1,mood:hum});c.restore()}else person(c,k,S.x,FL+9,1,{guit:P.gt>T&&!P.mv&&k=='casa',f:P.f,walk:P.w,mv:P.mv,mood:hum,badge:S.sc=='caps',chuva:rua&&chuva()});if(rua&&!P.r)moto(c,S.moto.x,FL+38,S.moto.f||1);sc.frente?.();
-  if(rua&&chuva())rain()}
- if(P.fire){const a=P.fire;P.fire=null;if(mode=='walk'&&(!a.if||a.if())){click();vib(8);keys={};a.f()}}
- requestAnimationFrame(frame)}
-function act(){vib(8);if(mode=='dream')jump();else if(mode=='trip')pula();else if(mode=='sit'){click();levanta()}else if(mode=='walk'&&near){click();keys={};near.f()}}
-function hold(id,k){const b=$(id);b.onpointerdown=e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch{}keys[k]=1};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys[k]=0}
-hold('L','l');hold('R','r');$('A').onpointerdown=e=>{e.preventDefault();act()};
-addEventListener('keydown',e=>{if(e.target.tagName=='INPUT')return;const k=e.key.toLowerCase();if(k=='arrowleft'||k=='a')keys.l=1;else if(k=='arrowright'||k=='d')keys.r=1;else if(!e.repeat&&(mode=='walk'||mode=='dream'||mode=='trip'||mode=='sit')&&[' ','e','enter','arrowup','w'].includes(k)&&e.target.id!='ag'){e.preventDefault();act()}});
-addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k=='arrowleft'||k=='a')keys.l=0;if(k=='arrowright'||k=='d')keys.r=0});addEventListener('blur',()=>keys={});addEventListener('contextmenu',e=>e.preventDefault());addEventListener('resize',size);
-addEventListener('pointerdown',()=>{try{Som.ctx()}catch{}});
-function start(){$('title').hidden=true;$('ov').hidden=true;$('hud').hidden=false;$('pad').hidden=false;cam=-1e4;mode='walk';P.r=false;P.sit=0;P.alvo=null;hud();save();
- if(!S.vis.ini){S.vis.ini=1;say(`<h2>Bem-vindo, ${esc(S.nm)}!</h2><ul class="tut"><li><b>Andar:</b> toque no cenário ou segure as setas.${matchMedia('(pointer:fine)').matches?' No computador: setas e espaço.':''}</li><li><b>Agir:</b> toque numa porta ou num objeto, ou use o botão vermelho.</li><li><b>Dica dourada:</b> no alto da tela, mostra o próximo passo e para que lado ele fica.</li><li><b>Energia e ânimo:</b> o trabalho gasta; café, música e descanso repõem.</li></ul><p>Hoje é o primeiro dia no CAPS. Antes, que tal um café na padaria?</p>`,0,1,'Vamos')}}
-let old;try{old=migra(JSON.parse(localStorage.getItem('primeira-semana')))}catch{}if(!(old&&!old.fim&&(old.day||old.t>425)))old=null;else $('nome').value=old.nm;
-const pega=()=>$('nome').value.trim().slice(0,14)||'Téo';
-function botoes(){const b=$('novo');clearTimeout(b._t);$('cont').hidden=!old;b.textContent=old?'Novo jogo':'Começar';b.className=old?'sec':'';delete b.dataset.c}
-botoes();$('cont').onclick=()=>{S=old;S.nm=pega();start()};
-$('novo').onclick=()=>{const b=$('novo');if(old&&!b.dataset.c){b.dataset.c=1;b.textContent='Apagar o jogo salvo e começar do zero?';b._t=setTimeout(botoes,4500);return}S=novo();S.nm=pega();old=null;start()};
-function paraTitulo(){save();old=JSON.parse(JSON.stringify(S));fecha();mode='title';P.r=false;P.sit=0;P.alvo=null;$('title').hidden=false;for(const k of['hud','pad','guia','bat'])$(k).hidden=true;$('nome').value=S.nm;botoes();cam=-1e4}
-const hot=window.claude?.hot,boot=d=>{size();const q=migra(d?.S);if(d?.nome)$('nome').value=d.nome;if(q&&!q.fim){S=q;start()}requestAnimationFrame(frame)};
-hot?.snapshot?.(()=>mode=='title'?{nome:$('nome').value}:{S});hot?.ready?hot.ready(boot):boot(hot?.data??{});
+let QD = 2,
+  fMed = 16,
+  fN = 0;
+function size(manter) {
+  const c0 = cam;
+  W = $('game').clientWidth;
+  H = $('game').clientHeight;
+  const d = Math.min(QD, devicePixelRatio || 1);
+  cv.width = W * d;
+  cv.height = H * d;
+  sk = Math.min(H / 300, W / 270);
+  oy = Math.max(0, H * 0.7 - FL * sk);
+  if (H / 300 <= W / 270) oy = H * 0.76 - FL * sk;
+  cv._d = d;
+  cam = manter === true ? c0 : -1e4;
+}
+let nErr = 0;
+function frame(ts) {
+  try {
+    quadro(ts);
+  } catch (e) {
+    console.error(e);
+    if (++nErr == 40) socorro();
+  }
+  requestAnimationFrame(frame);
+}
+function socorro() {
+  try {
+    $('ov').hidden = false;
+    $('ov').className = 'mid';
+    $('box').className = '';
+    $('box').innerHTML =
+      '<h2>Algo travou por aqui</h2><p>Seu progresso está salvo. Recarregar costuma resolver.</p><button class="op go" id="rec">Recarregar o jogo</button>';
+    $('rec').onclick = () => location.reload();
+  } catch {}
+}
+function quadro(ts) {
+  const bruto = ts - (frame.l || ts);
+  if (bruto > 0 && bruto < 250) {
+    fMed = fMed * 0.96 + bruto * 0.04;
+    if (++fN > 150 && fMed > 24 && QD > 1) {
+      QD = Math.max(1, QD - 0.25);
+      fN = 0;
+      size(true);
+    }
+  }
+  const dt = Math.min(0.04, Math.max(0, bruto) / 1e3);
+  frame.l = ts;
+  T += dt;
+  const alvo = mode == 'sit' ? 1.32 : 1;
+  Z = calm || Math.abs(alvo - Z) < 0.002 ? alvo : Z + (alvo - Z) * Math.min(1, dt * 2.4);
+  const kz = sk * Z;
+  vw = W / kz;
+  KZ = kz;
+  KY = oy + FL * sk - FL * kz - (Z - 1) * H * 0.12;
+  const sc = SC[S.sc];
+  trilha();
+  if (mode == 'walk') {
+    let v = (keys.r ? 1 : 0) - (keys.l ? 1 : 0);
+    if (v) P.alvo = null;
+    else if (P.alvo) {
+      const d = P.alvo.x - S.x,
+        lim = P.r ? Math.max(24, Math.abs(P.v) * 0.3) : 4;
+      if (Math.abs(d) > lim) v = Math.sign(d);
+      else if (!P.r) {
+        S.x = P.alvo.x;
+        P.fire = P.alvo.auto;
+        P.alvo = null;
+      } else if (Math.abs(P.v) < 30) P.alvo = null;
+    }
+    if (P.r) {
+      const mx = S.moto.bat > 0 ? (chuva() ? 260 : 340) : 70;
+      P.v += (v * mx - P.v) * Math.min(1, dt * (v ? 2.2 : 3.4));
+      if (Math.abs(P.v) < 4 && !v) P.v = 0;
+      const x0 = S.x;
+      S.x = cl(S.x + P.v * dt, 30, sc.w - 40);
+      const dx = Math.abs(S.x - x0);
+      S.moto.bat = Math.max(0, S.moto.bat - dx / 120);
+      S.moto.x = S.x;
+      if (Math.abs(P.v) > 150 && Math.random() < dt * 16)
+        part('poeira', S.x - P.f * 30, FL + 47, 1, { s: 0.4, vy: -16, l: 0.6, w: 3 });
+      P.w += ((S.x - x0) * P.f) / 13;
+      if (v) P.f = v;
+      P.mv = dx > 0.1;
+      S.t += dx / 110;
+    } else {
+      P.v = 0;
+      P.mv = !!v;
+      if (v) {
+        P.f = v;
+        const x0 = S.x;
+        S.x = cl(S.x + v * (S.en < 25 ? 100 : 140) * dt, 16, sc.w - 16);
+        P.w += Math.abs(S.x - x0) * 0.105;
+        if (S.sc == 'street') {
+          const dx = Math.abs(S.x - x0);
+          S.en = cl(S.en - dx / 420, 0, 100);
+          S.t += dx / 75;
+        }
+        const p = Math.floor(P.w / Math.PI);
+        if (p != P.pp) {
+          P.pp = p;
+          snd(S.sc == 'street' ? 150 : 190, 0.04, 'triangle', 0.018);
+          if (S.sc == 'street') part('poeira', S.x - P.f * 6, FL + 11, 1, { s: 0.25, l: 0.55, w: 2 });
+        }
+      }
+    }
+    S.t += dt * 0.8;
+    near = null;
+    let bd = 34;
+    if (P.r) near = { x: S.x, l: 'Estacionar', f: estaciona, m: 1 };
+    else {
+      for (const s of sc.spots) {
+        if (s.if && !s.if()) continue;
+        const a = Math.abs(s.x - S.x);
+        if (a < bd) {
+          bd = a;
+          near = s;
+        }
+      }
+      if (S.sc == 'street' && Math.abs(S.moto.x - S.x) < bd)
+        near = { x: S.moto.x, l: 'Subir na moto', f: sobe, h: -96 };
+    }
+    const A = $('A'),
+      l = near ? near.l : 'Ação';
+    if (A.textContent != l) {
+      A.textContent = l;
+      if (near && !calm)
+        A.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.1)' }, { transform: 'scale(1)' }], {
+          duration: 260,
+        });
+    }
+    A.disabled = !near;
+    hud();
+    $('bat').hidden = !P.r;
+    if (P.r)
+      $('bat').textContent = `${Math.round((Math.abs(P.v) / 340) * 32)} km/h, bateria ${Math.round(S.moto.bat)}%`;
+    if (S.sc != 'home') encontro();
+    {
+      const nr = recados();
+      if (nr > (S.done.av || 0)) {
+        S.done.av = nr;
+        snd(1180, 0.09, 'sine', 0.07);
+        setTimeout(() => snd(1570, 0.14, 'sine', 0.07), 110);
+        vib(40);
+        toast('O celular vibrou: recado novo.');
+      }
+    }
+    if (S.sc == 'caps' && S.t >= 1020) {
+      toast('17h: o CAPS fechou por hoje.');
+      go('street', 940);
+    } else if ((S.sc == 'cafe' && S.t >= 1270) || ((S.sc == 'discos' || S.sc == 'padaria') && S.t >= 1210)) {
+      toast('Hora de fechar. Até amanhã!');
+      go('street', { cafe: 2150, discos: 2430, padaria: 640 }[S.sc]);
+    } else if (S.t >= 1440 || S.en <= 0) {
+      toast(S.nm + ' não aguenta mais ficar em pé.');
+      mode = 'ui';
+      wake(0, false, true);
+    }
+  } else if (mode == 'sit') senta(dt);
+  else if (mode == 'dream') dream(dt);
+  else if (E) trip(dt);
+  else {
+    P.mv = false;
+    P.v = 0;
+  }
+  guiaUI();
+  vida(dt);
+  Som.moto(P.r && mode == 'walk' ? Math.abs(P.v) / 340 : mode == 'trip' && E ? E.vx / 340 : 0);
+  if (mode != 'walk') $('bat').hidden = true;
+  const inD = !!(D || E),
+    tx = D ? D.x : E ? E.x + E.vx * 0.22 + vw * 0.1 : S.x + (P.r ? P.v * 0.22 : 0),
+    ww = inD ? 1e5 : sc.w,
+    want =
+      mode == 'title' ? 838 : ww < vw ? (ww - vw) / 2 : cl(tx - vw * (P.sit ? 0.34 : 0.45), 0, E ? EF - vw : ww - vw);
+  cam = cam < -9e3 || calm ? want : cam + (want - cam) * Math.min(1, dt * 7);
+  const d = cv._d;
+  c.setTransform(d * kz, 0, 0, d * kz, -cam * d * kz, (oy + FL * sk - FL * kz - (Z - 1) * H * 0.12) * d);
+  if (E) drawTrilha(E);
+  else if (inD) drawDream();
+  else if (mode == 'title') {
+    const k = S.t,
+      q = S.day,
+      mx = S.moto;
+    S.t = 1050;
+    S.day = 0;
+    S.moto = { x: -500, f: 1 };
+    const cg = gente.map((q) => q.a);
+    gente.forEach((q) => (q.a = 0));
+    SC.street.draw();
+    gente.forEach((q, i) => (q.a = cg[i]));
+    person(c, 'teo', cam + vw * 0.7, FL + 10, 1.12, { mood: 1 });
+    moto(c, cam + vw * 0.3, FL + 30, 1.0);
+    S.t = k;
+    S.day = q;
+    S.moto = mx;
+  } else {
+    sc.draw();
+    drawCameos(dt);
+    {
+      const nk = nightK(S.t);
+      if (sc.luz && nk > 0) {
+        c.save();
+        c.globalCompositeOperation = 'multiply';
+        c.globalAlpha = nk;
+        c.fillStyle = '#9a9cba';
+        c.fillRect(cam - 20, -900, vw + 40, 2000);
+        c.restore();
+        for (const [lx, ly, lr, lc] of sc.luz) if (vis(lx, lr)) glow(lx, ly, lr * 1.1, (lc || '#ffc27a') + '55', nk);
+      }
+    }
+    if (mode == 'walk') {
+      if (gx != null && Math.abs(gx - S.x) > 36 && vis(gx, 30)) {
+        const sp = sc.spots.find((q) => q.x == gx),
+          y = FL + (sp && sp.h ? sp.h - 4 : -152) + Math.sin(T * 3.4) * 5;
+        glow(gx, y, 30, '#f6b93b99');
+        Pt(c, '#f6b93b', ['M', gx, y - 12, 'L', gx + 9, y, 'L', gx, y + 12, 'L', gx - 9, y, 'Z'], '#fff6e6', 2);
+      }
+      if (P.alvo) {
+        const a = Math.max(0.35, 1 - (T - P.alvo.t) * 2.2),
+          r = 7 + Math.min(1, (T - P.alvo.t) * 3) * 9;
+        c.save();
+        c.globalAlpha = a;
+        c.strokeStyle = '#fff';
+        c.lineWidth = 2.4;
+        c.beginPath();
+        c.ellipse(P.alvo.x, FL + (P.r ? 48 : 10), r, r * 0.32, 0, 0, 7);
+        c.stroke();
+        c.restore();
+      }
+    }
+    if (near && !near.m && mode == 'walk') {
+      const y = FL + (near.h || -128) + Math.sin(T * 4) * 3;
+      c.fillStyle = '#fff';
+      c.beginPath();
+      c.moveTo(near.x - 10, y - 2);
+      c.lineTo(near.x + 10, y - 2);
+      c.lineTo(near.x, y + 12);
+      c.fill();
+      c.fillStyle = '#d8432f';
+      c.beginPath();
+      c.moveTo(near.x - 7, y);
+      c.lineTo(near.x + 7, y);
+      c.lineTo(near.x, y + 9);
+      c.fill();
+    }
+    const k = S.sc == 'home' ? 'casa' : 'teo';
+    const hum = S.en < 25 || S.an < 20 ? -0.8 : 1,
+      rua = S.sc == 'street';
+    if (P.sit) {
+      const q = P.sit,
+        mx = S.sc == 'padaria' ? 454 : 424;
+      person(c, 'teo', mx - 34, FL - 4, 1, {
+        sit: 1,
+        ler: q.o == 'olhar' ? 0 : q.o,
+        gole: q.gole ? (S.sc == 'padaria' ? 'media' : 'verde') : 0,
+        mood: 1,
+        air: 1,
+      });
+      mesa2(mx, S.sc == 'padaria' ? '#fffaf0' : '#d99a4a', q);
+    } else if (P.r) {
+      const l = ((P.v * P.f) / 340) * 0.03,
+        y = FL + 48 + Math.sin(S.x * 0.09) * Math.min(0.7, Math.abs(P.v) / 300);
+      c.save();
+      moto(c, S.x, y, P.f, P.w, 1, -l);
+      person(c, 'teo', S.x - 9 * P.f, y - 15.5, 0.95, { f: P.f, sit: 1, ride: 1, arm: 'bar', helm: 1, mood: hum });
+      c.restore();
+    } else
+      person(c, k, S.x, FL + 9 - (P.festa > T && !P.mv ? Math.abs(Math.sin((P.festa - T) * 8.2)) * 8 : 0), 1, {
+        guit: P.gt > T && !P.mv && k == 'casa',
+        arm: P.festa > T && !P.mv ? 1 : 0,
+        f: P.f,
+        walk: P.w,
+        mv: P.mv,
+        mood: hum,
+        badge: S.sc == 'caps',
+        chuva: rua && chuva(),
+      });
+    if (rua && !P.r) moto(c, S.moto.x, FL + 38, S.moto.f || 1);
+    if (P.gt > T && Math.random() < dt * 7) part('nota', S.x + 20, FL - 56, 1, { s: 0.7 });
+    if (S.sc == 'home' && Som.TR[S.fone]?.rk && Math.random() < dt * 2)
+      part('nota', 432, FL - 70, 1, { s: 0.5, l: 1.3 });
+    drawFx(dt);
+    sc.frente?.();
+    if (rua && chuva()) rain();
+  }
+  drawIris(d);
+  if (P.fire) {
+    const a = P.fire;
+    P.fire = null;
+    if (mode == 'walk' && (!a.if || a.if())) {
+      click();
+      vib(8);
+      keys = {};
+      a.f();
+    }
+  }
+  if (mode != 'walk' && mode != 'title' && !$('hud').hidden) hud();
+}
+function act() {
+  vib(8);
+  if (mode == 'dream') jump();
+  else if (mode == 'trip') pula();
+  else if (mode == 'sit') {
+    click();
+    levanta();
+  } else if (mode == 'walk' && near) {
+    click();
+    keys = {};
+    near.f();
+  }
+}
+function hold(id, k) {
+  const b = $(id);
+  b.onpointerdown = (e) => {
+    e.preventDefault();
+    try {
+      b.setPointerCapture(e.pointerId);
+    } catch {}
+    keys[k] = 1;
+  };
+  b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => (keys[k] = 0);
+}
+hold('L', 'l');
+hold('R', 'r');
+$('A').onpointerdown = (e) => {
+  e.preventDefault();
+  act();
+};
+addEventListener('keydown', (e) => {
+  if (e.target.tagName == 'INPUT') return;
+  const k = e.key.toLowerCase();
+  if (k == 'arrowleft' || k == 'a') keys.l = 1;
+  else if (k == 'arrowright' || k == 'd') keys.r = 1;
+  else if (
+    !e.repeat &&
+    (mode == 'walk' || mode == 'dream' || mode == 'trip' || mode == 'sit') &&
+    [' ', 'e', 'enter', 'arrowup', 'w'].includes(k) &&
+    e.target.id != 'ag'
+  ) {
+    e.preventDefault();
+    act();
+  }
+});
+addEventListener('keyup', (e) => {
+  const k = e.key.toLowerCase();
+  if (k == 'arrowleft' || k == 'a') keys.l = 0;
+  if (k == 'arrowright' || k == 'd') keys.r = 0;
+});
+addEventListener('blur', () => (keys = {}));
+addEventListener('contextmenu', (e) => e.preventDefault());
+addEventListener('resize', size);
+addEventListener('pointerdown', () => {
+  try {
+    Som.ctx();
+  } catch {}
+});
+function start() {
+  Som.cfg(S.vol || 1, S.sfx !== false);
+  iris(0);
+  $('title').hidden = true;
+  $('ov').hidden = true;
+  $('hud').hidden = false;
+  $('pad').hidden = false;
+  cam = -1e4;
+  mode = 'walk';
+  P.r = false;
+  P.sit = 0;
+  P.alvo = null;
+  hud();
+  save();
+  if (!S.vis.ini) {
+    S.vis.ini = 1;
+    say(
+      `<h2>Bem-vindo, ${esc(S.nm)}!</h2><ul class="tut"><li><b>Andar:</b> toque no cenário ou segure as setas.${matchMedia('(pointer:fine)').matches ? ' No computador: setas e espaço.' : ''}</li><li><b>Agir:</b> toque numa porta ou num objeto, ou use o botão vermelho.</li><li><b>Dica dourada:</b> no alto da tela, mostra o próximo passo e para que lado ele fica.</li><li><b>Energia e ânimo:</b> o trabalho gasta; café, música e descanso repõem.</li></ul><p>Hoje é o primeiro dia no CAPS. Antes, que tal um café na padaria?</p>`,
+      0,
+      1,
+      'Vamos',
+    );
+  }
+}
+let old = carrega();
+if (!(old && !old.fim && (old.day || old.t > 425))) old = null;
+else $('nome').value = old.nm;
+const pega = () => $('nome').value.trim().slice(0, 14) || 'Téo';
+function botoes() {
+  const b = $('novo');
+  clearTimeout(b._t);
+  $('cont').hidden = !old;
+  b.textContent = old ? 'Novo jogo' : 'Começar';
+  b.className = old ? 'sec' : '';
+  delete b.dataset.c;
+}
+botoes();
+$('cont').onclick = () => {
+  S = old;
+  S.nm = pega();
+  start();
+};
+$('novo').onclick = () => {
+  const b = $('novo');
+  if (old && !b.dataset.c) {
+    b.dataset.c = 1;
+    b.textContent = 'Apagar o jogo salvo e começar do zero?';
+    b._t = setTimeout(botoes, 4500);
+    return;
+  }
+  S = novo();
+  S.nm = pega();
+  old = null;
+  start();
+};
+function paraTitulo() {
+  save();
+  old = JSON.parse(JSON.stringify(S));
+  fecha();
+  mode = 'title';
+  P.r = false;
+  P.sit = 0;
+  P.alvo = null;
+  $('title').hidden = false;
+  for (const k of ['hud', 'pad', 'guia', 'bat']) $(k).hidden = true;
+  $('nome').value = S.nm;
+  botoes();
+  cam = -1e4;
+}
+const hot = window.claude?.hot,
+  boot = (d) => {
+    size();
+    const q = migra(d?.S);
+    if (d?.nome) $('nome').value = d.nome;
+    if (q && !q.fim) {
+      S = q;
+      start();
+    }
+    requestAnimationFrame(frame);
+  };
+hot?.snapshot?.(() => (mode == 'title' ? { nome: $('nome').value } : { S }));
+const pronto = () => (hot?.ready ? hot.ready(boot) : boot(hot?.data ?? {}));
+Promise.race([document.fonts?.ready, wait(1200)]).then(pronto, pronto);
+
+// instalar na tela inicial: no Android o navegador oferece; no iPhone é pelo menu Compartilhar
+let instalar = null;
+addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  instalar = e;
+  $('inst').hidden = false;
+});
+$('inst').onclick = async () => {
+  if (!instalar) return;
+  instalar.prompt();
+  try {
+    await instalar.userChoice;
+  } catch {}
+  instalar = null;
+  $('inst').hidden = true;
+};
+try {
+  if (self.top === self && /iPhone|iPad|iPod/.test(navigator.userAgent) && !navigator.standalone)
+    $('ios').hidden = false;
+} catch {}
 
 // fora do Claude, o jogo pode ser instalado e funciona sem internet
-try{if('serviceWorker' in navigator&&(location.protocol=='https:'||location.hostname=='localhost')&&self.top===self)navigator.serviceWorker.register('sw.js').catch(()=>{})}catch{}
+try {
+  if (
+    'serviceWorker' in navigator &&
+    (location.protocol == 'https:' || location.hostname == 'localhost') &&
+    self.top === self
+  )
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+} catch {}

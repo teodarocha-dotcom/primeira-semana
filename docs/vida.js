@@ -1,0 +1,358 @@
+// Vida do jogo: resposta visual a cada ação e o mundo reagindo aos vínculos.
+'use strict';
+
+/* ---------- números que saltam das barras quando energia, ânimo ou dinheiro mudam ---------- */
+const ROT = { en: ['fill', 'energia', '#0f6b68'], an: ['anim', 'ânimo', '#b8650a'], m: ['money', '', '#2f7d5b'] };
+function pop(tp, v) {
+  v = Math.round(v);
+  if (!v || $('hud').hidden) return;
+  const [id, nome, cor] = ROT[tp],
+    el = $(id),
+    alvo = tp == 'm' ? el : el.parentNode,
+    g = $('game').getBoundingClientRect(),
+    r = alvo.getBoundingClientRect(),
+    base = $('en').getBoundingClientRect(),
+    s = document.createElement('span');
+  s.className = 'flo';
+  s.textContent = (v > 0 ? '+' : '−') + (tp == 'm' ? 'R$ ' : '') + Math.abs(v) + (nome ? ' ' + nome : '');
+  s.style.color = v < 0 ? '#b3261e' : cor;
+  s.style.left = r.left - g.left + r.width / 2 + 'px';
+  s.style.top = base.bottom - g.top + 3 + (tp == 'an' ? 24 : 0) + 'px';
+  $('flo').append(s);
+  setTimeout(() => s.remove(), 1400);
+  alvo.classList.remove('pisca');
+  void alvo.offsetWidth;
+  alvo.classList.add('pisca');
+}
+
+/* ---------- partículas no cenário ---------- */
+const fxs = [];
+function part(tp, x, y, n = 6, o = {}) {
+  if (calm) n = Math.ceil(n / 3);
+  for (let i = 0; i < n; i++)
+    fxs.push({
+      tp,
+      x: x + rnd(-1, 1) * (o.w ?? 8),
+      y: y + rnd(-6, 6),
+      vx: rnd(-28, 28) * (o.s || 1),
+      vy: (o.vy ?? rnd(-75, -30)) * (o.s || 1),
+      l: rnd(0.7, 1.15) * (o.l || 1),
+      t: 0,
+      c: o.c,
+      r: rnd(0.8, 1.25) * (o.r || 1),
+      a: rnd(0, 6),
+    });
+}
+function estrela(g, x, y, r, cor, a = 0) {
+  g.save();
+  g.translate(x, y);
+  g.rotate(a);
+  Pt(g, cor, ['M', 0, -r, 'Q', 0, 0, r, 0, 'Q', 0, 0, 0, r, 'Q', 0, 0, -r, 0, 'Q', 0, 0, 0, -r, 'Z']);
+  g.restore();
+}
+function drawFx(dt) {
+  for (const f of fxs) {
+    f.t += dt;
+    f.x += f.vx * dt;
+    f.y += f.vy * dt;
+    const k = f.t / f.l;
+    if (k >= 1) continue;
+    c.globalAlpha = Math.max(0, k < 0.15 ? k / 0.15 : 1 - (k - 0.15) / 0.85) * (f.tp == 'poeira' ? 0.55 : 1);
+    if (f.tp == 'brilho') {
+      f.vy += 40 * dt;
+      estrela(c, f.x, f.y, 5.5 * f.r * (1 - k * 0.4), f.c || (f.a > 3 ? '#ffd84a' : '#fff6d8'), f.a + f.t * 3);
+    } else if (f.tp == 'nota') {
+      f.vx *= 0.985;
+      const s = f.r,
+        q = f.c || (f.a > 4 ? '#d8432f' : f.a > 2 ? '#f6b93b' : '#2b2320');
+      Ln(c, 1.9 * s, q, f.x + 4 * s, f.y + 3 * s, f.x + 4 * s, f.y - 11 * s, f.x + 11 * s, f.y - 8 * s);
+      O(c, f.x, f.y + 4 * s, 4.6 * s, q, 3.6 * s);
+    } else if (f.tp == 'cor') {
+      const s = 4.4 * f.r,
+        q = f.c || '#e0457a';
+      O(c, f.x - s * 0.5, f.y, s * 0.62, q);
+      O(c, f.x + s * 0.5, f.y, s * 0.62, q);
+      Pt(c, q, [
+        'M',
+        f.x - s * 1.08,
+        f.y + s * 0.25,
+        'L',
+        f.x,
+        f.y + s * 1.45,
+        'L',
+        f.x + s * 1.08,
+        f.y + s * 0.25,
+        'Z',
+      ]);
+    } else if (f.tp == 'gota') {
+      f.vy += 320 * dt;
+      O(c, f.x, f.y, 2.2 * f.r, f.c || '#6fb7e6', 3.2 * f.r);
+    } else {
+      f.vy += 30 * dt;
+      O(c, f.x, f.y, (3 + k * 7) * f.r, f.c || '#d9c3a3');
+    }
+  }
+  c.globalAlpha = 1;
+  for (let i = fxs.length - 1; i >= 0; i--) if (fxs[i].t >= fxs[i].l) fxs.splice(i, 1);
+}
+// comemoração: brilhos e o personagem ergue o braço
+function festa() {
+  P.festa = T + 1.15;
+  part('brilho', S.x, FL - 80, 12, { w: 24 });
+}
+
+/* ---------- troca de cenário: o círculo fecha e abre no personagem ---------- */
+let irA = 0,
+  irT = -1e9;
+function iris(a) {
+  irA = a;
+  irT = performance.now();
+}
+function drawIris(d) {
+  const u = cl((performance.now() - irT) / 300, 0, 1),
+    IR = irA ? u : 1 - u;
+  if (IR <= 0) return;
+  const cw = cv.width,
+    ch = cv.height;
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.fillStyle = '#0b2f33';
+  if (calm) {
+    c.globalAlpha = IR;
+    c.fillRect(0, 0, cw, ch);
+    c.globalAlpha = 1;
+    return;
+  }
+  const e = 1 - IR,
+    r = e * e * Math.hypot(cw, ch) * 0.66,
+    solto = D || E || mode == 'title',
+    cx = solto ? cw / 2 : cl((S.x - cam) * KZ * d, 0, cw),
+    cy = solto ? ch * 0.45 : ((FL - 44) * KZ + KY) * d;
+  c.beginPath();
+  c.rect(0, 0, cw, ch);
+  c.moveTo(cx + r, cy);
+  c.arc(cx, cy, r, 0, 7, true);
+  c.fill('evenodd');
+}
+
+/* ---------- o mundo reage aos vínculos ---------- */
+// vínculo firme ou frágil: média de pontos por encontro, depois de pelo menos dois encontros
+const razao = (k) => (S.b[k] || 0) / (4 * Math.max(1, S.ns[k] || 0)),
+  boa = (k) => (S.ns[k] || 0) >= 2 && razao(k) >= 0.6,
+  fria = (k) => (S.ns[k] || 0) >= 2 && razao(k) < 0.38;
+const faltaHoje = (w) => {
+  const k = ORD[w][S.day];
+  return !!k && !S.done[w == 'caps' ? 'acolh' : 'on'] && fria(k) && !S.falt[k];
+};
+const ART = { lurdes: 'a', rafael: 'o', joaquim: 'o', bia: 'a', marcos: 'o', dani: 'a' },
+  curto = (k) => LOOK[k].n.split(',')[0];
+const PMSG = {
+  bia: [
+    'Bia: “Almocei sem celular. Sobrevivi. Conto na sessão.”',
+    'Bia: “Disse ‘não’ para uma reunião às 19h. Tremi, mas disse.”',
+  ],
+  marcos: [
+    'Marcos: “Minha filha pediu arroz queimado de novo. Virou receita.”',
+    'Marcos: “Fui no futebol. Tomei cinco gols. Quarta tem mais.”',
+  ],
+  dani: ['Dani: “Café quente, até o fim. Mandei foto para as amigas.”', 'Dani: “Dormi quatro horas seguidas. Quatro!”'],
+  lurdes: [
+    'Nair: “A Dona Lurdes perguntou se o doutor vem amanhã. Trouxe linha azul.”',
+    'Nair: “A Dona Lurdes está ensinando crochê para a turma da tarde.”',
+  ],
+  rafael: [
+    'Nair: “O Rafael chegou antes da hora e arrumou os instrumentos sozinho.”',
+    'Nair: “O Rafael perguntou se pode trazer um amigo para a roda.”',
+  ],
+  joaquim: [
+    'Nair: “Seu Joaquim regou a horta inteira antes de o portão abrir.”',
+    'Nair: “Seu Joaquim trouxe mudas de casa. Disse que eram dela.”',
+  ],
+};
+// recados de quem tem vínculo firme com você (no máximo dois por dia)
+function extras() {
+  const l = [];
+  if (S.volta && S.volta.d == S.day)
+    l.push(curto(S.volta.k) + ': “Obrigad' + ART[S.volta.k] + ' por não cobrar. Na próxima eu vou.”');
+  Object.keys(PMSG).forEach((k, i) => {
+    if (boa(k) && (S.day + i) % 2 == 0 && ORD.caps[S.day] != k && ORD.on[S.day] != k) l.push(PMSG[k][(S.day >> 1) % 2]);
+  });
+  return l.slice(0, 2);
+}
+// quando o vínculo está frágil, a pessoa falta uma vez; o que você faz depois conta
+async function falta(w) {
+  const k = ORD[w][S.day],
+    key = w == 'caps' ? 'acolh' : 'on',
+    nm = curto(k);
+  S.falt[k] = 1;
+  S.done[key] = 1;
+  S.done['f' + key] = 1;
+  save();
+  let i;
+  if (w == 'caps') {
+    local = 'caps';
+    await ask(
+      `Doutor, ${ART[k]} ${nm} avisou que hoje não vem. Disse que não sabe se está adiantando.`,
+      ['Entendi'],
+      'nair',
+      0,
+    );
+    i = await ask(
+      'Faltar também é um jeito de dizer alguma coisa. Aqui a gente faz busca ativa: vai atrás, sem cobrar. Quer mandar um recado?',
+      [
+        '“Senti sua falta hoje. A porta continua aberta, no seu tempo.”',
+        '“Você tinha horário marcado. Precisa avisar antes.”',
+        'Não mandar nada e esperar',
+      ],
+      'iara',
+      0,
+    );
+  } else
+    i = await ask(
+      `<h2>${nm} desmarcou</h2><p class="msg">${nm}: “Surgiu um imprevisto, não vou conseguir hoje. Desculpa.”</p><p>A mensagem chegou dois minutos antes do horário. O que você responde?</p>`,
+      [
+        '“Tudo bem. Seu horário continua guardado. Como você está?”',
+        '“Sessão desmarcada em cima da hora é cobrada, tá?”',
+        'Só responder “ok”',
+      ],
+    );
+  const g = [3, 0, 1][i];
+  S.b[k] += g;
+  if (g == 3) S.volta = { k, d: S.day + 1 };
+  gasta(10, 0, g == 3 ? 4 : -5);
+  const fim =
+    g == 3
+      ? 'Sem cobrança, a volta fica mais fácil. O vínculo agradece.'
+      : g
+        ? 'Às vezes esperar é respeito. Às vezes parece distância. Vale levar para a supervisão.'
+        : 'A regra é justa, mas chegou antes do cuidado. Vale levar para a supervisão.';
+  if (w == 'caps') await say(fim, 'iara', g == 3 ? 1 : 0);
+  else await say(`<h2>${g == 3 ? 'Mensagem enviada' : g ? 'Ok' : 'Mensagem enviada'}</h2><p>${fim}</p>`);
+}
+
+/* gente que aparece pela cidade e pelo CAPS quando o vínculo está firme */
+const CAMT = {
+  croche: 'Dona Lurdes ensina o ponto alto para duas colegas. Nem olha para a agulha.',
+  roda: 'Rafael arruma os instrumentos antes da roda. Ninguém pediu.',
+  regador: 'Seu Joaquim rega canteiro por canteiro, conversando baixinho com as mudas.',
+  bola: 'Marcos joga bola com a filha e acena de longe. Fora do consultório, é ele quem decide se cumprimenta.',
+  ler: 'Bia lê no parque, sem celular por perto. Você sorri e segue seu caminho.',
+  carrinho: 'Dani passeia com o bebê, café quente na mão. Ela levanta o copo para você.',
+  plateia: 'Rafael veio ver o palco aberto. Trouxe o pandeiro, por via das dúvidas.',
+  pao: 'Seu Joaquim pede dois pães. “Um é para a conversa”, explica à Dona Neide.',
+};
+function cameos() {
+  const l = [],
+    t = S.t,
+    w = wd(),
+    h = ORD.caps[S.day];
+  if (S.sc == 'street' && w > 4 && t > 540 && t < 1030) {
+    if (boa('marcos')) l.push({ k: 'marcos', x: 3215, tp: 'bola' });
+    if (boa('bia')) l.push({ k: 'bia', x: 3462, tp: 'ler' });
+    if (boa('dani')) l.push({ k: 'dani', x: 3300 + Math.sin(T * 0.22) * 46, tp: 'carrinho' });
+  }
+  if (S.sc == 'bar' && [3, 5, 6].includes(w) && boa('rafael')) l.push({ k: 'rafael', x: 470, tp: 'plateia' });
+  if (S.sc == 'padaria' && t < 660 && boa('joaquim') && h != 'joaquim') l.push({ k: 'joaquim', x: 330, tp: 'pao' });
+  if (S.sc == 'caps') {
+    if (boa('lurdes') && h != 'lurdes') l.push({ k: 'lurdes', x: 622, tp: 'croche' });
+    if (boa('rafael') && h != 'rafael') l.push({ k: 'rafael', x: 742, tp: 'roda' });
+    if (boa('joaquim') && h != 'joaquim') l.push({ k: 'joaquim', x: 1176, tp: 'regador' });
+  }
+  return l;
+}
+function drawCameos(dt) {
+  for (const q of cameos()) {
+    const x = q.x,
+      b = Math.sin(T * 7 + x) * 3.4;
+    if (!vis(x, 90)) continue;
+    if (q.tp == 'bola') {
+      person(c, 'marcos', x, FL + 4, 0.98, { f: 1, arm: 1, mood: 1 });
+      person(c, 'kid', x + 56, FL + 4, 0.64, { f: -1, mv: 1, walk: T * 9, mood: 1 });
+      const u = (Math.sin(T * 2.4) + 1) / 2;
+      O(c, x + 16 + u * 30, FL + 6, 6, '#0002', 2);
+      O(c, x + 16 + u * 30, FL - 2 - Math.abs(Math.sin(T * 4.8)) * 22, 5.5, '#fff');
+      O(c, x + 16 + u * 30, FL - 3 - Math.abs(Math.sin(T * 4.8)) * 22, 2, '#2b2320');
+    } else if (q.tp == 'ler') {
+      O(c, x, FL + 4, 30, '#d8432f', 7);
+      O(c, x, FL + 4, 22, '#fff6e6', 5);
+      O(c, x, FL + 4, 13, '#d8432f', 3);
+      R(c, x - 16, FL - 20, 30, 6, 2, '#7b4a2f');
+      R(c, x - 12, FL - 14, 5, 16, 1, '#5b3a2e');
+      R(c, x + 6, FL - 14, 5, 16, 1, '#5b3a2e');
+      person(c, 'bia', x - 4, FL + 6, 0.98, { f: 1, sit: 1, ler: 'livro', mood: 1, air: 1 });
+    } else if (q.tp == 'carrinho') {
+      const f = Math.cos(T * 0.22) > 0 ? 1 : -1;
+      person(c, 'dani', x, FL + 4, 0.98, { f, mv: 1, walk: T * 3.4, arm: 'bar', mood: 1 });
+      const px = x + f * 30;
+      O(c, px, FL + 4, 18, '#0002', 3);
+      Pt(c, '#7fb8b0', [
+        'M',
+        px - 14,
+        FL - 30,
+        'L',
+        px + 14,
+        FL - 30,
+        'Q',
+        px + 14,
+        FL - 12,
+        px,
+        FL - 12,
+        'Q',
+        px - 14,
+        FL - 12,
+        px - 14,
+        FL - 30,
+        'Z',
+      ]);
+      c.fillStyle = '#5a9a92';
+      c.beginPath();
+      c.arc(px - f * 2, FL - 30, 14, Math.PI, 0);
+      c.fill();
+      Ln(c, 2, '#3b3b46', px - f * 14, FL - 30, px - f * 22, FL - 42);
+      for (const k of [-9, 9]) O(c, px + k, FL - 5, 5, '#3b3b46');
+    } else if (q.tp == 'croche') {
+      for (let i = 0; i < 7; i++) {
+        R(c, 476 + i * 17, FL - 34, 14, 14, 2, ['#c2417a', '#f6b93b', '#3c6fb0', '#fff6e6', '#2f7d5b'][i % 5]);
+        O(c, 483 + i * 17, FL - 27, 3, '#ffffff88');
+      }
+      Pt(c, '#a5573a', ['M', x + 18, FL - 18, 'L', x + 42, FL - 18, 'L', x + 38, FL, 'L', x + 22, FL, 'Z']);
+      O(c, x + 25, FL - 20, 6, '#3c6fb0');
+      O(c, x + 35, FL - 21, 6, '#c2417a');
+      person(c, 'lurdes', x, FL + 2, 0.98, { f: -1, arm: 1, mood: 1 });
+      O(c, x - 22, FL - 62 + b * 0.4, 5, '#f6b93b');
+    } else if (q.tp == 'roda' || q.tp == 'plateia') {
+      const f = q.tp == 'roda' ? -1 : 1;
+      person(c, 'rafael', x, FL + 3 - Math.abs(Math.sin(T * 3.5)) * 2, 0.98, { f, arm: 1, mood: 1 });
+      const px = x + f * 22,
+        py = FL - 64 + b;
+      O(c, px, py, 9, '#d99a4a');
+      O(c, px, py, 6.4, '#fff6e6');
+      for (let i = 0; i < 5; i++)
+        O(c, px + Math.cos(i * 1.26 + T * 2) * 9, py + Math.sin(i * 1.26 + T * 2) * 9, 1.5, '#c9ced4');
+    } else if (q.tp == 'regador') {
+      person(c, 'joaquim', x, FL + 2, 0.98, { f: -1, arm: 1, mood: 1 });
+      const px = x - 24,
+        py = FL - 58;
+      R(c, px - 8, py - 5, 15, 12, 3, '#3c6fb0');
+      Ln(c, 3, '#3c6fb0', px - 8, py, px - 18, py - 6);
+      Ln(c, 2, '#3c6fb0', px + 6, py - 4, px + 10, py + 3);
+      if (Math.random() < dt * 9) part('gota', px - 19, py - 4, 1, { w: 1, vy: 20, s: 1, l: 0.6 });
+    } else if (q.tp == 'pao') {
+      person(c, 'joaquim', x, FL + 2, 0.98, { f: -1, mood: 1 });
+      Pt(c, '#e8d3a6', ['M', x - 16, FL - 38, 'L', x - 4, FL - 38, 'L', x - 5, FL - 20, 'L', x - 15, FL - 20, 'Z']);
+      for (const k of [-13, -8]) O(c, x + k, FL - 41, 3, '#d9a05c', 5);
+    }
+  }
+}
+// passar perto de alguém conhecido alegra o dia (uma vez por dia)
+function encontro() {
+  for (const q of cameos()) {
+    const id = 'cm' + q.tp;
+    if (Math.abs(q.x - S.x) < 58 && !S.done[id]) {
+      S.done[id] = 1;
+      gasta(0, 0, 5);
+      toast(CAMT[q.tp], 4600);
+      part('cor', q.x, FL - 96, 3, { c: '#f6b93b', s: 0.6 });
+      return;
+    }
+  }
+}

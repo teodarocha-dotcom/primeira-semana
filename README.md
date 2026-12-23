@@ -1,4 +1,4 @@
-# Primeira semana
+# Rockpsi
 
 Jogo 2D para celular sobre a rotina de um psicólogo recém-formado: CAPS, pacientes online, café na padaria, moto elétrica e rock.
 
@@ -11,6 +11,7 @@ Roda direto no navegador, sem instalar nada e sem servidor: é só HTML, JavaScr
   - `gente.js`: personagens e retratos.
   - `mundo.js`: cenários, moto e trilha do mirante.
   - `conversa.js`: cena das conversas.
+  - `vida.js`: efeitos visuais e o mundo reagindo aos vínculos.
   - `falas.js`: todos os textos e diálogos.
   - `jogo.js`: regras, minijogos, celular e laço principal.
   - `som.js`: trilha sonora e efeitos, gerados na hora.

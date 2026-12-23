@@ -1,12 +1,21 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Primeira semana</title>
-<meta name="claude:search" content="Jogo 2D de simulação de rotina, visto de lado, sobre um psicólogo recém-formado que gosta de rock. Durante duas semanas, a pessoa trabalha no CAPS, atende pacientes online, anda a pé ou de moto elétrica pela rua, ponte, centro e parque, coleciona discos, toca no palco de um bar e toma café e lê na padaria toda manhã e cuida da energia e do ânimo. Feito para jogar no celular: toque no cenário para andar e nas portas para entrar. Uma dica dourada mostra o próximo passo. Visual vetorial colorido e trilha sonora original.">
+<title>Rockpsi</title>
+<meta name="claude:search" content="Rockpsi é um jogo 2D para celular, visto de lado, sobre a rotina de um psicólogo recém-formado que gosta de rock. Durante duas semanas, a pessoa trabalha no CAPS, atende pacientes online, toma café na padaria, anda a pé ou de moto elétrica, coleciona discos e toca no palco de um bar. As escolhas nas conversas mudam o mundo: pacientes com vínculo firme aparecem pela cidade e os com vínculo frágil faltam. Toque no cenário para andar; uma dica dourada mostra o próximo passo.">
+<meta name="description" content="A rotina de um psicólogo recém-formado: CAPS, pacientes, café, moto elétrica e rock. Jogue no celular, sem instalar nada.">
+<meta property="og:title" content="Rockpsi">
+<meta property="og:description" content="A rotina de um psicólogo recém-formado: CAPS, pacientes, café, moto elétrica e rock.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://teodarocha-dotcom.github.io/primeira-semana/capa.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="apple-mobile-web-app-title" content="Rockpsi">
 <meta name="theme-color" content="#0b3336">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="fontes/baloo2-700.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="fontes/nunito-800.woff2">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icone-192.png">
 <link rel="apple-touch-icon" href="icone-180.png">
@@ -32,7 +41,7 @@ h1,h2{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;margin:0}
 <style>
 #hud{position:absolute;top:0;left:0;right:0;display:flex;gap:8px;align-items:center;padding:10px;pointer-events:none}
 #hud>*{background:var(--paper);border-radius:14px;padding:6px 12px;min-height:44px;display:flex;align-items:center;font-weight:800;font-size:15px;pointer-events:auto;white-space:nowrap}
-#hud #en{flex:1;max-width:230px;flex-direction:column;align-items:stretch;justify-content:center;gap:3px;font-size:13px;line-height:1}.mt{display:grid;grid-template-columns:50px 1fr;align-items:center;gap:4px}.bar{height:10px;border-radius:6px;background:#e3d3b8;overflow:hidden}.bar i{display:block;height:100%;background:var(--teal)}.bar #anim{background:#e08a12}
+#hud #en{flex:1;max-width:230px;flex-direction:column;align-items:stretch;justify-content:center;gap:3px;font-size:13px;line-height:1}.mt{display:grid;grid-template-columns:50px 1fr;align-items:center;gap:4px}.bar{height:10px;border-radius:6px;background:#e3d3b8;overflow:hidden}.bar i{display:block;height:100%;background:var(--teal);transition:width .5s cubic-bezier(.2,.8,.2,1)}.pisca{animation:pisca .6s}@keyframes pisca{35%{transform:scale(1.12);filter:brightness(1.25)}}.bar #anim{background:#e08a12}
 #fill.low{background:var(--red)}
 #game::after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 55%,#0000 55%,#14101e40)}#hud,#pad button,#ov,#title,#toast,#fade,#bat{z-index:1}#ov{z-index:3}#fade{z-index:4}#pad button{position:absolute;bottom:22px;height:68px;border-radius:22px;background:var(--paper);box-shadow:0 5px 0 #0004}
 #pad button:active{transform:translateY(4px);box-shadow:0 1px 0 #0004}
@@ -41,6 +50,10 @@ h1,h2{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;margin:0}
 #bat{position:absolute;right:calc(14px + var(--sr));bottom:calc(102px + var(--sb));background:var(--ink);color:#fff;border-radius:12px;padding:6px 12px;font-weight:800;font-size:14px}#hud>*{padding-inline:10px}#hud #en{min-width:104px}@media(max-width:400px){#hud{gap:5px;padding:8px}#hud>*{padding-inline:8px;font-size:14px}}
 #hud{padding-top:max(10px,var(--st))!important}#ag{position:relative}#ag.novo::after{content:'';position:absolute;top:-3px;right:-3px;width:14px;height:14px;border-radius:50%;background:var(--red);border:2px solid var(--paper)}
 #guia{position:absolute;left:calc(10px + var(--sl));top:calc(max(10px,var(--st)) + 54px);max-width:calc(100% - 20px);display:flex;align-items:center;gap:7px;background:var(--sun);color:var(--ink);border-radius:14px;padding:8px 13px 8px 10px;min-height:40px;font-size:14.5px;line-height:1.2;text-align:left;box-shadow:0 3px 0 #0003;z-index:1}#guia svg{width:20px;height:20px;flex:none;fill:var(--ink);transition:transform .2s}#guia.esq svg{transform:rotate(180deg)}#guia.aqui svg{transform:rotate(90deg)}#guia:not(.esq):not(.dir):not(.aqui) svg{display:none}
+#flo{position:absolute;inset:0;pointer-events:none;z-index:5}.ops:not(.esp) .op{animation:entra .26s both}.ops .op:nth-child(2){animation-delay:.05s}.ops .op:nth-child(3){animation-delay:.1s}.ops .op:nth-child(4){animation-delay:.15s}@keyframes entra{from{opacity:0;translate:0 10px}}.op:active:not(:disabled){scale:.98}
+.sol{height:44px;overflow:hidden;border-bottom:3px solid var(--sun);margin:-2px 0 12px}.sol i{display:block;width:56px;height:56px;margin:0 auto;border-radius:50%;background:var(--sun);box-shadow:0 0 0 9px #f6b93b44,0 0 0 20px #f6b93b22;animation:sol 1.2s cubic-bezier(.2,.9,.3,1) both}@keyframes sol{from{translate:0 60px}to{translate:0 14px}}.flo{position:absolute;transform:translateX(-50%);white-space:nowrap;font:800 14px/1 Nunito,sans-serif;background:var(--paper);border-radius:11px;padding:5px 9px;box-shadow:0 2px 0 #0003;animation:flo 1.35s ease-out forwards}@keyframes flo{0%{opacity:0;margin-top:-8px;scale:.7}14%{opacity:1;margin-top:0;scale:1.1}24%{scale:1}75%{opacity:1}100%{opacity:0;margin-top:30px}}
+#toast{translate:0 -8px;transition:opacity .25s,translate .25s!important}#toast.on{translate:0 0}
+.st{display:block;font-style:normal;font-size:12.5px;font-weight:800;margin-top:3px}.st.boa{color:var(--teal)}.st.fria{color:#b3261e}.cel .msg.pac2{background:#f6d98a}
 #pad.so #L,#pad.so #R{display:none}
 #toast{position:absolute;top:calc(max(10px,var(--st)) + 104px);left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:14px;padding:9px 16px;font-weight:700;width:max-content;max-width:calc(100% - 24px);text-align:center;opacity:0;transition:opacity .25s;pointer-events:none}
 #toast.on{opacity:1}#fade{position:absolute;inset:0;background:#0b2f33;opacity:0;pointer-events:none;transition:opacity .35s}#fade.on{opacity:1}
@@ -50,6 +63,7 @@ h1,h2{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;margin:0}
 <button id="guia" hidden aria-label="Próximo passo"><svg viewBox="0 0 24 24"><path d="M4 9.5h9V4l8 8-8 8v-5.5H4z"/></svg><span id="gtxt"></span></button>
 <div id="bat" hidden></div>
 <div id="toast" role="status"></div>
+<div id="flo" aria-hidden="true"></div>
 <div id="fade"></div>
 <style>
 #ov{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:max(12px,var(--st)) 12px max(12px,var(--sb));background:#0b2f3366}
@@ -73,21 +87,22 @@ ul{list-style:none;margin:0 0 12px;padding:0}li{padding:7px 0;border-bottom:1px 
 <div id="ov" hidden><div id="box"></div></div>
 <style>
 #title{background:linear-gradient(#ffe6c8e6 0,#ffe6c8b0 24%,#ffe6c800 44%,#0b333600 56%,#0b3336d9 80%);position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding:calc(max(48px,9vh) + var(--st)) 20px calc(28px + var(--sb));text-align:center;color:var(--ink)}
-#title h1{font-size:clamp(42px,11vw,68px);max-width:9em}#title p{max-width:30em;margin:12px 0 0;font-weight:700;font-size:17px}
+#title h1{display:flex;align-items:center;gap:6px;font-size:clamp(50px,15vw,78px);letter-spacing:-1.5px;rotate:-3deg;color:var(--ink);text-shadow:0 4px 0 var(--sun);animation:logo .7s cubic-bezier(.2,1.4,.4,1) both}#title h1 svg{width:.82em;flex:none;rotate:10deg;filter:drop-shadow(0 4px 0 #2b232055)}#title h1 b{color:var(--red);font-weight:700}@keyframes logo{from{opacity:0;scale:.6;rotate:-12deg}}#title p{max-width:30em;margin:12px 0 0;font-weight:700;font-size:17px}
 #title div{margin-top:auto;display:grid;gap:10px;width:min(320px,100%)}#title button{min-height:58px;border-radius:20px;background:var(--red);color:#fff;font-size:19px;box-shadow:0 5px 0 #0004}
 #title label{font-weight:800;color:#fff;text-align:left}#title input{height:48px;border:0;border-radius:16px;padding:0 16px;font:800 17px Nunito,sans-serif;background:var(--paper);color:var(--ink);user-select:text;-webkit-user-select:text}
 #title .sec{background:var(--paper);color:var(--ink);font-size:16px;min-height:50px}#title small{color:#fff;font-weight:700;font-size:13px;text-shadow:0 1px 3px #0006}
 #title #cont{background:var(--teal)}
 </style>
-<section id="title"><h1>Primeira semana</h1><p>Você acabou de se formar em Psicologia. Tem um emprego no CAPS, pacientes online, uma moto elétrica, rock no fone e uma mesa cativa na padaria.</p><div><label for="nome">Nome do personagem</label><input id="nome" value="Téo" maxlength="14" autocomplete="off"><button id="cont" hidden>Continuar</button><button id="novo">Começar</button><small>O progresso fica salvo neste aparelho.</small></div></section>
+<section id="title"><h1 aria-label="Rockpsi"><svg viewBox="0 0 64 72" aria-hidden="true"><path d="M8 6h48q6 0 4 8L38 64q-6 8-12 0L4 14q-2-8 4-8z" fill="#d8432f" stroke="#2b2320" stroke-width="4" stroke-linejoin="round"/><path d="M19 16v10q0 13 13 13t13-13V16M32 13v42M24 55h16" fill="none" stroke="#fff6e6" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Rock<b>psi</b></span></h1><p>Você acabou de se formar em Psicologia. Tem um emprego no CAPS, pacientes online, uma moto elétrica, rock no fone e uma mesa cativa na padaria.</p><div><label for="nome">Nome do personagem</label><input id="nome" value="Téo" maxlength="14" autocomplete="off"><button id="cont" hidden>Continuar</button><button id="novo">Começar</button><button id="inst" class="sec" hidden>Instalar no celular</button><small>O progresso fica salvo neste aparelho.</small><small id="ios" hidden>No iPhone: toque em Compartilhar e em “Adicionar à Tela de Início”.</small></div></section>
 </main>
 <style>
-@media(max-height:480px){#box.conv{display:grid;grid-template-columns:36% 1fr;grid-template-rows:auto auto 1fr;max-width:780px}.conv .cena{grid-row:1/4;height:100%;min-height:290px}#box.conv .fala{font-size:16px;min-height:2.6em;margin-bottom:4px}.conv .op{padding:9px 12px;margin-top:6px;min-height:44px;font-size:15px}#pad button{height:58px;bottom:14px}#bat{bottom:82px}#title{padding:18px 54% 18px calc(22px + var(--sl));align-items:flex-start;text-align:left;background:linear-gradient(90deg,#ffe6c8f2 0 44%,#ffe6c800 60%)}#title small{color:var(--ink);text-shadow:none}#title .sec{border:2px solid #e6d5b8}#title h1{font-size:38px}#title p{margin-top:6px;font-size:15px}#title div{width:100%;gap:8px}#title label{display:none}#title button{min-height:48px}}
+@media(max-height:480px){#box.conv{display:grid;grid-template-columns:36% 1fr;grid-template-rows:auto auto 1fr;max-width:780px}.conv .cena{grid-row:1/4;height:100%;min-height:290px}#box.conv .fala{font-size:16px;min-height:2.6em;margin-bottom:4px}.conv .op{padding:9px 12px;margin-top:6px;min-height:44px;font-size:15px}#pad button{height:58px;bottom:14px}#bat{bottom:82px}#title{padding:18px 54% 18px calc(22px + var(--sl));align-items:flex-start;text-align:left;background:linear-gradient(90deg,#ffe6c8f2 0 44%,#ffe6c800 60%)}#title small{color:var(--ink);text-shadow:none}#title .sec{border:2px solid #e6d5b8}#title h1{font-size:44px}#title p{margin-top:6px;font-size:15px}#title div{width:100%;gap:8px}#title label{display:none}#title button{min-height:48px}}
 </style>
 <script src="som.js"></script>
 <script src="gente.js"></script>
 <script src="mundo.js"></script>
 <script src="conversa.js"></script>
 <script src="falas.js"></script>
+<script src="vida.js"></script>
 <script src="jogo.js"></script>
 </body></html>
