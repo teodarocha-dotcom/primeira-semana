@@ -497,7 +497,7 @@ const MSG = [
   'Nair: “Semana nova, e chegou gente nova para o acolhimento.”',
   'Mãe: “Chuva de novo. Cuidado com a moto!”',
   'Rafael, no mural do CAPS: “Assembleia hoje. Vai ter pauta boa.”',
-  'Beto, do café: “Guardei a sua xícara verde.”',
+  'Pedrinho, do café: “Guardei a sua xícara verde.”',
   'Loja da moto: “Lembrete: a parcela vence hoje.”',
   'Cris: “Palco aberto. O pessoal perguntou de você.”',
   'Mãe: “Domingo é dia de não fazer nada. Aprende.”',
@@ -525,6 +525,17 @@ const RIO = [
   'Alguém assobia uma música que você quase conhece.',
   'Uma capivara atravessa o rio sem pressa nenhuma, como quem conhece o caminho.',
   'Dizem que o rio dá três voltas em forma de coração. Daqui da ponte só dá para ver meia.',
+];
+// a prosa dos senhores do Café do Pedrinho: a cidade inteira passa por aquelas quatro mesas
+const PROSAV = [
+  '“Em cinquenta e oito eu ouvi a final no rádio do meu pai, nesta mesma rua.” “Você conta isso desde cinquenta e nove.”',
+  '“Vai chover.” “Vai nada, sô.” “Meu joelho disse que vai.” “Seu joelho errou a semana inteira.”',
+  '“O café subiu.” “Uai, subiu nada: você é que encolheu a xícara, Pedrinho!”',
+  '“Antigamente o trem apitava ali embaixo.” “Antigamente você escutava, também.”',
+  '“Diz que vão asfaltar a rua de cima.” “Nossa, dizem isso desde o governo que fez a ponte.”',
+  'Os quatro da mesa do fundo conferem o resultado do bicho num papelzinho. Ninguém ganhou, todos têm um palpite para amanhã.',
+  '“Quem é o moço de óculos?” “O psicólogo do CAPS.” “Ah. Então senta direito, que ele repara.”',
+  'Alguém bate o dominó imaginário na mesa: aqui é café, o dominó de verdade fica no Russo.',
 ];
 // sentado no banco da praça da Matriz
 const PRACA = [
@@ -597,7 +608,7 @@ const REC = [
   ['Mãe', 'Almoçou? Quero foto do prato.'],
   ['Lu, da Lado B', 'Separei um compacto raro. Não mostro para ninguém antes de você.'],
   ['Grupo da faculdade', 'Alguém tem o PDF daquele texto? Qualquer texto.'],
-  ['Beto, do Café Grão', 'Chegou grão novo. Notas de chocolate e de exagero.'],
+  ['Pedrinho, do café', 'Chegou grão novo. Os senhores da mesa dois já aprovaram, por unanimidade e com ressalvas.'],
   ['Iara', 'Li seu registro de ontem. Claro e respeitoso. Segue assim.'],
   ['Banco', 'Seu limite continua o mesmo. Achamos que você devia saber.'],
   ['Mãe', 'Seu pai mandou um abraço. Do jeito dele: um joinha.'],
@@ -1761,3 +1772,147 @@ const QUIZ = [
     2,
   ],
 ];
+
+/* Mineirês do Sul de Minas: vale para tudo o que é fala (diálogos, respostas, recados e o que vem entre aspas).
+   O texto é escrito em português corrente e passa por aqui na hora de aparecer; narração e avisos ficam como estão. */
+const MG1 = {
+    você: 'cê',
+    vocês: 'cês',
+    estou: 'tô',
+    está: 'tá',
+    estão: 'tão',
+    estamos: 'tamos',
+    estava: 'tava',
+    estavam: 'tavam',
+    estiver: 'tiver',
+    vamos: 'vamo',
+    negócio: 'trem',
+    pouquinho: 'pouquim',
+    sozinho: 'sozim',
+    cafezinho: 'cafezim',
+    devagarinho: 'devagarim',
+    rapidinho: 'rapidim',
+    direitinho: 'direitim',
+    certinho: 'certim',
+    pertinho: 'pertim',
+    cedinho: 'cedim',
+    minutinho: 'minutim',
+    jeitinho: 'jeitim',
+    tudinho: 'tudim',
+    bonitinho: 'bonitim',
+    quietinho: 'quietim',
+    bocadinho: 'bocadim',
+    tempinho: 'tempim',
+    lugarzinho: 'lugarzim',
+    paninho: 'panim',
+    bolinho: 'bolim',
+    dinheirinho: 'dinheirim',
+    velhinho: 'velhim',
+    pãozinho: 'pãozim',
+    golinho: 'golim',
+    passinho: 'passim',
+    barulhinho: 'barulhim',
+    cantinho: 'cantim',
+    novinho: 'novim',
+    igualzinho: 'igualzim',
+  },
+  MG2 = {
+    'para você': 'procê',
+    'pra você': 'procê',
+    'para vocês': 'procês',
+    'pra vocês': 'procês',
+    'de você': 'docê',
+    'de vocês': 'docês',
+    'com você': 'cocê',
+    'com vocês': 'cocês',
+    'em você': 'nocê',
+    'para o': 'pro',
+    'para os': 'pros',
+    'para a': 'pra',
+    'para as': 'pras',
+    'para um': 'prum',
+    'para uma': 'pruma',
+    'um pouco': 'um cadim',
+    'olha só': 'ó só',
+    'olha aí': 'ó aí',
+    'espera aí': 'peraí',
+    'alguma coisa': 'algum trem',
+    'qualquer coisa': 'qualquer trem',
+    'coisa nenhuma': 'trem nenhum',
+    'outra coisa': 'outro trem',
+    'essa coisa': 'esse trem',
+    'aquela coisa': 'aquele trem',
+    'está bom': 'tá bão',
+    'tá bom': 'tá bão',
+    'bom demais': 'bão demais',
+    'muito bom': 'bão demais',
+    'tudo bom': 'tudo bão',
+    'é bom': 'é bão',
+    'café bom': 'café bão',
+  },
+  // "não" vira "num" antes de verbo; antes destas palavras, fica "não"
+  NAOFICA = new Set(
+    'só mais muito muita tão tanto como sem por para pra pro de do da dos das em no na com a o os as um uma que apenas bem sempre hoje agora aqui ali lá eu ela ele nós eles elas você vocês isso esse essa este esta aquele aquela nem e ou mas senhor senhora doutor obrigado obrigada necessariamente exatamente sua seu suas seus minha meu minhas meus muleta'.split(
+      ' ',
+    ),
+  ),
+  // "muito difícil" vira "difícil demais"
+  DEMAIS = new Set(
+    'difícil fácil cansado cansada bonito bonita medo sono longe caro cara tarde cedo feliz triste quieto quieta grande pequeno pequena chato chata sério séria frio quente'.split(
+      ' ',
+    ),
+  ),
+  // terminam em "inho" e não são diminutivo
+  NAOIM = new Set(
+    'caminho carinho vizinho sobrinho padrinho moinho espinho pinho vinho linho ninho toucinho focinho armarinho pedrinho marinho mesquinho burburinho golfinho adivinho alinho definho sublinho encaminho'.split(
+      ' ',
+    ),
+  ),
+  // "ocê" quando não é quem faz a ação: depois de verbo no infinitivo, de certas palavrinhas ou no fim da frase
+  OCE = new Set('a e ou nem por sem sobre entre contra até como igual que nem'.split(' ').filter((q) => q != 'que')),
+  // se depois de "para" vem uma destas, é preposição mesmo
+  PREPN = new Set('ela ele elas eles mim nós você vocês a o as os isso quem todo todos sempre casa cá lá'.split(' ')),
+  // depois destas palavras, "para" é do verbo parar e fica como está
+  PARAV = new Set('não num nunca que ninguém ele ela se cabeça coração música chuva relógio'.split(' '));
+function mineires(s) {
+  if (!s) return s;
+  const t = String(s).match(/<[^>]*>|\p{L}+|[^\p{L}<]+|</gu) || [],
+    eh = (x) => x != null && /^\p{L}/u.test(x),
+    cap = (o, r) => (o[0] != o[0].toLowerCase() ? r[0].toUpperCase() + r.slice(1) : r),
+    out = [];
+  for (let i = 0; i < t.length; i++) {
+    const w = t[i];
+    if (!eh(w)) {
+      out.push(w);
+      continue;
+    }
+    const lw = w.toLowerCase(),
+      sp = t[i + 1],
+      nx = sp != null && /^[ \u00a0]+$/.test(sp) && eh(t[i + 2]) ? t[i + 2].toLowerCase() : null,
+      pv = i > 1 && /^[ \u00a0]+$/.test(t[i - 1]) && eh(t[i - 2]) ? t[i - 2].toLowerCase() : null,
+      parar = lw == 'para' && (nx == 'de' || !nx || (PARAV.has(pv) && !PREPN.has(nx)));
+    if (parar) out.push(w);
+    else if (lw == 'não' && nx == 'é' && /^\s*\?/.test(t[i + 3] || '')) {
+      out.push(cap(w, 'né'));
+      i += 2;
+    } else if (nx && MG2[lw + ' ' + nx]) {
+      out.push(cap(w, MG2[lw + ' ' + nx]));
+      i += 2;
+    } else if (lw == 'muito' && DEMAIS.has(nx)) {
+      out.push(cap(w, t[i + 2].toLowerCase()) + ' demais');
+      i += 2;
+    } else if (lw == 'não' && nx && !NAOFICA.has(nx) && t[i + 2][0] == nx[0]) out.push(cap(w, 'num'));
+    else if (lw == 'para') out.push(cap(w, 'pra'));
+    else if (lw == 'você' && (!nx || (pv && (OCE.has(pv) || /[aei]r$/.test(pv))))) out.push(cap(w, 'ocê'));
+    else if (w == 'Nossa' && /^[,!….]/.test(sp || '')) out.push('Nó');
+    else if (w == 'Olha' && /^,/.test(sp || '')) out.push('Ó');
+    else if (w == 'Espera' && /^([,.!]| aí)/.test(sp || '')) out.push('Pera');
+    else if (/^obrigad[oa]$/.test(lw)) out.push(cap(w, lw.slice(1)));
+    else if (/inhos?$/.test(lw) && lw.length > 6 && !NAOIM.has(lw.replace(/s$/, '')))
+      out.push(cap(w, lw.replace(/inhos$/, 'ins').replace(/inho$/, 'im')));
+    else out.push(MG1[lw] ? cap(w, MG1[lw]) : w);
+  }
+  return out.join('');
+}
+// só o que está entre aspas: a fala de alguém no meio de uma narração
+const aspas = (s) => (s && s.includes('“') ? String(s).replace(/“[^”]*”/g, mineires) : s);

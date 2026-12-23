@@ -4,11 +4,13 @@ Jogo 2D para celular sobre a rotina de um psicólogo recém-formado em Três Cor
 
 Tem a história de duas semanas e um modo livre, sem final, com estrada aberta para viajar de moto até o mar.
 
+**Missões.** Gente da cidade faz pedidos, cada um com motivo, passos e uma mudança visível no mundo: conhecer o território, acompanhar a Dona Lurdes até o armarinho, levar a oficina de arte para a Casa da Cultura, pôr o pandeiro do Rafael na banda do coreto, plantar o canteiro da praça. São onze, em três capítulos, e levam à festa do CAPS na praça. Cumprir missões dá experiência e sobe o nível de carreira, de “Recém-formado” a “Gente daqui”.
+
 No modo livre, as histórias dos pacientes continuam: novos capítulos, altas e gente nova chegando. Nas sessões, dá para ficar em silêncio ou devolver a pergunta, e certas respostas voltam dias depois, em recados e na própria cidade. Sexta tem show de rock no Porão; sábado e domingo de manhã, feira livre.
 
 Em casa moram a Day, professora de inglês que estuda para concurso, e a Pipoca, que pede passeio de coleira. Na esquina fica o Bar do Russo, um boteco de azulejo, mesa de ferro e cerveja de garrafa (só depois do expediente, e quem bebe não pilota).
 
-A cidade é inspirada em Três Corações, sem copiar rua por rua: a Matriz azul e branca na praça de calçada xadrez, o coreto com banda no domingo, o monumento dos três corações, a ponte do Rio Verde com capivaras, os morros de cafezal ao fundo e a saída pela Fernão Dias rumo à serra de São Thomé. Pessoas, pacientes e histórias são inventados.
+A cidade é inspirada em Três Corações, sem copiar rua por rua: a Matriz azul e branca (com piso xadrez só do lado de dentro), a praça com estacionamento, coreto e banda no domingo, a Casa da Cultura, o Café do Pedrinho de parede amarela e quatro portas altas, o monumento dos três corações, a ponte do Rio Verde com capivaras, os morros de cafezal ao fundo e a saída pela Fernão Dias rumo à serra de São Thomé. Pessoas, pacientes e histórias são inventados. As falas saem em mineirês: o texto é escrito em português corrente e ganha o sotaque na hora de aparecer.
 
 Roda direto no navegador, sem instalar nada e sem servidor: é só HTML, JavaScript e desenho em canvas. O progresso fica salvo no aparelho de quem joga.
 
@@ -17,8 +19,9 @@ Roda direto no navegador, sem instalar nada e sem servidor: é só HTML, JavaScr
 - `docs/` é o site inteiro. Qualquer hospedagem de arquivos estáticos serve esta pasta.
   - `index.html`: página, estilos e interface.
   - `gente.js`: personagens e retratos.
-  - `mundo.js`: cenários (casa, rua, Praça da Matriz, CAPS, café, padaria, loja de discos, boteco, bar e feira), a Pipoca, moto e trilha do mirante.
+  - `mundo.js`: cenários (casa, rua, Praça da Matriz, interior da Matriz, Casa da Cultura, CAPS, café, padaria, loja de discos, boteco, bar e feira), a Pipoca, moto e trilha do mirante.
   - `conversa.js`: cena das conversas.
+  - `missoes.js`: as missões, a experiência, os níveis e a aba Missões do celular.
   - `vida.js`: efeitos visuais, encontros pela cidade e o mundo reagindo aos vínculos.
   - `estrada.js`: a viagem de moto pela estrada (desvio entre pista e acostamento) e as paradas a pé: café, mirante, eletroposto e praia.
   - `falas.js`: todos os textos e diálogos.

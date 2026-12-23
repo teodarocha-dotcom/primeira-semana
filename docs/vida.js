@@ -330,7 +330,7 @@ function cameos() {
   // depois de fechar o carrinho, Seu Arnaldo toma a dele no balcão do boteco
   if (S.sc == 'boteco' && t >= 1215 && w < 5) l.push({ k: 'seu', x: 306, tp: 'arnaldo' });
   // encontros que mudam com o dia da semana
-  if (S.sc == 'cafe' && (w == 0 || w == 2) && t >= 480 && t < 600) l.push({ k: 'lu', x: 322, tp: 'lucafe' });
+  if (S.sc == 'cafe' && (w == 0 || w == 2) && t >= 480 && t < 600) l.push({ k: 'lu', x: 490, tp: 'lucafe' });
   if (S.sc == 'padaria' && (w == 1 || w == 3) && t < 540) l.push({ k: 'nair', x: 372, tp: 'nairpao' });
   if (S.sc == 'street') {
     if (w == 2 && t >= 1020 && t < 1120) l.push({ k: 'iara', x: 3140 + Math.sin(T * 0.3) * 60, tp: 'pista' });

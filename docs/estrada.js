@@ -2206,7 +2206,7 @@ async function balcaoSerra() {
   const cheia = S.moto.bat >= 99 || feito('b'),
     i = await ask(
       [
-        'Veio de moto com esse vento? Senta, que o café é passado na hora.',
+        'Uai, veio de moto com esse vento? Senta, que o café é passado na hora.',
         'Aqui ninguém tem pressa, moço. Só o ônibus das seis.',
         'Tomada tem, ali atrás do balcão. Moto que não faz barulho, onde já se viu.',
         'O bolo de milho saiu agora. O cachorro já pediu o dele.',
