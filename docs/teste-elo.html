@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rockpsi: teste do elo com a TV</title>
+<style>body{margin:0;padding:20px;background:#0b3336;color:#fff6e6;font:600 16px/1.5 system-ui,sans-serif}h1{font-size:22px;margin:0 0 6px}p{margin:0 0 14px;color:#fff6e6c0}li{margin:0 0 8px}b.ok{color:#7fd6a0}b.nao{color:#f6b93b}</style></head><body>
+<h1>Teste do elo com a TV</h1>
+<p>Esta página confere se este aparelho alcança os serviços de mensagens que ligam o celular à TV.</p>
+<ol id="l"></ol><p id="f"></p>
+<script>
+// o mínimo que o elo espera encontrar na página do jogo
+var RXQ = new URLSearchParams(location.search), RXC = '', ESC = 1, TX = null;
+function $(id) { return document.getElementById(id) || {}; }
+</script>
+<script src="elo.js"></script>
+<script>
+(async function () {
+  var l = document.getElementById('l'), bons = 0;
+  for (let i = 0; i < RELES.length; i++) {
+    const li = document.createElement('li'), nome = new URL(RELES[i]).host;
+    li.textContent = nome + ': testando…';
+    l.append(li);
+    const cod = 'teste' + hexa(8), t0 = performance.now();
+    let ligou = 0, volta = 0, ta = 0, a, b;
+    await new Promise((ok) => {
+      const fim = setTimeout(ok, 9000);
+      let prontos = 0;
+      const pronto = (on) => {
+        if (!on || ++prontos < 2) return;
+        ligou = performance.now() - t0;
+        ta = performance.now();
+        a.manda({ t: 'p', i: ta });
+      };
+      a = Rele(RELES[i], 'rockpsi/' + cod + '/a', 'rockpsi/' + cod + '/b', (m) => { volta = performance.now() - m.i; clearTimeout(fim); ok(); }, pronto);
+      b = Rele(RELES[i], 'rockpsi/' + cod + '/b', 'rockpsi/' + cod + '/a', (m) => b.manda(m), pronto);
+    });
+    a.fecha(); b.fecha();
+    if (volta) { bons++; li.innerHTML = nome + ': <b class="ok">funciona</b>. Ligou em ' + Math.round(ligou) + ' ms; ida e volta de uma mensagem: ' + Math.round(volta) + ' ms.'; }
+    else li.innerHTML = nome + ': <b class="nao">' + (ligou ? 'ligou, mas a mensagem não voltou' : 'sem resposta') + '</b>.';
+  }
+  document.getElementById('f').textContent = bons ? 'Pronto: ' + bons + ' de ' + RELES.length + ' serviços respondem. Cifra do progresso: ' + (temCifra ? 'disponível' : 'indisponível') + '. Canal direto (WebRTC): ' + (window.RTCPeerConnection ? 'disponível' : 'indisponível') + '.' : 'Nenhum serviço respondeu daqui. Confira a internet deste aparelho.';
+})();
+</script>
+</body></html>
