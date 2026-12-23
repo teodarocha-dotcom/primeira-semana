@@ -29,6 +29,12 @@ const novo = () => ({
   fe: {},
   ns: {},
   falt: {},
+  cp: {},
+  alta: {},
+  tro: {},
+  saiu: {},
+  sem: {},
+  eco: {},
   hv: 0,
   vol: 1,
   sfx: true,
@@ -79,7 +85,11 @@ function migra(o) {
   return r;
 }
 S = novo();
-const novoAqui = (k) => !ORD.caps.slice(0, S.day).includes(k),
+const novoAqui = (k) => !(S.ns[k] > 0),
+  // dias úteis desde o começo: serve para rodízios que não podem pular por causa do fim de semana
+  uteis = (d) => Math.floor(d / 7) * 5 + Math.min(d % 7, 4),
+  // como chamar o encontro de hoje com a pessoa
+  tipoAt = (k) => (novoAqui(k) ? 'Acolher ' : S.alta[k] != null ? 'Retorno de ' : 'Atender '),
   wd = () => S.day % 7,
   util = () => wd() < 5;
 // conta que vence na próxima sexta: [valor, aviso de pago, rótulo no celular, nome com artigo]
@@ -299,8 +309,12 @@ const shuf = (a) =>
     .map((v) => [Math.random(), v])
     .sort((x, y) => x[0] - y[0])
     .map((v) => v[1]);
-async function conversa(list, k) {
-  let pts = 0;
+// plantou: nesta conversa, alguma resposta deixou uma semente que volta dias depois
+let plantou = 0;
+async function conversa(list, k, id) {
+  let pts = 0,
+    xi = 0;
+  plantou = 0;
   const slow = S.en < 25,
     cheia = S.an < 20 && !S.done.rit,
     clar = S.clar;
@@ -309,20 +323,30 @@ async function conversa(list, k) {
     let o = shuf(os);
     if (clar && o.filter((a) => a[1] > 0).length > 1) o = o.filter((a) => a[1] > 0);
     const who = q.k || k,
+      // a fala lembra (ou não) de algo que ficou de um encontro anterior
+      fala = q.se ? (S.sem[q.se] != null ? q.t : q.alt) : q.t || q,
       i = await ask(
-        q.t || q,
+        fala,
         o.map((a) =>
           (slow || cheia) && a[1] == 2
             ? {
                 t: slow ? 'Cansado demais para achar as palavras...' : 'Cabeça cheia: a boa pergunta escapou...',
                 off: 1,
               }
-            : a[0],
+            : a[3]
+              ? { t: `<i class="tg">${a[3] == 's' ? 'Silêncio' : 'Devolver'}</i>${a[0]}` }
+              : a[0],
         ),
         who,
         0,
       );
     pts += o[i][1];
+    const se = o[i][4] || (o[i][1] == 2 && id && SEED[id] && SEED[id][xi]);
+    if (se && S.sem[se] == null) {
+      S.sem[se] = S.day;
+      plantou = 1;
+    }
+    xi++;
     o[i][1] == 2 ? good() : snd(o[i][1] ? 392 : 196, 0.18);
     await ask(o[i][2], ['Continuar'], who, o[i][1] - 0.6, 0, ['ruim', 'meh', 'bom'][o[i][1]]);
   }
@@ -337,31 +361,63 @@ const veredito = (p) =>
 async function session(w) {
   const key = w == 'caps' ? 'acolh' : 'on';
   if (S.done[key]) return toast(w == 'caps' ? 'O atendimento de hoje já foi feito.' : 'A sessão de hoje já foi feita.');
-  const k = ORD[w][S.day];
+  const k = quem(w);
   // fim de semana (ou virada do dia com você ainda lá dentro): ninguém marcado
   if (!TALK[k]) return toast(w == 'caps' ? 'Hoje não tem atendimento marcado.' : 'Hoje não tem sessão marcada.');
   if (faltaHoje(w)) return falta(w);
-  if (cansado(10)) return;
+  // a ordem dos encontros: sessões da história, capítulos novos, retornos e, com vínculo firme, a alta
   const n = S.nt[k] || 0,
-    // depois das sessões da história vêm os retornos: mais curtos, uma pergunta só
-    ret = n >= TALK[k].length,
-    lista = ret ? SEG[k][(n - TALK[k].length) % SEG[k].length] : TALK[k][n];
+    T0 = TALK[k].length,
+    C = CAP[k] ? CAP[k].length : 0,
+    cp = S.cp[k] || 0,
+    A = ALTA[k],
+    pronto = A && S.alta[k] == null && n >= T0 && cp >= C && n >= A.min;
+  // vínculo que não pegou: depois de já ter faltado, a pessoa pede um tempo e a vaga passa adiante
+  if (pronto && fria(k) && S.falt[k]) return pausa(w, k);
+  if (cansado(10)) return;
+  // a alta vem com vínculo firme; com vínculo morno, ela demora mais alguns encontros
+  const alta = pronto && (boa(k) || (!fria(k) && n >= A.min + 4)),
+    cap = !alta && n >= T0 && cp < C,
+    // retornos: mais curtos, uma pergunta só
+    ret = !alta && !cap && n >= T0,
+    curta = alta || ret,
+    lista = alta ? [A.e] : cap ? CAP[k][cp] : ret ? SEG[k][(n - T0 - cp) % SEG[k].length] : TALK[k][n];
   local = w == 'caps' ? 'caps' : 'on';
-  const pts = await conversa(lista, k),
-    eq = ret ? pts * 2 : pts;
-  S.b[k] += pts;
+  const pts = await conversa(lista, k, n < T0 ? k + ':' + n : ''),
+    eq = curta ? pts * 2 : pts,
+    volta = plantou;
+  S.b[k] = (S.b[k] || 0) + pts;
   S.mx[k] = (S.mx[k] ?? 4 * (S.ns[k] || 0)) + 2 * lista.length;
   S.ns[k] = (S.ns[k] || 0) + 1;
   S.nt[k] = n + 1;
+  if (cap) S.cp[k] = cp + 1;
   S.done[key] = 1;
   const pay = w == 'caps' ? 40 : 80;
-  gasta(ret ? 40 : 60, ret ? -9 : -14, ret ? eq * 2 - 5 : pts * 2 - 16, w == 'caps' ? 0 : pay);
+  gasta(curta ? 40 : 60, curta ? -9 : -14, curta ? eq * 2 - 5 : pts * 2 - 16, w == 'caps' ? 0 : pay);
   if (w == 'caps') S.rec += pay;
   const v = veredito(eq);
   await ask(
-    `<h2>${v[0]}</h2><p>${v[1]}</p><p><b>Vínculo +${pts}</b>. ${w == 'caps' ? `R$ ${pay} a receber na sexta` : `R$ ${pay} no Pix`}.</p>`,
+    `<h2>${v[0]}</h2><p>${v[1]}</p><p><b>Vínculo +${pts}</b>. ${w == 'caps' ? `R$ ${pay} a receber na sexta` : `R$ ${pay} no Pix`}.</p>${volta ? '<p class="sm">Alguma coisa dita hoje ainda vai voltar, daqui a uns dias.</p>' : ''}`,
     ['Continuar'],
   );
+  if (alta) {
+    S.alta[k] = S.day;
+    const t = (S.tro[k] = vaga(w));
+    S.an = cl(S.an + 10, 0, 100);
+    pop('an', 10);
+    good();
+    await ask(
+      `<h2>Alta de ${curto(k)}</h2><p>${A.fim}</p><p>${
+        t == 'ret'
+          ? 'O horário que abriu fica para os retornos de quem já teve alta.'
+          : w == 'caps'
+            ? `Na vaga, a Nair marcou alguém que está chegando: <b>${curto(t)}</b>.`
+            : `No horário que abriu, entra uma pessoa nova: <b>${curto(t)}</b>.`
+      }</p>`,
+      [{ t: 'Porta aberta', go: 1 }],
+    );
+    setTimeout(festa, 350);
+  }
   if (w == 'caps' && EVO[S.day]) {
     local = 'caps';
     const o = shuf(EVO[S.day]),
@@ -383,6 +439,45 @@ async function session(w) {
   fecha();
   hud();
   save();
+}
+// quem está marcado: depois de uma alta, a vaga passa para alguém novo ou vira retorno de quem já saiu
+function quem(w, d = S.day) {
+  const k = ORD[w][d];
+  if (!k || S.alta[k] == null || d <= S.alta[k]) return k;
+  const t = S.tro[k];
+  if (t && t != 'ret') return t;
+  const vez = Math.floor(uteis(d) / 3),
+    l = ORIG[w].filter((x) => S.alta[x] != null && S.alta[x] < d && !S.saiu[x]);
+  return l.length ? l[vez % l.length] : FILA[w][vez % FILA[w].length];
+}
+// a vaga que abre vai para a próxima pessoa da fila; quando a fila acaba, vira horário de retornos
+const vaga = (w) => FILA[w].find((x) => !Object.values(S.tro).includes(x)) || 'ret';
+async function pausa(w, k) {
+  const key = w == 'caps' ? 'acolh' : 'on',
+    nm = curto(k);
+  S.alta[k] = S.day;
+  S.saiu[k] = 1;
+  S.tro[k] = vaga(w);
+  S.done[key] = 1;
+  S.done['f' + key] = 1;
+  gasta(10, 0, -6);
+  if (w == 'caps') {
+    local = 'caps';
+    await ask(
+      `Doutor, ${ART[k]} ${nm} pediu para dar um tempo dos atendimentos. Disse que volta quando sentir que adianta.`,
+      ['Entendi'],
+      'nair',
+      0,
+    );
+    await say(
+      'Acontece. Nem todo vínculo pega, e isso também ensina. A porta fica aberta, e tem gente nova chegando para você.',
+      'iara',
+      0,
+    );
+  } else
+    await say(
+      `<h2>${nm} encerrou</h2><p class="msg">${nm}: “Vou parar por enquanto. Obrigad${ART[k]} pelo tempo.”</p><p>Nem todo vínculo pega, e isso também ensina. Vale levar para a supervisão. O horário passa para outra pessoa.</p>`,
+    );
 }
 async function online() {
   if (!util()) return toast('Fim de semana: notebook fechado.');
@@ -494,6 +589,164 @@ async function bed() {
   if (i == 0) startDream();
 }
 /* rua, centro e parque */
+/* feira de sábado e domingo */
+// três bancas num mesmo dia valem uma pequena vitória
+function banca(k) {
+  S.done[k] = 1;
+  S.done.fn = (S.done.fn || 0) + 1;
+  if (S.done.fn >= 3) S.fe.feira3 = 1;
+}
+function feiraFruta() {
+  if (S.done.ffr) return toast('“Leva mais nada não, doutor? Semana que vem tem caqui.”');
+  if (caro(12)) return;
+  banca('ffr');
+  gasta(8, 12, 4, -12);
+  good();
+  toast('Uma tangerina descascada ali mesmo e a sacola da semana. Energia +12');
+}
+function feiraTapioca() {
+  if (S.done.ftp) return toast('A chapa esfriou para você. Amanhã tem mais.');
+  if (caro(14)) return;
+  banca('ftp');
+  gasta(15, 18, 6, -14);
+  good();
+  toast('Tapioca de queijo e caldo de cana com limão. Energia +18');
+}
+async function feiraVinil() {
+  if (S.done.fvn) return toast('Você já fuçou a caixa inteira hoje.');
+  const d = DISC.find((q) => !S.disc.includes(q[0]));
+  if (!d) {
+    S.done.fvn = 1;
+    gasta(10, 0, 4);
+    return toast('Capas lindas, mas todas você já tem em casa. Ânimo +4');
+  }
+  const i = await ask(
+    '<h2>Vinis usados</h2><p>Capa gasta, disco inteiro. O moço jura que foi de um único dono, que só ouvia aos domingos.</p>',
+    [`“${d[1]}”: R$ 30`, 'Só fuçar a caixa'],
+  );
+  fecha();
+  if (i || caro(30)) {
+    if (i) {
+      S.done.fvn = 1;
+      gasta(10, 0, 4);
+      toast('Dedos empoeirados e nenhuma compra. Ânimo +4');
+    }
+    return;
+  }
+  banca('fvn');
+  S.disc.push(d[0]);
+  S.fone = d[0];
+  setTimeout(festa, 300);
+  gasta(15, 0, 14, -30);
+  good();
+  toast('“' + d[1] + '” é seu, e mais barato que na loja! Ânimo +14');
+}
+async function feiraCroche() {
+  if (S.done.fcr)
+    return toast(lurdesNaFeira() ? 'Dona Lurdes acena, ocupada com uma freguesa.' : 'Já levou sua lembrança de hoje.');
+  if (!lurdesNaFeira()) {
+    if (caro(8)) return;
+    banca('fcr');
+    gasta(8, 0, 5, -8);
+    return toast('Um chaveiro feito na oficina de arte do CAPS. Ânimo +5');
+  }
+  const i = await ask(
+    S.fe.pano
+      ? 'Olha o doutor de novo! Hoje tem ponto novo: abacaxi. Demorei três noites.'
+      : 'Olha só quem veio! Pano azul e plaquinha, do jeito que eu falei. Vendi dois antes das nove.',
+    ['Levar um paninho (R$ 15)', 'Só passar para cumprimentar'],
+    'lurdes',
+    1,
+  );
+  fecha();
+  if (i || caro(15)) {
+    if (i) {
+      S.done.fcr = 1;
+      gasta(5, 0, 6);
+      toast('Ela ajeita a plaquinha, toda prosa. Ânimo +6');
+    }
+    return;
+  }
+  banca('fcr');
+  S.fe.pano = 1;
+  gasta(8, 0, 10, -15);
+  good();
+  toast('Ela embrulha em papel de pão e faz questão de dar o troco certo. Ânimo +10');
+}
+async function feiraPlanta() {
+  if (S.done.fpl)
+    return toast(
+      joaquimNaFeira()
+        ? 'Seu Joaquim explica a rega para uma moça, sem pressa.'
+        : 'O vasinho de hoje já está na sacola.',
+    );
+  if (!joaquimNaFeira()) {
+    if (caro(8)) return;
+    banca('fpl');
+    gasta(8, 0, 5, -8);
+    return toast('Um vasinho de hortelã para a janela de casa. Ânimo +5');
+  }
+  const i = await ask(
+    'Esta é manjericão. Ela dizia que espanta tristeza. Eu acho que é só cheiroso, mas não discuto.',
+    ['Levar a muda (R$ 8)', 'Só dar bom-dia'],
+    'joaquim',
+    1,
+  );
+  fecha();
+  if (i || caro(8)) {
+    if (i) {
+      S.done.fpl = 1;
+      gasta(5, 0, 6);
+      toast('Ele tira a boina para cumprimentar. Ânimo +6');
+    }
+    return;
+  }
+  banca('fpl');
+  S.fe.muda = 1;
+  gasta(8, 0, 10, -8);
+  good();
+  toast('No papelzinho: “regar de manhã, conversar à tarde”. Ânimo +10');
+}
+function feiraMusico() {
+  if (!once('fmu', 'Ele agradece com a cabeça e emenda outra.')) return;
+  const m = S.m >= 2 ? -2 : 0;
+  gasta(15, 0, 7, m);
+  toast(
+    'Blues de três acordes num amplificador de pilha.' + (m ? ' Você deixa uma moeda no chapéu.' : '') + ' Ânimo +7',
+  );
+}
+/* sexta de rock no Porão */
+async function show() {
+  if (S.done.show) return toast('O bis já foi. Sexta que vem tem mais.');
+  if (cansado(12)) return;
+  const raf = brotou('banda', 3),
+    caio = brotou('caio', 7),
+    i = await ask(
+      `<h2>Sexta de rock</h2><p>Hoje no Porão: <b>Fuzz da Serra</b>.${raf ? ' Na abertura, a banda do Rafael.' : caio ? ' Na abertura, o Caio.' : ''}</p><p>Couvert: R$ 15.</p>`,
+      [{ t: 'Ir para a frente do palco', go: 1 }, 'Ficar no fundo, perto do balcão', 'Hoje não'],
+    );
+  fecha();
+  if (i == 2 || caro(15)) return;
+  S.done.show = 1;
+  S.fe.show = 1;
+  const an = (i ? 14 : 22) + (raf || caio ? 6 : 0);
+  gasta(i ? 60 : 70, i ? -4 : -10, an, -15);
+  good();
+  setTimeout(festa, 350);
+  await say(
+    `<h2>${i ? 'Do fundo do bar' : 'No gargarejo'}</h2><p>${
+      i
+        ? 'Encostado no balcão, com o copo suando na mão. A Cris aumenta o som de propósito quando você pede a conta.'
+        : 'Três acordes, o bumbo batendo no peito e a camiseta grudada. Na última música, o Porão inteiro cantou o refrão errado, junto.'
+    }${
+      raf
+        ? ' O Rafael abriu a noite no pandeiro. Quando te viu, levantou o instrumento sem perder o tempo.'
+        : caio
+          ? ' O Caio abriu a noite. Andou os oito metros, errou um verso e seguiu tocando.'
+          : ''
+    }</p><p><b>Ânimo +${an}</b>.</p>`,
+  );
+}
 function snack() {
   if (S.t < 450 || S.t > 1200) return toast('Seu Arnaldo já guardou a chapa.');
   if (S.done.sn) return toast('“Amanhã tem mais, doutor!”');
@@ -843,7 +1096,7 @@ async function superv() {
 }
 function nair() {
   const f = [];
-  if (!S.done.acolh) f.push('atendimento com ' + LOOK[ORD.caps[S.day]].n);
+  if (!S.done.acolh) f.push('atendimento com ' + LOOK[quem('caps')].n);
   if (!S.done.art) f.push('oficina de arte');
   if (!S.done.mus) f.push(wd() == 2 ? 'assembleia' : 'roda de música');
   if (!S.done.hor) f.push('horta');
@@ -857,8 +1110,8 @@ function nair() {
 }
 
 /* dica dourada: qual é o próximo passo e para que lado ele fica */
-const PORTA = { home: 82, padaria: 640, caps: 940, cafe: 2150, discos: 2430, bar: 2730 },
-  SAIDA = { home: 46, padaria: 46, caps: 50, cafe: 46, discos: 46, bar: 46 };
+const PORTA = { home: 82, padaria: 640, caps: 940, cafe: 2150, discos: 2430, bar: 2730, feira: 1930 },
+  SAIDA = { home: 46, padaria: 46, caps: 50, cafe: 46, discos: 46, bar: 46, feira: 40 };
 let gx = null,
   KZ = 1,
   KY = 0;
@@ -870,9 +1123,8 @@ function meta() {
   if (!d.rit && !d.pepadaria && t < 630 && S.m >= 4 && S.sc != 'caps')
     return { sc: 'padaria', x: 432, t: 'Café da manhã na padaria' };
   if (u && t < 1000) {
-    const k = ORD.caps[S.day];
-    if (!d.acolh)
-      return { sc: 'caps', x: 345, t: (novoAqui(k) ? 'Acolher ' : 'Atender ') + LOOK[k].n.split(',')[0] + ' no CAPS' };
+    const k = quem('caps');
+    if (!d.acolh) return { sc: 'caps', x: 345, t: tipoAt(k) + LOOK[k].n.split(',')[0] + ' no CAPS' };
     if (wd() == 3 && !d.vis && t >= 480) return { sc: 'street', x: 1250, t: 'Visita na casa da Dona Lurdes' };
     if (!d.art) return { sc: 'caps', x: 530, t: 'Oficina de arte no CAPS' };
     if (!d.mus) return { sc: 'caps', x: 708, t: wd() == 2 ? 'Assembleia no CAPS' : 'Roda de música no CAPS' };
@@ -887,10 +1139,13 @@ function meta() {
           t:
             t < 1080
               ? 'Volte para casa: sessão online às 18h'
-              : 'Sessão online com ' + LOOK[ORD.on[S.day]].n + ', no notebook',
+              : 'Sessão online com ' + LOOK[quem('on')].n + ', no notebook',
         };
+  if (!u && !d.feira && t >= 420 && t < 750) return { sc: 'feira', x: 340, t: 'Feira livre, até as 13h' };
   if ([3, 5, 6].includes(wd()) && !d.pal && t >= 1080 && t < 1350 && S.en >= 20)
     return { sc: 'bar', x: 560, t: 'Palco aberto no Porão' };
+  if (wd() == 4 && !d.show && t >= 1140 && t < 1390 && S.m >= 15 && S.en >= 14)
+    return { sc: 'bar', x: 560, t: t < 1200 ? 'Às 20h tem show no Porão' : 'Show no Porão: Fuzz da Serra' };
   if (t >= 1230 || S.en < 28) return { sc: 'home', x: 630, t: 'Hora de dormir' };
   return { t: u ? 'Noite livre' : 'Dia livre: passeie, toque, descanse' };
 }
@@ -1023,6 +1278,10 @@ const BIO = {
     marcos: '41 anos, recém-separado. Diz que está ótimo.',
     joaquim: 'Viúvo. Ainda põe dois pratos na mesa.',
     dani: 'Mãe de um bebê de quatro meses. Dorme duas horas por vez.',
+    cida: '52 anos. Cuida da mãe com Alzheimer e esqueceu de si.',
+    wesley: '19 anos. Trancou a faculdade depois das crises de pânico. Desenha.',
+    caio: '27 anos. Tem doze músicas prontas e nunca mostrou nenhuma.',
+    helo: '58 anos. Acabou de se aposentar e não sabe o que fazer com a terça-feira.',
     grupo: 'Oficinas, roda, horta e assembleia.',
   },
   NM = {
@@ -1032,6 +1291,10 @@ const BIO = {
     marcos: 'Marcos',
     joaquim: 'Seu Joaquim',
     dani: 'Dani',
+    cida: 'Cida',
+    wesley: 'Wesley',
+    caio: 'Caio',
+    helo: 'Helô',
     grupo: 'Grupo do CAPS',
   };
 let aba = 'hoje';
@@ -1050,6 +1313,10 @@ const VIT = [
   ['Estradeiro', '150 km de estrada', () => (S.km || 0) >= 150],
   ['Mão leve', '15 desvios limpos numa viagem', () => S.fe.dv],
   ['Rato de café', 'terminar 3 livros na mesa', () => (S.lidos || 0) >= 3],
+  ['Porta aberta', 'a primeira alta de alguém que você acompanhou', () => Object.keys(S.alta).some((k) => !S.saiu[k])],
+  ['O que fica', '5 conversas que voltaram dias depois', () => Object.keys(S.eco).length >= 5],
+  ['Sexta de rock', 'um show inteiro no Porão', () => S.fe.show],
+  ['Dia de feira', 'comprar em 3 bancas na mesma manhã', () => S.fe.feira3],
 ];
 function celular() {
   const mx = maximos(),
@@ -1057,7 +1324,7 @@ function celular() {
     abas = { hoje: 'Hoje', rec: 'Recados', pac: 'Vínculos', som: 'Música', mapa: 'Mapa' };
   let h = '';
   if (aba == 'hoje') {
-    h = `<h2>${DAYS[wd()]}, ${hm(S.t)}</h2><ul class="ag">${li('rit', 'até 11h', 'Café da manhã sentado')}${util() ? li('acolh', 'CAPS', S.done.facolh ? curto(ORD.caps[S.day]) + ' faltou hoje' : (novoAqui(ORD.caps[S.day]) ? 'Acolher ' : 'Atender ') + LOOK[ORD.caps[S.day]].n) + li('art', 'CAPS', 'Oficina de arte') + li('mus', 'CAPS', wd() == 2 ? 'Assembleia' : 'Roda de música') + li('hor', 'CAPS', 'Horta') + (wd() == 3 ? li('vis', 'até 18h', 'Visitar a casa da Dona Lurdes') : '') + li('on', '18h às 22h', S.done.fon ? LOOK[ORD.on[S.day]].n + ' desmarcou' : LOOK[ORD.on[S.day]].n + ', online') : ''}${[3, 5, 6].includes(wd()) ? li('pal', 'após 18h', 'Palco aberto no Porão') : ''}${util() ? '' : li('tri', 'de dia', 'Trilha do mirante') + li('ped', 'R$ 12', 'Pedalinho')}${!util() || S.livre ? li('est', 'de moto', 'Pegar a estrada') : ''}</ul><div class="din"><p><b>R$ ${Math.round(S.m)}</b>na conta</p><p><b>R$ ${S.rec}</b>do CAPS, cai na sexta</p><p><b>R$ ${conta()[0] || 0}</b>${conta()[0] ? conta()[2] : 'contas em dia'}</p></div>${S.livre ? `<p class="sm">Modo livre · semana ${Math.floor(S.day / 7) + 1} · ${Math.round(S.km || 0)} km de estrada</p>` : ''}<div class="cfg"><button id="bdica">Dica dourada: ${S.dica ? 'ligada' : 'desligada'}</button><button id="binicio">Tela inicial</button></div>`;
+    h = `<h2>${DAYS[wd()]}, ${hm(S.t)}</h2><ul class="ag">${li('rit', 'até 11h', 'Café da manhã sentado')}${util() ? li('acolh', 'CAPS', S.done.facolh ? curto(quem('caps')) + ' não veio hoje' : tipoAt(quem('caps')) + LOOK[quem('caps')].n) + li('art', 'CAPS', 'Oficina de arte') + li('mus', 'CAPS', wd() == 2 ? 'Assembleia' : 'Roda de música') + li('hor', 'CAPS', 'Horta') + (wd() == 3 ? li('vis', 'até 18h', 'Visitar a casa da Dona Lurdes') : '') + li('on', '18h às 22h', S.done.fon ? LOOK[quem('on')].n + ' desmarcou' : LOOK[quem('on')].n + ', online') : ''}${[3, 5, 6].includes(wd()) ? li('pal', 'após 18h', 'Palco aberto no Porão') : ''}${wd() == 4 ? li('show', '20h', 'Show no Porão: Fuzz da Serra') : ''}${util() ? '' : li('feira', 'até 13h', 'Feira livre')}${util() ? '' : li('tri', 'de dia', 'Trilha do mirante') + li('ped', 'R$ 12', 'Pedalinho')}${!util() || S.livre ? li('est', 'de moto', 'Pegar a estrada') : ''}</ul><div class="din"><p><b>R$ ${Math.round(S.m)}</b>na conta</p><p><b>R$ ${S.rec}</b>do CAPS, cai na sexta</p><p><b>R$ ${conta()[0] || 0}</b>${conta()[0] ? conta()[2] : 'contas em dia'}</p></div>${S.livre ? `<p class="sm">Modo livre · semana ${Math.floor(S.day / 7) + 1} · ${Math.round(S.km || 0)} km de estrada</p>` : ''}<div class="cfg"><button id="bdica">Dica dourada: ${S.dica ? 'ligada' : 'desligada'}</button><button id="binicio">Tela inicial</button></div>`;
   }
   if (aba == 'rec') {
     const n = recados(),
@@ -1088,10 +1355,14 @@ function celular() {
   if (aba == 'pac')
     h =
       Object.keys(NM)
-        .filter((k) => S.day > 6 || (k != 'joaquim' && k != 'dani'))
+        .filter((k) =>
+          FILA.caps.includes(k) || FILA.on.includes(k)
+            ? Object.values(S.tro).includes(k)
+            : S.day > 6 || (k != 'joaquim' && k != 'dani'),
+        )
         .map(
           (k) =>
-            `<div class="pac"><canvas data-k="${k == 'grupo' ? 'nair' : k}"></canvas><div><b>${NM[k]}</b><span>${BIO[k]}</span>${k != 'grupo' && boa(k) ? '<em class="st boa">Vínculo firme</em>' : k != 'grupo' && fria(k) ? '<em class="st fria">Vínculo frágil: pode faltar</em>' : ''}<i><u style="width:${Math.min(100, (S.livre && k != 'grupo' ? razao(k) : S.b[k] / mx[k]) * 100)}%"></u></i></div></div>`,
+            `<div class="pac"><canvas data-k="${k == 'grupo' ? 'nair' : k}"></canvas><div><b>${NM[k]}</b><span>${BIO[k]}</span>${S.saiu[k] ? '<em class="st fria">Pediu um tempo</em>' : S.alta[k] != null ? '<em class="st boa">Alta · porta aberta</em>' : k != 'grupo' && boa(k) ? '<em class="st boa">Vínculo firme</em>' : k != 'grupo' && fria(k) ? '<em class="st fria">Vínculo frágil: pode faltar</em>' : ''}<i><u style="width:${Math.min(100, (S.livre && k != 'grupo' ? razao(k) : S.b[k] / mx[k]) * 100)}%"></u></i></div></div>`,
         )
         .join('') +
       `<h2 class="h3">Pequenas vitórias · ${VIT.filter((v) => v[2]()).length} de ${VIT.length}</h2><div class="vit">${VIT.map((v) => `<p class="${v[2]() ? 'ok' : ''}"><b>${v[0]}</b>${v[1]}</p>`).join('')}</div>`;
@@ -1264,9 +1535,7 @@ function mapa(m) {
     const tw = g.measureText(n).width / 2;
     g.fillText(n, cl(X(x), tw + 4, w - tw - 4), b ? y + 21 : y - 12);
   });
-  const px = X(
-    S.sc == 'street' ? S.x : ({ home: 82, padaria: 640, caps: 940, cafe: 2150, discos: 2430, bar: 2730 }[S.sc] ?? 4300),
-  );
+  const px = X(S.sc == 'street' ? S.x : (PORTA[S.sc] ?? 4300));
   O(g, X(S.moto.x), Y, 5.5, '#25282f');
   O(g, X(S.moto.x), Y, 2.4, '#f0921e');
   O(g, px, Y, 7.5, '#fff');
@@ -1768,7 +2037,11 @@ async function music() {
   ]);
 }
 async function palco() {
-  if (![3, 5, 6].includes(wd())) return toast('Palco aberto: quinta, sábado e domingo.');
+  if (wd() == 4)
+    return showOn()
+      ? show()
+      : toast(S.t < 1200 ? 'Sexta tem show: Fuzz da Serra, às 20h.' : 'O show acabou. O palco ainda está quente.');
+  if (![3, 5, 6].includes(wd())) return toast('Palco aberto: quinta, sábado e domingo. Na sexta tem show.');
   if (S.done.pal) return toast('Já deu o seu show de hoje.');
   if (cansado(15)) return;
   await ask(
@@ -2576,6 +2849,9 @@ function quadro(ts) {
     } else if ((S.sc == 'cafe' && S.t >= 1270) || ((S.sc == 'discos' || S.sc == 'padaria') && S.t >= 1210)) {
       toast('Hora de fechar. Até amanhã!');
       go('street', { cafe: 2150, discos: 2430, padaria: 640 }[S.sc]);
+    } else if (S.sc == 'feira' && S.t >= 790) {
+      toast('Uma da tarde: as bancas começam a desmontar.');
+      go('street', 1930);
     } else if (S.sc == 'cafeserra' && S.t >= 1320) {
       toast('Dona Zefa apaga o fogão. Até a próxima!');
       go('parada', LX - 39);
@@ -2719,7 +2995,27 @@ function quadro(ts) {
       moto(c, S.x, y, P.f, P.w, 1, -l);
       person(c, 'teo', S.x - 9 * P.f, y - 15.5, 0.95, { f: P.f, sit: 1, ride: 1, arm: 'bar', helm: 1, mood: hum });
       c.restore();
-    } else
+    } else {
+      // parado há um tempo, ele ajeita os óculos, coça a barba, olha o celular ou se espreguiça
+      const solto = mode == 'walk' && !P.mv && !calm && !(P.festa > T) && !(P.gt > T) && !(rua && chuva());
+      if (!solto) {
+        P.oc = 0;
+        P.ges = null;
+      } else if (P.ges) {
+        if (T > P.ges.t + P.ges.d) {
+          P.ges = null;
+          P.oc = 0;
+        }
+      } else if ((P.oc = (P.oc || 0) + dt) > (P.ocN || 5)) {
+        const l = S.en < 35 ? ['alonga', 'alonga', 'barba'] : ['oculos', 'barba', 'cel', 'oculos', 'alonga'],
+          q = l[(Math.random() * l.length) | 0];
+        P.ges = { k: q, t: T, d: q == 'cel' ? 4.2 : q == 'alonga' ? 2.6 : 2.1 };
+        P.ocN = rnd(5, 9);
+      }
+      const ge = P.ges,
+        gu = ge ? (T - ge.t) / ge.d : 0,
+        e0 = ge ? cl(Math.min(gu, 1 - gu) * 5, 0, 1) : 0,
+        env = e0 * e0 * (3 - 2 * e0);
       person(c, k, S.x, FL + 9 - (P.festa > T && !P.mv ? Math.abs(Math.sin((P.festa - T) * 8.2)) * 8 : 0), 1, {
         guit: P.gt > T && !P.mv && k == 'casa',
         arm: P.festa > T && !P.mv ? 1 : 0,
@@ -2729,7 +3025,12 @@ function quadro(ts) {
         mood: hum,
         badge: S.sc == 'caps',
         chuva: rua && chuva(),
+        idle: ge && ge.k != 'cel' ? [ge.k, env] : 0,
+        ler: ge && ge.k == 'cel' && e0 > 0.4 ? 'cel' : 0,
+        // cansado, o corpo pende um pouco
+        inc: S.en < 25 ? 0.07 : 0,
       });
+    }
     if (rua && !P.r) moto(c, S.moto.x, FL + 38, S.moto.f || 1);
     if (P.gt > T && Math.random() < dt * 7) part('nota', S.x + 20, FL - 56, 1, { s: 0.7 });
     if (S.sc == 'home' && Som.TR[S.fone]?.rk && Math.random() < dt * 2)
@@ -2819,6 +3120,15 @@ function start() {
   E = null;
   D = null;
   retomaViagem();
+  // jogo salvo de antes das sementes: quem já passou de certas conversas com vínculo firme conta como plantado
+  if (!S.semv) {
+    for (const id in SEED) {
+      const [k, n] = id.split(':');
+      for (const se of SEED[id])
+        if (se && S.sem[se] == null && (S.nt[k] || 0) > +n && boa(k)) S.sem[se] = Math.max(0, S.day - 6);
+    }
+    S.semv = 1;
+  }
   // as vitórias que o jogo salvo já tinha não são anunciadas de novo
   if (!S.vt) {
     S.vt = {};

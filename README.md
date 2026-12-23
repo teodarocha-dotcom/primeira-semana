@@ -4,6 +4,8 @@ Jogo 2D para celular sobre a rotina de um psicólogo recém-formado: CAPS, pacie
 
 Tem a história de duas semanas e um modo livre, sem final, com estrada aberta para viajar de moto até o mar.
 
+No modo livre, as histórias dos pacientes continuam: novos capítulos, altas e gente nova chegando. Nas sessões, dá para ficar em silêncio ou devolver a pergunta, e certas respostas voltam dias depois, em recados e na própria cidade. Sexta tem show de rock no Porão; sábado e domingo de manhã, feira livre.
+
 Roda direto no navegador, sem instalar nada e sem servidor: é só HTML, JavaScript e desenho em canvas. O progresso fica salvo no aparelho de quem joga.
 
 ## Estrutura
@@ -11,9 +13,9 @@ Roda direto no navegador, sem instalar nada e sem servidor: é só HTML, JavaScr
 - `docs/` é o site inteiro. Qualquer hospedagem de arquivos estáticos serve esta pasta.
   - `index.html`: página, estilos e interface.
   - `gente.js`: personagens e retratos.
-  - `mundo.js`: cenários, moto e trilha do mirante.
+  - `mundo.js`: cenários (casa, rua, CAPS, café, padaria, loja de discos, bar e feira), moto e trilha do mirante.
   - `conversa.js`: cena das conversas.
-  - `vida.js`: efeitos visuais e o mundo reagindo aos vínculos.
+  - `vida.js`: efeitos visuais, encontros pela cidade e o mundo reagindo aos vínculos.
   - `estrada.js`: a viagem de moto pela estrada (desvio entre pista e acostamento) e as paradas a pé: café, mirante, eletroposto e praia.
   - `falas.js`: todos os textos e diálogos.
   - `jogo.js`: regras, minijogos, celular e laço principal.

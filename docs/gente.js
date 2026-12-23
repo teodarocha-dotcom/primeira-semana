@@ -70,6 +70,8 @@ const LOOK = {
     n: 'Dona Lurdes',
     bg: '#e9b44c',
     tom: 300,
+    mania: 'escuta',
+    inc: 0.07,
   },
   rafael: {
     s: '#dba57c',
@@ -84,6 +86,7 @@ const LOOK = {
     n: 'Rafael',
     bg: '#e0875c',
     tom: 190,
+    mania: 'inquieto',
   },
   bia: {
     s: '#f1cbad',
@@ -97,6 +100,8 @@ const LOOK = {
     n: 'Bia',
     bg: '#8fbfb9',
     tom: 340,
+    mania: 'celular',
+    inc: -0.02,
   },
   marcos: {
     s: '#74482f',
@@ -110,6 +115,8 @@ const LOOK = {
     n: 'Marcos',
     bg: '#c7a27c',
     tom: 140,
+    mania: 'relogio',
+    inc: -0.03,
   },
   joaquim: {
     s: '#d8a47f',
@@ -125,6 +132,8 @@ const LOOK = {
     n: 'Seu Joaquim',
     bg: '#9db894',
     tom: 130,
+    mania: 'lento',
+    inc: 0.09,
   },
   dani: {
     s: '#80502f',
@@ -140,6 +149,123 @@ const LOOK = {
     n: 'Dani',
     bg: '#dba0ae',
     tom: 310,
+    mania: 'sono',
+    inc: 0.03,
+  },
+  // gente que chega no modo livre, quando alguém recebe alta
+  cida: {
+    s: '#a9704a',
+    h: '#3a2a26',
+    hs: 'rabo',
+    c: '#5d8f8a',
+    ct: 'camiseta',
+    c2: '#ffffff',
+    p: '#4a4350',
+    olheira: 1,
+    alt: 0.96,
+    n: 'Cida',
+    bg: '#d9a878',
+    tom: 280,
+    mania: 'suspiro',
+    inc: 0.05,
+  },
+  wesley: {
+    s: '#6e432c',
+    h: '#17100e',
+    hs: 'fade',
+    c: '#3d4250',
+    ct: 'moletom',
+    c2: '#c9ced4',
+    p: '#2f3038',
+    sh: '#e9e4d8',
+    n: 'Wesley',
+    bg: '#8fa3c4',
+    tom: 175,
+    mania: 'esquiva',
+    inc: 0.11,
+  },
+  caio: {
+    s: '#e6b894',
+    h: '#2b1d16',
+    hs: 'long',
+    bd: 'full',
+    c: '#2a2830',
+    ct: 'couro',
+    c2: '#8f2f2a',
+    p: '#33333b',
+    n: 'Caio',
+    bg: '#7d6a94',
+    tom: 165,
+    mania: 'batuque',
+  },
+  helo: {
+    s: '#f0c9a8',
+    h: '#cfc8c0',
+    hs: 'chanel',
+    g: '#7a2f4a',
+    c: '#b5527a',
+    ct: 'camisa',
+    c2: '#ffffff',
+    p: '#3f4450',
+    brinco: '#f6b93b',
+    velho: 1,
+    n: 'Helô',
+    bg: '#a8c3a0',
+    tom: 320,
+    mania: 'postura',
+    inc: -0.04,
+  },
+  // a banda de sexta no Porão e o violeiro da ponte e da feira
+  bandaV: {
+    s: '#c98f68',
+    h: '#7a1f2a',
+    hs: 'rabo',
+    c: '#26242a',
+    ct: 'couro',
+    c2: '#f6b93b',
+    p: '#26262c',
+    brinco: '#c9ced4',
+    n: 'Vocal da Fuzz da Serra',
+    bg: '#5a3358',
+    tom: 260,
+  },
+  bandaB: {
+    s: '#74482f',
+    h: '#17100e',
+    hs: 'fade',
+    bd: 'cav',
+    c: '#8f2f2a',
+    ct: 'tee',
+    p: '#2f3038',
+    n: 'Baixista da Fuzz da Serra',
+    bg: '#5a3358',
+    tom: 150,
+  },
+  bandaD: {
+    s: '#f0c9a8',
+    h: '#2b1d16',
+    hs: 'afro',
+    faixa: '#d8432f',
+    c: '#efe6d4',
+    ct: 'camiseta',
+    c2: '#ffffff',
+    p: '#33333b',
+    n: 'Baterista da Fuzz da Serra',
+    bg: '#5a3358',
+    tom: 180,
+  },
+  musico: {
+    s: '#a96c43',
+    h: '#1f1714',
+    hs: 'boina',
+    bd: 'full',
+    c: '#7d6a45',
+    ct: 'camisa',
+    c2: '#efe6d4',
+    p: '#3b3b46',
+    n: 'Violeiro',
+    bg: '#d9a878',
+    tom: 150,
   },
   sonia: {
     s: '#966241',
@@ -339,7 +465,9 @@ function person(g, k, x, y, s, o = {}) {
     cs = esc2(cor, 0.25),
     sk2 = esc2(L.s, 0.16),
     sent = o.sit,
-    ct = L.ct;
+    ct = L.ct,
+    // postura: o tronco inclina em torno do quadril (positivo = para a frente); sentado, inclina menos
+    inc = o.ride ? 0 : ((L.inc || 0) + (o.inc || 0)) * (o.sit ? 0.5 : 1);
   g.save();
   g.translate(x, y);
   g.scale(s * (o.f || 1) * 0.97, s * al * 0.97);
@@ -359,7 +487,8 @@ function person(g, k, x, y, s, o = {}) {
     if (sent) {
       // sentado em cadeira: coxa deitada e canela a prumo; na moto, os pés ficam recolhidos no assoalho
       fx = o.ride ? (far ? 15 : 12) : far ? 21.5 : 19;
-      l = 0;
+      // quem é inquieto balança o calcanhar
+      l = !o.ride && !far && (L.mania == 'inquieto' || L.mania == 'esquiva') ? Math.abs(Math.sin(T * 10)) * 1.5 : 0;
       r = 0;
     } else [fx, l, r] = pe(ph);
     const hx = far ? -1 : 1.5,
@@ -433,7 +562,18 @@ function person(g, k, x, y, s, o = {}) {
       hyy = far ? hy - 25 + Math.sin(T * 3) * 1.6 : hy - 13 + Math.sin(T * 15) * 2.4;
     } else {
       pega = 0;
-      if (o.arm && !far) {
+      const gs = !sent && !mv && !o.air && o.idle;
+      if (gs && gs[0] == 'alonga') {
+        // espreguiçar: os dois braços sobem pela frente
+        [jx, jy, hx, hyy] = solto(-0.08 + (far ? 2.75 : 3.02) * gs[1], 0.22 + 0.12 * gs[1]);
+      } else if (gs && !far && (gs[0] == 'oculos' || gs[0] == 'barba')) {
+        // ajeitar os óculos ou coçar a barba: a mão sobe até o rosto e volta
+        const r = solto(-0.08, 0.22),
+          ax = gs[0] == 'oculos' ? 11 : 8.5,
+          ay = gs[0] == 'oculos' ? hy - 47 : hy - 36.5 + Math.sin(T * 9) * 0.9;
+        hx = r[2] + (ax - r[2]) * gs[1];
+        hyy = r[3] + (ay - r[3]) * gs[1];
+      } else if (o.arm && !far) {
         // gesto de conversa: cotovelo para baixo, mão aberta na altura do peito
         hx = sx + 21;
         hyy = sy + 3 + Math.sin(T * 7 + x) * 3.4;
@@ -477,8 +617,16 @@ function person(g, k, x, y, s, o = {}) {
     if (pega) O(g, hx + 0.3, hyy + 2.2, 3.5, far ? sk2 : L.s);
     else O(g, hx + ((hx - jx) / fl) * 2.2, hyy + ((hyy - jy) / fl) * 2.2, 3.5, far ? sk2 : L.s);
   };
+  const tronco = () => {
+    g.translate(0, hy);
+    g.rotate(inc);
+    g.translate(0, -hy);
+  };
   // ordem: lado de trás, tronco, cabeça, lado da frente
+  g.save();
+  tronco();
   if (o.arm != 'cabo') braco(1);
+  g.restore();
   perna(w + Math.PI, esc2(L.p, 0.28), 1);
   if (L.saia && !sent)
     Pt(g, L.p, [
@@ -527,6 +675,8 @@ function person(g, k, x, y, s, o = {}) {
       hy - 8,
       'Z',
     ]);
+  g.save();
+  tronco();
   g.save();
   g.translate(0, ty);
   const b = hy + 3,
@@ -818,6 +968,7 @@ function person(g, k, x, y, s, o = {}) {
     ]);
     O(g, hx, hy2 + 12.6, 3.6, L.s);
   }
+  g.restore();
   g.restore();
 }
 
@@ -1196,19 +1347,88 @@ function busto(g, k, m = 0, o = {}) {
     hd = esc2(h, 0.35),
     t = o.t ?? T,
     fala = o.fala ? Math.max(0, Math.sin(t * 15) * 0.6 + Math.sin(t * 9.3) * 0.4) : 0,
-    resp = Math.sin(t * 1.5) * 1.3,
-    gx = Math.sin(t * 0.45) * 1.6,
-    gy = m < -0.2 ? 1.4 : 0,
     ct = L.ct,
     cor = L.c,
     cs = esc2(cor, 0.28);
+  // respiração, olhar e cabeça; cada pessoa tem uma mania que mexe nisso de tempos em tempos
+  let resp = Math.sin(t * 1.5) * 1.3,
+    gx = Math.sin(t * 0.45) * 1.6,
+    gy = m < -0.2 ? 1.4 : 0,
+    hdx = 0,
+    hrot = 0,
+    lid = 1,
+    sw = 1,
+    psc = 0.13;
+  {
+    const mn = o.t == null && !calm ? L.mania : 0,
+      // vale de 0 a 1 e volta a 0, durante d segundos, a cada p segundos
+      ev = (p, d, f = 0) => {
+        const u = ((t + f) % p) / d;
+        return u < 1 ? Math.sin(u * Math.PI) : 0;
+      };
+    if (mn == 'escuta') {
+      // Dona Lurdes vira o ouvido, como quem escuta outra conversa
+      const e = ev(9.5, 2.3, 3);
+      gx += e * 3.4;
+      hrot += e * 0.05;
+      hdx += e * 1.6;
+    } else if (mn == 'inquieto') {
+      // Rafael não para: o joelho balança e o olhar passeia
+      resp += Math.sin(t * 9) * 0.7;
+      gx = Math.sin(t * 1.4) * 2.3 - ev(6.3, 1.1) * 3;
+    } else if (mn == 'lento') {
+      // Seu Joaquim respira devagar e de vez em quando o olhar vai longe
+      const e = ev(8.5, 3.2, 2);
+      resp = Math.sin(t * 1.0) * 1.5;
+      gy += e * 2;
+      hrot += e * 0.03;
+      lid = 1 - e * 0.3;
+      psc = 0.3;
+    } else if (mn == 'celular') {
+      // Bia dá uma espiada rápida no celular
+      const e = ev(6.2, 1, 1);
+      gy += e * 3;
+      gx -= e * 1.2;
+      hrot += e * 0.035;
+    } else if (mn == 'relogio') {
+      // Marcos fica duro na cadeira e confere a hora
+      const e = ev(11, 0.9, 4);
+      sw = 0.35;
+      gy += e * 2.6;
+      gx += e * 3;
+    } else if (mn == 'sono') {
+      // Dani pesca de sono e volta
+      const e = ev(7.5, 2.6, 1);
+      hrot += e * 0.06;
+      lid = 0.8 - e * 0.45;
+    } else if (mn == 'suspiro') {
+      // Cida solta um suspiro comprido
+      const e = ev(9, 2.4, 5);
+      resp += e * 3.4;
+      gy += e * 1.2;
+    } else if (mn == 'esquiva') {
+      // Wesley olha para baixo e só às vezes arrisca o olho no olho
+      const e = ev(5.5, 0.9, 2);
+      gy += 1.7 - e * 1.9;
+      gx = -2.2 + Math.sin(t * 0.5) * 0.8 + e * 2.2;
+      hrot += 0.035;
+    } else if (mn == 'batuque') {
+      // Caio marca o tempo com a cabeça
+      hrot += Math.sin(t * 5.2) * 0.012;
+      resp += Math.abs(Math.sin(t * 5.2)) * 0.6;
+    } else if (mn == 'postura') {
+      // Helô se endireita na cadeira, como no banco
+      sw = 0.35;
+      resp -= ev(10, 1.6, 6) * 2.2;
+    }
+  }
   const vx = k == 'rafael' || k == 'bia' || k == 'lu' ? -1 : 0;
   g.save();
   // cabelo atrás
   const Hy = resp * 0.5;
   g.save();
-  g.translate(120 + Math.sin(t * 0.7) * 0.8, Hy);
-  g.rotate(Math.sin(t * 0.6) * 0.012 + (m < 0 ? 0.02 : 0));
+  g.translate(120 + Math.sin(t * 0.7) * 0.8 * sw + hdx, Hy);
+  g.rotate(Math.sin(t * 0.6) * 0.012 * sw + (m < 0 ? 0.02 : 0) + hrot);
   if (L.hs == 'afro') {
     O(g, 0, 84, 66, h, 60);
     for (let i = 0; i < 11; i++) {
@@ -1642,8 +1862,8 @@ function busto(g, k, m = 0, o = {}) {
   g.restore();
   // cabeça
   g.save();
-  g.translate(120 + Math.sin(t * 0.7) * 0.8, Hy);
-  g.rotate(Math.sin(t * 0.6) * 0.012 + (m < 0 ? 0.02 : 0));
+  g.translate(120 + Math.sin(t * 0.7) * 0.8 * sw + hdx, Hy);
+  g.rotate(Math.sin(t * 0.6) * 0.012 * sw + (m < 0 ? 0.02 : 0) + hrot);
   for (const d of [-1, 1]) {
     O(g, d * 39, 108, 7.5, sd, 11);
     O(g, d * 39.4, 108, 3.6, sdd, 6);
@@ -1735,7 +1955,7 @@ function busto(g, k, m = 0, o = {}) {
   if (L.velho && L.hs != 'boina')
     for (let i = 0; i < 2; i++) Pt(g, 0, ['M', -14, 78 + i * 6, 'Q', 0, 75 + i * 6, 14, 78 + i * 6], sdd + '66', 1.3);
   // olhos
-  const ab = (t + k.length * 0.7) % 4.1 < 0.13 ? 0.06 : m < -0.2 ? 0.74 : m > 0.6 ? 0.86 : 1;
+  const ab = (t + k.length * 0.7) % 4.1 < psc ? 0.06 : (m < -0.2 ? 0.74 : m > 0.6 ? 0.86 : 1) * lid;
   for (const d of [-1, 1]) {
     const ex = d * 16.4,
       ey = 106;
@@ -1762,9 +1982,9 @@ function busto(g, k, m = 0, o = {}) {
       0,
       ['M', -9.6, 1, 'Q', -1 * d * 1.5, -10.6 * ab - 0.4, 9.6, 0.4],
       '#1d1412',
-      ['bia', 'dani', 'lu', 'sonia', 'nair', 'iara', 'cris', 'lurdes'].includes(k) ? 2.7 : 2,
+      ['bia', 'dani', 'lu', 'sonia', 'nair', 'iara', 'cris', 'lurdes', 'cida', 'helo'].includes(k) ? 2.7 : 2,
     );
-    if (['bia', 'dani', 'lu', 'sonia', 'nair', 'iara', 'cris'].includes(k))
+    if (['bia', 'dani', 'lu', 'sonia', 'nair', 'iara', 'cris', 'cida', 'helo'].includes(k))
       Ln(g, 1.8, '#1d1412', d * 9.2, 0.4, d * 12.2, -2.6);
     Pt(g, 0, ['M', -7.6, -7.2 * ab - 2.4, 'Q', 0, -10.8 * ab - 2.4, 7.6, -7.2 * ab - 2.4], sdd + '99', 1.2);
     g.restore();

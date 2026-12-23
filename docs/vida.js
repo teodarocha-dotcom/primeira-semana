@@ -140,10 +140,21 @@ const razao = (k) => (S.b[k] || 0) / Math.max(1, S.mx?.[k] ?? 4 * (S.ns[k] || 0)
   boa = (k) => (S.ns[k] || 0) >= 2 && razao(k) >= 0.6,
   fria = (k) => (S.ns[k] || 0) >= 2 && razao(k) < 0.38;
 const faltaHoje = (w) => {
-  const k = ORD[w][S.day];
+  const k = quem(w);
   return !!k && !S.done[w == 'caps' ? 'acolh' : 'on'] && fria(k) && !S.falt[k];
 };
-const ART = { lurdes: 'a', rafael: 'o', joaquim: 'o', bia: 'a', marcos: 'o', dani: 'a' },
+const ART = {
+    lurdes: 'a',
+    rafael: 'o',
+    joaquim: 'o',
+    bia: 'a',
+    marcos: 'o',
+    dani: 'a',
+    cida: 'a',
+    wesley: 'o',
+    caio: 'o',
+    helo: 'a',
+  },
   curto = (k) => LOOK[k].n.split(',')[0];
 const PMSG = {
   bia: [
@@ -171,6 +182,15 @@ const PMSG = {
 // recados de quem tem vínculo firme com você (no máximo dois por dia)
 function extras() {
   const l = [];
+  // o que volta de uma conversa de dias atrás: um recado só, no primeiro dia em que der
+  {
+    const hoje = ECO.find((e) => S.eco[e[0]] == S.day),
+      e = hoje || ECO.find((q) => S.sem[q[0]] != null && S.eco[q[0]] == null && S.day - S.sem[q[0]] >= q[1]);
+    if (e) {
+      S.eco[e[0]] = S.day;
+      l.push(e[2] + '<small class="eco">ficou de uma conversa sua, ' + (S.day - S.sem[e[0]]) + ' dias atrás</small>');
+    }
+  }
   // no dia seguinte a uma viagem, alguém comenta
   if (S.ult && S.ultd == S.day - 1 && S.ult.km > 5)
     l.push(
@@ -183,13 +203,13 @@ function extras() {
   if (S.volta && S.volta.d == S.day)
     l.push(curto(S.volta.k) + ': “Obrigad' + ART[S.volta.k] + ' por não cobrar. Na próxima eu vou.”');
   Object.keys(PMSG).forEach((k, i) => {
-    if (boa(k) && (S.day + i) % 2 == 0 && ORD.caps[S.day] != k && ORD.on[S.day] != k) l.push(PMSG[k][(S.day >> 1) % 2]);
+    if (boa(k) && (S.day + i) % 2 == 0 && quem('caps') != k && quem('on') != k) l.push(PMSG[k][(S.day >> 1) % 2]);
   });
   return l.slice(0, 2);
 }
 // quando o vínculo está frágil, a pessoa falta uma vez; o que você faz depois conta
 async function falta(w) {
-  const k = ORD[w][S.day],
+  const k = quem(w),
     key = w == 'caps' ? 'acolh' : 'on',
     nm = curto(k);
   S.falt[k] = 1;
@@ -238,8 +258,22 @@ async function falta(w) {
   else await say(`<h2>${g == 3 ? 'Mensagem enviada' : g ? 'Ok' : 'Mensagem enviada'}</h2><p>${fim}</p>`);
 }
 
-/* gente que aparece pela cidade e pelo CAPS quando o vínculo está firme */
+// o que já deu tempo de brotar de uma conversa, e os acontecimentos da semana
+const brotou = (se, d) => S.sem[se] != null && S.day - S.sem[se] >= d,
+  feiraOn = () => wd() > 4 && S.t >= 420 && S.t < 780,
+  showOn = () => wd() == 4 && S.t >= 1200 && S.t < 1410,
+  lurdesNaFeira = () => brotou('banca', 4),
+  joaquimNaFeira = () => brotou('mudas', 4);
+
+/* gente que aparece pela cidade e pelo CAPS: por vínculo firme, pelo dia da semana ou por algo que ficou de uma conversa */
 const CAMT = {
+  lucafe: 'Lu toma um coado antes de abrir a loja. “Chegou uma caixa de rock nacional dos anos 80. Passa lá depois.”',
+  nairpao: 'Nair compra pão para a recepção. “Tem bolo de fubá na copa hoje, doutor. Chega cedo.”',
+  pista: 'Iara passa caminhando depressa, de fone. “Supervisora também precisa de pista de corrida.”',
+  blues: 'Um violeiro toca blues na ponte, com um amplificador de pilha. O riff fica na cabeça.',
+  fila: 'Fila na porta do Porão. Lá dentro alguém afina a guitarra: sexta tem show.',
+  flores: 'Bia escolhe flores amarelas sem olhar o relógio. Ela te vê, sorri e volta para as flores.',
+  caixote: 'Cida come uma tapioca sentada num caixote. Sentada. Ela ergue o copo de caldo de cana.',
   croche: 'Dona Lurdes ensina o ponto alto para duas colegas. Nem olha para a agulha.',
   roda: 'Rafael arruma os instrumentos antes da roda. Ninguém pediu.',
   regador: 'Seu Joaquim rega canteiro por canteiro, conversando baixinho com as mudas.',
@@ -253,13 +287,26 @@ function cameos() {
   const l = [],
     t = S.t,
     w = wd(),
-    h = ORD.caps[S.day];
+    h = quem('caps');
   if (S.sc == 'street' && w > 4 && t > 540 && t < 1030) {
     if (boa('marcos')) l.push({ k: 'marcos', x: 3215, tp: 'bola' });
     if (boa('bia')) l.push({ k: 'bia', x: 3462, tp: 'ler' });
     if (boa('dani')) l.push({ k: 'dani', x: 3300 + Math.sin(T * 0.22) * 46, tp: 'carrinho' });
   }
   if (S.sc == 'bar' && [3, 5, 6].includes(w) && boa('rafael')) l.push({ k: 'rafael', x: 470, tp: 'plateia' });
+  // encontros que mudam com o dia da semana
+  if (S.sc == 'cafe' && (w == 0 || w == 2) && t >= 480 && t < 600) l.push({ k: 'lu', x: 322, tp: 'lucafe' });
+  if (S.sc == 'padaria' && (w == 1 || w == 3) && t < 540) l.push({ k: 'nair', x: 372, tp: 'nairpao' });
+  if (S.sc == 'street') {
+    if (w == 2 && t >= 1020 && t < 1120) l.push({ k: 'iara', x: 3140 + Math.sin(T * 0.3) * 60, tp: 'pista' });
+    if (w == 3 && t >= 930 && t < 1150) l.push({ k: 'musico', x: 1560, tp: 'blues' });
+    if (w == 4 && t >= 1110 && t < 1260) l.push({ k: 'p3', x: 2662, tp: 'fila' });
+  }
+  // na feira de sábado, quem aparece depende do que ficou das conversas
+  if (S.sc == 'feira' && w == 5) {
+    if (brotou('sab', 10)) l.push({ k: 'bia', x: 765, tp: 'flores' });
+    if (brotou('sabcida', 7)) l.push({ k: 'cida', x: 425, tp: 'caixote' });
+  }
   if (S.sc == 'padaria' && t < 660 && boa('joaquim') && h != 'joaquim') l.push({ k: 'joaquim', x: 330, tp: 'pao' });
   if (S.sc == 'caps') {
     if (boa('lurdes') && h != 'lurdes') l.push({ k: 'lurdes', x: 622, tp: 'croche' });
@@ -345,6 +392,44 @@ function drawCameos(dt) {
       Ln(c, 3, '#3c6fb0', px - 8, py, px - 18, py - 6);
       Ln(c, 2, '#3c6fb0', px + 6, py - 4, px + 10, py + 3);
       if (Math.random() < dt * 9) part('gota', px - 19, py - 4, 1, { w: 1, vy: 20, s: 1, l: 0.6 });
+    } else if (q.tp == 'lucafe') {
+      person(c, 'lu', x, FL + 2, 0.98, { f: -1, gole: 'verde', mood: 1 });
+    } else if (q.tp == 'nairpao') {
+      person(c, 'nair', x, FL + 2, 0.98, { f: -1, mood: 1 });
+      Pt(c, '#e8d3a6', ['M', x - 16, FL - 38, 'L', x - 4, FL - 38, 'L', x - 5, FL - 20, 'L', x - 15, FL - 20, 'Z']);
+      for (const k of [-13, -8]) O(c, x + k, FL - 41, 3, '#d9a05c', 5);
+    } else if (q.tp == 'pista') {
+      person(c, 'iara', x, FL + 4, 0.98, { f: Math.cos(T * 0.3) > 0 ? 1 : -1, mv: 1, walk: T * 7, mood: 1 });
+    } else if (q.tp == 'blues') {
+      R(c, x - 46, FL - 22, 24, 26, 3, '#2b2320');
+      O(c, x - 34, FL - 8, 8, '#55585e');
+      O(c, x - 34, FL - 8, 3, '#2b2320');
+      person(c, 'musico', x, FL + 3, 0.98, { f: 1, guit: 1, mood: 1 });
+      O(c, x + 38, FL + 6, 11, '#5b3a2e', 3.4);
+      O(c, x + 38, FL + 3, 6.5, '#7b4a2f', 4);
+      for (const k of [-3, 2]) O(c, x + 38 + k, FL + 2, 1.5, '#f6b93b');
+      if (Math.random() < dt * 2.4) part('nota', x + 18, FL - 58, 1, { s: 0.7 });
+    } else if (q.tp == 'fila') {
+      person(c, 'p1', x - 30, FL + 3, 0.98, { f: 1, mood: 1 });
+      person(c, 'p3', x, FL + 3, 0.98, { f: 1, arm: Math.sin(T * 0.7) > 0.6, mood: 1 });
+      person(c, 'p2', x + 30, FL + 3, 0.98, { f: 1, mood: 1 });
+    } else if (q.tp == 'flores') {
+      person(c, 'bia', x, FL + 2, 0.98, { f: -1, arm: 1, mood: 1 });
+      const fx = x - 23,
+        fy = FL - 66 + b * 0.5;
+      for (const k of [-4, 0, 4]) Ln(c, 1.6, '#3f9a6b', fx, fy + 14, fx + k, fy);
+      for (const k of [
+        [-6, -1],
+        [0, -5],
+        [6, -1],
+        [-2, 3],
+      ])
+        O(c, fx + k[0], fy + k[1], 4.4, '#f6b93b');
+      O(c, fx, fy - 1, 2, '#d8432f');
+    } else if (q.tp == 'caixote') {
+      R(c, x - 18, FL - 20, 34, 22, 2, '#c79a5e');
+      for (const k of [-11, 0, 11]) Ln(c, 1.4, '#8a6d3f', x - 1 + k, FL - 19, x - 1 + k, FL + 1);
+      person(c, 'cida', x - 4, FL + 6, 0.98, { f: 1, sit: 1, gole: 'media', mood: 1, air: 1 });
     } else if (q.tp == 'pao') {
       person(c, 'joaquim', x, FL + 2, 0.98, { f: -1, mood: 1 });
       Pt(c, '#e8d3a6', ['M', x - 16, FL - 38, 'L', x - 4, FL - 38, 'L', x - 5, FL - 20, 'L', x - 15, FL - 20, 'Z']);

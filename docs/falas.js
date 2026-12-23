@@ -844,3 +844,827 @@ const MSGL = [
   'Lu, da Lado B: “Sábado de sol. A estrada está chamando.”',
   'Mãe: “Domingo é dia de não fazer nada. Aprende.”',
 ];
+
+/* ---------- Histórias que continuam ---------- */
+// Cada resposta é [texto, pontos, réplica, tipo, semente].
+// tipo 's' é ficar em silêncio, 'd' é devolver a pergunta; a semente é algo que volta dias depois.
+// Uma fala pode ter duas versões: { se: semente, t: se ela foi plantada, alt: se não foi }.
+const CAP = {
+  lurdes: [
+    [
+      [
+        'A Sônia veio. Sentou do meu lado na oficina e errou o ponto três vezes. Eu ri dela. Depois fiquei com medo de ter rido.',
+        [
+          'O que a senhora viu no rosto dela quando riu?',
+          2,
+          'Ela riu junto. Disse que fazia tempo que não me via mandar em alguma coisa.',
+        ],
+        [
+          'Ficar em silêncio e esperar ela continuar.',
+          1,
+          '...O senhor ficou quieto. Eu também fico, quando não sei se posso ter gostado de uma coisa.',
+          's',
+        ],
+        ['Rir da filha não foi muito gentil, foi?', 0, 'É. Eu sabia que tinha feito coisa errada.'],
+      ],
+      [
+        'Doutor, o senhor acha que eu sou louca?',
+        [
+          'O que essa palavra quer dizer, quando falam dela para a senhora?',
+          2,
+          'Quer dizer “não escute o que ela diz”. E o senhor escuta. Então não deve ser.',
+          'd',
+        ],
+        ['Claro que não, Dona Lurdes!', 1, 'Falou depressa demais. Igual a todo mundo que fica com pena.'],
+        [
+          'O nome do que a senhora tem é esquizofrenia.',
+          0,
+          'Esse nome eu conheço faz quarenta anos. Não foi isso que eu perguntei.',
+        ],
+      ],
+    ],
+    [
+      [
+        {
+          se: 'ofic',
+          t: 'A mesa perto da janela, que a gente combinou, ficou pequena. Agora querem que eu leve o crochê para a feira de sábado. Com banca e tudo.',
+          alt: 'Querem que eu leve o crochê para a feira de sábado. Com banca e tudo. Eu, que nem na oficina tinha coragem.',
+        },
+        [
+          'O que a senhora imagina quando pensa na banca montada?',
+          2,
+          'Um pano azul na frente. E uma plaquinha: “Lurdes”. Sem o “Dona”, que é para parecer loja.',
+          0,
+          'banca',
+        ],
+        ['Vai vender tudo, tenho certeza!', 1, 'E se não vender nada? O senhor volta para buscar comigo?', 0, 'banca'],
+        [
+          'Feira é barulhenta. As vozes podem piorar.',
+          0,
+          'Podem. Em casa elas pioram também, e lá ninguém compra nada.',
+        ],
+      ],
+      [
+        'E se uma voz falar comigo no meio da feira e eu responder alto?',
+        [
+          'O que a senhora já faz, aqui na oficina, quando isso acontece?',
+          2,
+          'Eu digo “agora não, estou trabalhando”. As alunas até acham graça. Na feira eu digo igual.',
+        ],
+        ['Ficar em silêncio.', 0, 'O senhor também não sabe, né. Então estou sozinha nessa.', 's'],
+        [
+          'Ninguém vai reparar, feira é assim mesmo.',
+          1,
+          'Reparam, sim. Mas hoje em dia reparam em todo mundo que fala sozinho de fone.',
+        ],
+      ],
+    ],
+  ],
+  rafael: [
+    [
+      [
+        'Me efetivaram na gráfica. Aí o RH mandou um formulário: “possui alguma condição de saúde?”. Fiquei olhando o quadradinho uns dez minutos.',
+        [
+          'O que cada resposta naquele quadradinho mudaria para você?',
+          2,
+          'Marcar “sim” me dá direito a consulta sem inventar desculpa. Marcar “não” me dá sossego. Acho que eu quero o direito.',
+        ],
+        ['A lei protege você, pode marcar sem medo.', 1, 'A lei é uma coisa. O olhar do encarregado é outra.'],
+        ['Melhor não marcar, vai que te mandam embora.', 0, 'Então é para eu continuar escondido. Beleza.'],
+      ],
+      [
+        'Você vai continuar aqui? Porque trocaram de psicólogo três vezes desde que eu cheguei.',
+        ['Vou. E, se um dia isso mudar, você vai saber por mim, com tempo.', 2, 'Tá. Era só isso. Dá para respirar.'],
+        ['O que te faz perguntar isso hoje?', 0, 'Eu perguntei se você fica. Era sim ou não.', 'd'],
+        ['Isso não depende só de mim, é da prefeitura.', 1, 'Eu sei. Mas podia ter dito que quer ficar.'],
+      ],
+    ],
+    [
+      [
+        {
+          se: 'pand',
+          t: 'Lembra do pandeiro na roda? Virou banda. A gente ensaia no fundo da gráfica. Chamaram a gente para abrir uma sexta no Porão.',
+          alt: 'Montei uma banda com o pessoal da roda. A gente ensaia no fundo da gráfica. Chamaram a gente para abrir uma sexta no Porão.',
+        },
+        [
+          'Como o seu plano entra num dia de palco?',
+          2,
+          'Chegar antes, comer, um canto para respirar. E a minha tia na primeira fila. O plano vai junto, no case do pandeiro.',
+          0,
+          'banda',
+        ],
+        ['Que demais! Eu vou estar lá.', 1, 'Aí já fiquei nervoso de novo. Mas vai, sim.', 0, 'banda'],
+        [
+          'Palco, barulho, noite... não é arriscado para você?',
+          0,
+          'Arriscado é ficar em casa esperando a próxima crise.',
+        ],
+      ],
+      [
+        'Minha mãe quer ir ver. Se eu travar na frente dela, ela nunca mais dorme.',
+        [
+          'Ficar em silêncio e deixar ele pensar.',
+          2,
+          '...Na real, ela já me viu no pior dia da minha vida. Travar num pandeiro ela aguenta. Quem tem medo sou eu. Mas eu aguento também.',
+          's',
+        ],
+        ['Você não vai travar.', 1, 'Você não tem como saber. Mas valeu.'],
+        ['Então talvez seja melhor ela não ir.', 0, 'É. Esconder de novo.'],
+      ],
+    ],
+  ],
+  joaquim: [
+    [
+      [
+        'Ontem tocou a música dela no rádio. Eu... (Ele para, com a mão na boina.)',
+        [
+          'Ficar em silêncio. Esperar o tempo dele.',
+          2,
+          '...Chorei na cozinha, de pé, com o pano de prato na mão. O senhor é o primeiro que não me manda parar.',
+          's',
+          'siljo',
+        ],
+        ['Pode chorar, Seu Joaquim. Faz bem.', 1, 'Eu sei que faz. Mas quando mandam, seca.'],
+        ['Talvez seja melhor desligar o rádio por uns tempos.', 0, 'Desligar o rádio é desligar ela.'],
+      ],
+      [
+        'Meu neto diz que eu preciso “virar a página”. Eu nem terminei de ler esta.',
+        [
+          'Em que parte da página o senhor está?',
+          2,
+          'Na parte em que ela reclama do meu ronco. Ainda quero ler devagar.',
+        ],
+        ['Cada um tem o seu tempo.', 1, 'É o que dizem. Mas depois perguntam quando acaba.'],
+        ['Ele tem razão, já faz bastante tempo.', 0, 'Bastante para quem?'],
+      ],
+    ],
+    [
+      [
+        {
+          se: 'muda',
+          t: 'Aquela muda que eu plantei aqui pegou. Fiz mais vinte em casa, nos copinhos dela. A Nair quer que eu leve para a feira.',
+          alt: 'Fiz vinte mudas em casa, nos copinhos que eram dela. A Nair quer que eu leve para a feira.',
+        },
+        [
+          'O que o senhor gostaria que a pessoa soubesse ao levar uma muda dessas?',
+          2,
+          'Que foi ela que me ensinou sem eu perceber. Vou escrever num papelzinho: “regar de manhã, conversar à tarde”.',
+          0,
+          'mudas',
+        ],
+        ['Ótima ideia, ocupa a cabeça.', 1, 'Não é para ocupar. É para ela continuar por aí.', 0, 'mudas'],
+        ['Vender as coisas dela não vai doer mais?', 0, 'As coisas dela eu guardo. Muda é para dar.'],
+      ],
+      [
+        'O senhor já perdeu alguém?',
+        [
+          'Já. Não é igual, mas sei que não tem atalho. E hoje o tempo aqui é do senhor.',
+          2,
+          'Então o senhor sabe. Não precisava contar mais nada. Obrigado.',
+        ],
+        ['Por que o senhor quer saber?', 1, 'Para saber se estou falando com parede. Deixa.', 'd'],
+        ['Aqui a gente não fala de mim.', 0, 'Desculpe a intromissão.'],
+      ],
+    ],
+  ],
+  bia: [
+    [
+      [
+        'Me ofereceram a coordenação. Minha primeira reação foi abrir a agenda para ver onde cabia. Não cabia. Eu ia encaixar mesmo assim.',
+        [
+          'O que teria de sair da agenda para isso caber? E o que você não aceita tirar?',
+          2,
+          'O sábado eu não tiro. Nem a terapia. Olha só, eu tenho duas coisas inegociáveis. Mês passado eu tinha zero.',
+        ],
+        ['Você merece, trabalhou muito por isso.', 1, 'Mereço. Essa palavra sempre me custa caro.'],
+        ['Recusa. Você sabe que vai se afundar.', 0, 'Você decidiu por mim igual a minha chefe decide.'],
+      ],
+      [
+        'Me fala a verdade: você acha que eu devia aceitar?',
+        [
+          'Se eu respondesse, de quem seria a decisão? O que a sua resposta diz, quando ninguém está olhando?',
+          2,
+          'Diz “sim, mas do meu jeito”: sem celular depois das sete. Vou propor. Se não toparem, a resposta vira outra.',
+          'd',
+        ],
+        ['Acho que sim, com limites.', 1, 'Tá. Era o que eu queria ouvir. Acho. Não sei se era meu.'],
+        ['Não posso te dizer o que fazer.', 0, 'Nossa. Tá bom. Pergunta proibida, anotado.'],
+      ],
+    ],
+    [
+      [
+        {
+          se: 'sab',
+          t: 'Lembra do sábado sem meta? Já são seis. Neste último eu fui à feira e comprei flores. Para ninguém.',
+          alt: 'Fui à feira no sábado e comprei flores. Para ninguém. Foi a primeira coisa sem utilidade que eu comprei em anos.',
+        },
+        [
+          'Como ficou a casa com flores que não são para ninguém?',
+          2,
+          'Ficou com cara de casa de gente. Eu sentei e fiquei olhando. Dez minutos sem produzir nada.',
+        ],
+        ['Ficar em silêncio.', 1, '...Você não vai perguntar das flores? Tudo bem. Eram amarelas.', 's'],
+        ['E o trabalho, como ficou nesse meio-tempo?', 0, 'Puxa. Eu estava falando de flor.'],
+      ],
+      [
+        'Propus a coordenação sem celular depois das sete. Minha chefe respondeu “ok”. De novo. Dessa vez eu dormi.',
+        [
+          'O que mudou entre o primeiro “ok” e este?',
+          2,
+          'O “ok” é o mesmo. Eu é que parei de ler demissão onde só tem duas letras.',
+          0,
+          'ok',
+        ],
+        ['Viu? Era só pedir.', 1, 'Não era “só”. Levei vinte e oito anos e uns meses de terapia.'],
+        ['Cuidado para ela não mudar de ideia.', 0, 'Pronto. Lá se foi o sono de hoje.'],
+      ],
+    ],
+  ],
+  marcos: [
+    [
+      [
+        'A Júlia, minha filha, viu uma mensagem no meu celular. Perguntou quem é “Carla com coração”. Eu disse que era do trabalho.',
+        [
+          'O que você estava protegendo quando respondeu isso?',
+          2,
+          'Ela. Não: eu. Fiquei com medo de ela achar que eu troquei a mãe dela. Vou conversar de verdade no sábado.',
+        ],
+        ['Criança entende mais do que a gente pensa.', 1, 'Entende. Por isso mesmo eu travei.'],
+        ['Mentir para filha é o pior caminho.', 0, 'Eu sei. Não precisava do carimbo.'],
+      ],
+      [
+        'Meu pai foi internado para uns exames. Passei a noite na cadeira do hospital. Ele segurou a minha mão dormindo. (Marcos olha para o lado, fora da câmera.)',
+        ['Ficar em silêncio com ele.', 2, '...Quarenta e um anos. Primeira vez. Eu não tirei a mão.', 's'],
+        ['Que momento bonito.', 1, 'Foi. Mas se eu falar muito, estraga.'],
+        ['E os exames, deram o quê?', 0, 'Nada grave. Não era disso que eu estava falando.'],
+      ],
+    ],
+    [
+      [
+        {
+          se: 'gol',
+          t: 'O futebol de quarta virou sagrado. Semana passada levei a Júlia. Ela ficou no gol comigo e a gente tomou sete.',
+          alt: 'Levei a Júlia num jogo com uns colegas. Ela ficou no gol comigo e a gente tomou sete.',
+        },
+        [
+          'O que ela viu do pai dela naquela quadra?',
+          2,
+          'Um cara que perde rindo. Em casa eu nunca perdia: eu saía da sala.',
+        ],
+        ['Sete gols? Precisa treinar, hein.', 1, 'Ha. Preciso. Mas a graça era outra.'],
+        ['Isso é ambiente para criança?', 0, 'Era o melhor ambiente em que ela me viu este ano.'],
+      ],
+      [
+        'Você acha que eu fui um marido ruim?',
+        [
+          'Que resposta você daria hoje, sendo justo com os dois?',
+          2,
+          'Fui um marido calado. Ruim é outra coisa. Calado eu estou aprendendo a não ser. Disse isso para ela ontem, sem pedir nada em troca.',
+          'd',
+        ],
+        ['Não, você fez o que pôde.', 1, 'Será? Eu podia mais. Mas obrigado.'],
+        ['Pelo que você conta, deixou a desejar.', 0, 'Pois é. Homem resolve sozinho, lembra? Resolvi errado.'],
+      ],
+    ],
+  ],
+  dani: [
+    [
+      [
+        'Primeira febre dele na creche. Me ligaram no meio de uma reunião. Saí correndo e ainda pedi desculpa para todo mundo: para o chefe, para a creche, para o bebê.',
+        [
+          'Se você pudesse devolver uma dessas desculpas, qual seria?',
+          2,
+          'A do chefe. Filho com febre não é falta de educação. A do bebê eu guardo, que essa foi de amor.',
+        ],
+        ['Você fez o que qualquer mãe faria.', 1, 'Fiz. E o pai, que estava a dez minutos de lá, nem ficou sabendo.'],
+        ['Será que não é cedo para ele ficar na creche?', 0, 'Pronto. Mais um na fila para me dizer isso.'],
+      ],
+      [
+        {
+          se: 'difi',
+          t: 'O grupo “Hoje está difícil” tem nove mães agora. Ontem uma escreveu às três da manhã e eu estava acordada. (Ela boceja e pede desculpa.)',
+          alt: 'Ontem uma amiga escreveu às três da manhã: “hoje está difícil”. Eu estava acordada. (Ela boceja e pede desculpa.)',
+        },
+        [
+          'Como é estar do outro lado, sendo a que responde?',
+          2,
+          'Dá um sono bom depois. Parece que o meu cansaço serviu para alguma coisa.',
+        ],
+        ['Ficar em silêncio.', 1, '...Desculpa, acho que eu cochilei de olho aberto. Onde eu estava?', 's'],
+        ['Às três da manhã você devia estar dormindo.', 0, 'Diz isso para ele.'],
+      ],
+    ],
+    [
+      [
+        'Meu marido pegou a lista da geladeira e riscou doze tarefas. Disse “essas são minhas”. Eu fiquei com raiva. Faz sentido?',
+        [
+          'Raiva de quê, se você olhar de perto?',
+          2,
+          'De ter precisado de um papel para ele ver. Mas ele viu. As duas coisas são verdade.',
+        ],
+        ['Faz sentido para você?', 1, 'Se fizesse, eu não perguntava. Mas tá, vou pensar em voz alta...', 'd'],
+        ['Ele ajudou e você ficou com raiva? Assim fica difícil.', 0, 'É. Ingrata. Já ouvi essa da minha sogra.'],
+      ],
+      [
+        'Dormi seis horas seguidas. Acordei em pânico, achando que tinha acontecido alguma coisa. Ele só estava dormindo.',
+        [
+          'O que o seu corpo precisou reaprender nessa noite?',
+          2,
+          'Que silêncio também pode ser notícia boa. Vou demorar. Mas seis horas, gente.',
+          0,
+          'seis',
+        ],
+        ['Que maravilha, seis horas!', 1, 'Maravilha. E o susto ninguém comemora, né.'],
+        ['Você precisa relaxar mais.', 0, 'Ah, é? Não tinha pensado nisso.'],
+      ],
+    ],
+  ],
+};
+// Alta: o último encontro semanal. min é o número de encontros antes dela; fim é o que fica combinado.
+const ALTA = {
+  lurdes: {
+    min: 7,
+    e: [
+      'A Nair falou que o senhor quer conversar sobre eu não precisar mais vir toda semana. Eu fiz alguma coisa errada?',
+      [
+        'Fez muita coisa certa. Vamos olhar juntos o que mudou desde o primeiro dia?',
+        2,
+        'No primeiro dia eu disse que fazia o melhor crochê do bairro. Agora o bairro sabe. Então tá: venho na oficina, e no senhor, só de visita.',
+      ],
+      [
+        'Não, a senhora está de alta. Parabéns!',
+        1,
+        'Alta. Palavra de hospital. Mas, se a porta fica aberta, eu aceito.',
+      ],
+      ['É que tem gente precisando mais do horário.', 0, 'Ah. Então eu saio porque sobro. Entendi.'],
+    ],
+    fim: 'Dona Lurdes segue na oficina de crochê. O atendimento individual fica de porta aberta: ela volta quando quiser.',
+  },
+  rafael: {
+    min: 8,
+    e: [
+      'Marcaram ensaio no horário daqui. Fiquei sem saber como falar isso.',
+      [
+        'Você acabou de falar. O que isso diz sobre o lugar que o CAPS tem hoje na sua semana?',
+        2,
+        'Que virou visita, não muleta. Posso vir só na roda? E, se o primeiro sinal aparecer, eu bato aqui antes.',
+      ],
+      ['Pode faltar, a gente remarca.', 1, 'Não é falta. Acho que é outra coisa. Mas tá.'],
+      ['O tratamento vem antes do ensaio.', 0, 'Achei que o tratamento era para eu ter ensaio.'],
+    ],
+    fim: 'Rafael segue na roda de música, com o plano no bolso. O atendimento individual fica de porta aberta.',
+  },
+  joaquim: {
+    min: 6,
+    e: [
+      {
+        se: 'siljo',
+        t: 'Naquele dia do rádio o senhor não disse nada. Foi a primeira vez que alguém me deixou chorar inteiro. Agora eu queria pedir uma coisa: vir menos.',
+        alt: 'Eu queria pedir uma coisa, e não é desfeita: vir menos.',
+      },
+      [
+        'O que o senhor vai fazer com as manhãs que sobrarem?',
+        2,
+        'Horta na terça, feira no sábado e almoço no neto no domingo. Mas durmo na minha casa. O segundo prato eu guardei. Não joguei: guardei.',
+      ],
+      ['Claro, o senhor está ótimo.', 1, 'Ótimo, não. Mas dou conta. É diferente.'],
+      ['Tem certeza? O luto pode voltar forte.', 0, 'Ela não vai voltar. A saudade eu já sei onde mora.'],
+    ],
+    fim: 'Seu Joaquim segue na horta do CAPS. A porta do atendimento fica aberta.',
+  },
+  bia: {
+    min: 7,
+    e: [
+      'Eu fiz uma planilha. Brincadeira. Mas eu contei: faz três semanas que não tenho nada urgente para trazer. Isso é ruim?',
+      [
+        'O que você acha que isso está dizendo?',
+        2,
+        'Que talvez eu consiga andar sem rodinha. Posso voltar de vez em quando, só para contar como foi? Sem meta.',
+      ],
+      ['É ótimo, você está de alta!', 1, 'Alta. Olha eu ganhando um troféu de novo. Mas aceito.'],
+      ['Sempre tem alguma coisa para trabalhar.', 0, 'Trabalhar. Você usou justamente essa palavra.'],
+    ],
+    fim: 'Bia encerra as sessões semanais. Combinaram um retorno de vez em quando, sem meta.',
+  },
+  marcos: {
+    min: 9,
+    e: [
+      'Minha irmã perguntou se eu ainda “preciso” vir. Respondi que agora eu venho porque quero. Aí pensei: e se eu quiser parar?',
+      [
+        'Como seria parar sem sumir, diferente do que você fez com outras coisas?',
+        2,
+        'Avisando. Agradecendo. Marcando uma volta. Olha eu fazendo uma despedida direito pela primeira vez.',
+      ],
+      ['Você pode parar quando quiser.', 1, 'Eu sei que posso. Queria era saber fazer.'],
+      ['Acho cedo. Você ainda tem muito a resolver.', 0, 'Resolver. Sozinho ou acompanhado, sempre devendo.'],
+    ],
+    fim: 'Marcos encerra as sessões semanais com uma despedida de verdade. Deixou uma volta marcada.',
+  },
+  dani: {
+    min: 7,
+    e: [
+      'Hoje eu quase esqueci da sessão. Antes eu contava os dias. Fiquei com vergonha de quase esquecer.',
+      [
+        'O que cabia na sua semana antes, e o que cabe agora?',
+        2,
+        'Antes cabia só sobreviver até quinta. Agora tem trabalho, o grupo, um café sozinha. Acho que eu vim hoje me despedir sem saber.',
+      ],
+      ['Esquecer é bom sinal!', 1, 'É? Então por que deu vontade de chorar? ...Tá, é bom sinal mesmo.'],
+      ['Compromisso é compromisso, Dani.', 0, 'Mais uma coisa na lista de quem eu decepcionei.'],
+    ],
+    fim: 'Dani encerra as sessões semanais. O grupo das mães continua, e ela sabe onde te achar.',
+  },
+};
+// Sementes das duas primeiras semanas: a melhor resposta de certas conversas volta dias depois
+const SEED = {
+  'lurdes:1': [0, 'ofic'],
+  'rafael:1': [0, 'pand'],
+  'joaquim:1': ['muda', 0],
+  'bia:2': [0, 'sab'],
+  'marcos:1': [0, 'gol'],
+  'dani:1': [0, 'difi'],
+};
+// O que volta: [semente, dias depois, recado]
+const ECO = [
+  [
+    'ofic',
+    10,
+    'Nair: “A mesa perto da janela, que a Dona Lurdes combinou com o senhor, virou ponto de encontro. Tem lista de espera para o ponto alto.”',
+  ],
+  [
+    'pand',
+    10,
+    'Nair: “Lembra do pandeiro que o Rafael aceitou tocar? Agora é ele quem ensina o ritmo para quem chega novo na roda.”',
+  ],
+  ['muda', 10, 'Nair: “A muda do Seu Joaquim pegou. Ele mede com o dedo toda manhã e anota num caderninho.”'],
+  [
+    'sab',
+    10,
+    'Bia: “Sábado sem meta número três. Descobri que gosto de pão de queijo e de não fazer nada na praça. Quem diria.”',
+  ],
+  ['gol', 10, 'Marcos: “Lembra do futebol que eu ia desmarcar? Me promoveram a zagueiro. Tomamos só dois.”'],
+  ['difi', 10, 'Dani: “Aquele ‘hoje está difícil’ virou grupo. Somos seis mães. Regra única: ninguém dá conselho.”'],
+  [
+    'banca',
+    4,
+    'Nair: “Sábado tem banca da Dona Lurdes na feira. Pano azul e plaquinha, do jeito que ela descreveu para o senhor.”',
+  ],
+  [
+    'banda',
+    3,
+    'Nair: “O Rafael pediu para avisar: sexta a banda dele abre o show no Porão. Disse que o plano vai no case do pandeiro.”',
+  ],
+  [
+    'mudas',
+    4,
+    'Nair: “Seu Joaquim vai levar as mudas para a feira de sábado. Cada uma com um papelzinho: regar de manhã, conversar à tarde.”',
+  ],
+  [
+    'siljo',
+    12,
+    'Nair: “Seu Joaquim contou na roda que chorou ‘inteiro’ pela primeira vez. Disse que foi porque ninguém mandou parar.”',
+  ],
+  ['ok', 9, 'Bia: “Marcaram reunião às 19h30. Respondi que não posso. Sabe o que veio de volta? ‘ok’. Dormi bem.”'],
+  ['seis', 8, 'Dani: “Sete horas seguidas. Acordei sem pânico. Fiquei olhando ele dormir e voltei para a cama.”'],
+  ['sabcida', 7, 'Nair: “A Cida veio de cabelo arrumado. Disse que sábado agora é dos irmãos.”'],
+  [
+    'mural',
+    7,
+    'Nair: “O Wesley terminou a parede da oficina. É um ônibus visto de cima, pequenininho. Todo mundo para para olhar.”',
+  ],
+  [
+    'caio',
+    7,
+    'Caio: “Sexta a minha banda abre o show no Porão. Oito metros. Se você for, fica no fundo: era lá que eu ficava.”',
+  ],
+  ['biblio', 7, 'Helô: “Terça agora tem crachá. De papel, escrito com canetinha: Tia Helô.”'],
+];
+
+/* ---------- Gente nova, que chega quando alguém recebe alta ---------- */
+TALK.cida = [
+  [
+    [
+      'O posto me mandou para cá porque eu choro no ônibus. Mas eu não tenho tempo de adoecer: minha mãe tem Alzheimer e só eu cuido.',
+      [
+        'Quem cuida de você enquanto você cuida dela?',
+        2,
+        '...Ninguém nunca perguntou isso. A resposta é a televisão ligada, de madrugada.',
+      ],
+      ['Você é uma guerreira.', 1, 'Guerreira. Todo mundo fala isso e ninguém pega um turno.'],
+      ['Você precisa pensar em você primeiro.', 0, 'E deixo minha mãe com quem? Fácil falar.'],
+    ],
+    [
+      'Ontem ela me chamou de “moça”. Perguntou se eu tinha visto a filha dela.',
+      [
+        'Ficar em silêncio. Deixar a frase pousar.',
+        2,
+        '...Eu disse que a filha já vinha. Fui chorar no tanque e voltei sendo a moça. Aqui eu posso ser a filha um pouquinho?',
+        's',
+      ],
+      ['Deve doer demais.', 1, 'Dói. Mas não tenho onde pôr.'],
+      ['É a doença, não leve para o lado pessoal.', 0, 'Eu sei que é a doença. Sou eu que dou o remédio.'],
+    ],
+  ],
+  [
+    [
+      'Tenho dois irmãos. Mandam dinheiro e mensagem de “força, mana”. Eu queria era um sábado.',
+      [
+        'Como seria pedir esse sábado com todas as letras?',
+        2,
+        '“Sábado é de vocês. Eu volto às seis.” Nossa. Falei alto. Dá para mandar assim mesmo?',
+        0,
+        'sabcida',
+      ],
+      ['Eles deviam ter vergonha.', 1, 'Deviam. Mas vergonha não dá banho em ninguém.'],
+      ['Família é assim mesmo, não adianta esperar.', 0, 'Então é para eu aguentar calada. Isso eu já sei fazer.'],
+    ],
+    [
+      'Tem dia em que eu queria que a doença dela acabasse logo, essa espera toda. Pensar isso faz de mim uma filha ruim?',
+      [
+        'Faz de você uma filha cansada, que ama e está no limite. O que esse pensamento está pedindo?',
+        2,
+        'Pede descanso. Não pede que ela vá embora. Eu precisava ouvir a diferença.',
+      ],
+      ['O que você acha?', 1, 'Acho que sou. Por isso perguntei para alguém estudado.', 'd'],
+      ['Não pense assim, sua mãe precisa de você.', 0, 'Eu sei que precisa. É só disso que eu sei.'],
+    ],
+  ],
+];
+SEG.cida = [
+  [
+    [
+      {
+        se: 'sabcida',
+        t: 'Mandei a mensagem do sábado. Meu irmão veio. Dobrou a fralda ao contrário e deixou a mãe ver novela até tarde. Eu fui à feira sozinha.',
+        alt: 'Meu irmão apareceu num sábado, sem eu pedir. Dobrou a fralda ao contrário. Eu fui à feira sozinha.',
+      },
+      [
+        'Como foi andar na feira sem relógio?',
+        2,
+        'Comprei um pastel e comi sentada. Sentada! Depois fiquei com culpa. Depois comi outro.',
+      ],
+      ['Viu como dá para confiar neles?', 1, 'Confiar é muito. Mas um sábado eu aceito.'],
+      ['Ele precisa aprender a fazer direito.', 0, 'Se eu for ensinar, não saio de casa.'],
+    ],
+  ],
+  [
+    [
+      'Tem um grupo de familiares aqui, às quintas. Eu fui. Uma senhora contou a minha vida inteira com outras palavras.',
+      [
+        'O que mudou ao ouvir a sua história na boca de outra pessoa?',
+        2,
+        'Que não é defeito meu. É peso mesmo. E peso se divide.',
+      ],
+      ['Que bom, continue indo.', 1, 'Vou. Se o meu irmão ficar com a mãe.'],
+      ['Cuidado para não ficar só reclamando lá.', 0, 'Reclamar é o que eu não faço há seis anos.'],
+    ],
+  ],
+];
+TALK.wesley = [
+  [
+    [
+      'Minha mãe que marcou. Eu só vim para ela parar de chorar. (Ele senta na ponta da cadeira, de capuz.)',
+      [
+        'Já que você veio, tem alguma coisa daqui que valeria a pena para você?',
+        2,
+        'Conseguir pegar o ônibus sem achar que vou morrer. Mas isso não tem jeito.',
+      ],
+      ['Ficar em silêncio.', 1, '...Vai ficar me olhando? Tá. Eu também sei ficar quieto.', 's'],
+      ['Sua mãe só quer o seu bem.', 0, 'Todo mundo quer. Ninguém pergunta o que eu quero.'],
+    ],
+    [
+      'Falaram que é frescura. Que na minha idade o meu pai já trabalhava de servente.',
+      [
+        'E o que acontece no seu corpo quando a crise vem?',
+        2,
+        'O peito fecha, a mão formiga, o ônibus fica do tamanho de uma caixa. Você é o primeiro que pergunta como é, em vez de por quê.',
+      ],
+      ['Não é frescura, é pânico. Tem tratamento.', 1, 'Tá. Pelo menos tem nome.'],
+      ['Seu pai tem um pouco de razão: enfrentar ajuda.', 0, 'Sabia. Valeu, tchau.'],
+    ],
+  ],
+  [
+    [
+      'Eu desenho. No caderno, só. (Ele mostra de longe e fecha depressa.) Ninguém vê.',
+      [
+        'O que você escolheria me mostrar, se fosse uma página só?',
+        2,
+        'Esta. É o ônibus. Mas visto de cima, pequenininho. De cima ele não assusta.',
+        0,
+        'mural',
+      ],
+      ['Você tem talento, devia postar!', 1, 'Postar para os outros zoarem? Não.'],
+      ['Desenho é um bom passatempo. E a faculdade?', 0, 'Trancada. Igual ao caderno.'],
+    ],
+    [
+      'Você já teve isso? Crise?',
+      [
+        'Já senti medo grande, sim. O seu eu quero conhecer pelo que você me conta.',
+        2,
+        'Justo. Achei que ia dizer que entende. Ninguém entende. Mas você pergunta.',
+      ],
+      ['O que mudaria para você saber disso?', 1, 'Sei lá. Saber se você é gente.', 'd'],
+      ['Isso não vem ao caso.', 0, 'Beleza. Então eu também não conto mais nada.'],
+    ],
+  ],
+];
+SEG.wesley = [
+  [
+    [
+      {
+        se: 'mural',
+        t: 'A Nair viu a página do ônibus e me deu uma parede da oficina de arte. Uma parede. Fui de ônibus comprar tinta. Dois pontos só. Desci tremendo.',
+        alt: 'Fui de ônibus comprar tinta para a oficina de arte. Dois pontos só. Desci tremendo.',
+      },
+      [
+        'Dois pontos. O que você fez dentro do ônibus para chegar ao segundo?',
+        2,
+        'Desenhei ele de cima, na cabeça. Pequenininho. Funcionou até a porta abrir.',
+      ],
+      ['Parabéns, na próxima você vai mais longe!', 1, 'Calma. Deixa eu curtir os dois pontos.'],
+      ['Só dois? Ainda falta muito.', 0, 'Eu sei quanto falta.'],
+    ],
+  ],
+  [
+    [
+      'Meu pai foi ver a parede. Ficou um tempão parado. Depois perguntou quanto custa a tinta.',
+      [
+        'O que você ouviu dentro dessa pergunta?',
+        2,
+        'Que ele não sabe pedir desculpa, mas sabe comprar tinta. Aceitei as duas latas.',
+      ],
+      ['Ele está orgulhoso de você.', 1, 'Será? Ele não falou isso.'],
+      ['Você devia ter explicado a doença para ele.', 0, 'Para ele dizer que é frescura de novo?'],
+    ],
+  ],
+];
+TALK.caio = [
+  [
+    [
+      'Eu tenho doze músicas gravadas no quarto. Ninguém ouviu. Toda vez que eu vou postar, acho um defeito novo.',
+      [
+        'O que o defeito te poupa de descobrir?',
+        2,
+        'Se elas são boas. Ou se são ruins. Enquanto estão no HD, são as duas coisas. Que frase horrível, cara.',
+      ],
+      ['Aposto que são ótimas.', 1, 'Você nem ouviu. Mas obrigado, acho.'],
+      ['Perfeccionismo é desculpa para não fazer.', 0, 'Uau. Meu pai fala igualzinho.'],
+    ],
+    [
+      'Posso te mandar uma? Para você dizer se presta?',
+      [
+        'Posso ouvir. Mas antes: o que você quer que aconteça depois que alguém ouvir?',
+        2,
+        'Quero que a pessoa peça outra. Só isso. Nem precisa elogiar.',
+        'd',
+      ],
+      ['Manda! Eu adoro rock.', 1, 'Tá... agora fiquei com medo de você não gostar.'],
+      ['Não seria ético eu avaliar o seu trabalho.', 0, 'Tá bom. Era só uma música.'],
+    ],
+  ],
+  [
+    [
+      'Tem palco aberto no Porão. Eu fui três vezes. Fiquei no fundo, com a guitarra no case.',
+      [
+        'O que acontece entre o fundo do bar e o palco?',
+        2,
+        'Uns oito metros e a cara do meu pai dizendo “isso não dá camisa”. Oito metros dá para andar.',
+        0,
+        'caio',
+      ],
+      ['Na próxima você sobe, tenho certeza.', 1, 'Você tem. Eu ainda não.'],
+      ['Se é para sofrer assim, talvez não seja para você.', 0, 'É. Deve ser isso.'],
+    ],
+    [
+      'Toquei uma música para a minha vó, no telefone. Ela disse que parecia “aquele rapaz do rádio”. (Ele ri e fica quieto.)',
+      [
+        'Ficar em silêncio, sorrindo.',
+        2,
+        '...Ela não sabe o nome de nenhum rapaz do rádio. Era elogio puro. Toquei até o fim, sem parar para pedir desculpa.',
+        's',
+      ],
+      ['Vó é sempre plateia garantida.', 1, 'É. Mas valeu igual.'],
+      ['Sua vó não conta como público.', 0, 'Para mim contou.'],
+    ],
+  ],
+];
+SEG.caio = [
+  [
+    [
+      {
+        se: 'caio',
+        t: 'Andei os oito metros. Subi no palco aberto. Errei a segunda estrofe e inventei outra na hora. Aplaudiram.',
+        alt: 'Subi no palco aberto do Porão. Errei a segunda estrofe e inventei outra na hora. Aplaudiram.',
+      },
+      [
+        'O que você fez de diferente com o erro, desta vez?',
+        2,
+        'Segui tocando. No quarto eu apagava a faixa. No palco não tem como apagar, e foi isso que salvou.',
+      ],
+      ['Eu sabia que você ia conseguir.', 1, 'Eu não sabia. Por isso valeu.'],
+      ['Errar a letra é falta de ensaio.', 0, 'Era nervoso. Mas tá.'],
+    ],
+  ],
+  [
+    [
+      'Postei três músicas. Uma tem 41 plays. Eu sei de cor, porque olho de hora em hora.',
+      [
+        'O que os 41 te dizem, e o que você queria que dissessem?',
+        2,
+        'Dizem que 41 pessoas ouviram até o fim. Eu queria que dissessem que eu presto. Talvez seja a mesma coisa.',
+      ],
+      ['Logo vira mil!', 1, 'E se não virar?'],
+      ['Número não quer dizer nada.', 0, 'Para mim, hoje, quer.'],
+    ],
+  ],
+];
+TALK.helo = [
+  [
+    [
+      'Me aposentei. Trinta e dois anos de banco. Fizeram bolo e me deram um relógio. Para que eu quero relógio agora?',
+      [
+        'O que as horas marcavam antes, e o que marcam hoje?',
+        2,
+        'Marcavam que precisavam de mim às oito. Agora marcam que são oito. Só isso.',
+      ],
+      ['Agora é hora de aproveitar a vida!', 1, 'Todo mundo diz isso. Ninguém explica como.'],
+      [
+        'Tem gente que daria tudo para se aposentar.',
+        0,
+        'Eu sei. Por isso não reclamo com ninguém. Só com você, e olhe lá.',
+      ],
+    ],
+    [
+      'Terça-feira é o pior dia. Segunda ainda parece folga. Na terça eu ponho a roupa do banco e fico sentada na cozinha.',
+      [
+        'O que a roupa do banco faz por você, na cozinha?',
+        2,
+        'Me deixa com cara de alguém. De pijama eu fico transparente.',
+      ],
+      [
+        'Ficar em silêncio.',
+        1,
+        '...Travou a ligação? Ah, não, você está aí. Desculpe: no banco, silêncio era sistema fora do ar.',
+        's',
+      ],
+      ['Guarde essa roupa, isso só prolonga a tristeza.', 0, 'Eu não disse que estava triste.'],
+    ],
+  ],
+  [
+    [
+      'Meu marido quer viajar. Eu não quero. Passei a vida esperando as férias e, agora que tudo é férias, eu quero uma segunda-feira.',
+      [
+        'Que segunda-feira seria essa, se você pudesse inventar?',
+        2,
+        'Uma com hora para chegar em algum lugar. Onde alguém note se eu faltar. Tem uma biblioteca aqui perto pedindo voluntário.',
+        0,
+        'biblio',
+      ],
+      ['Viajar pode fazer bem.', 1, 'Pode. Depois eu volto e a cozinha continua lá.'],
+      ['Você está sendo ingrata com ele.', 0, 'Estou. Com todo mundo, pelo visto.'],
+    ],
+    [
+      'Você é novo. Acha mesmo que entende uma velha de cinquenta e oito?',
+      [
+        'Talvez não entenda. Por isso eu pergunto, e você me corrige quando eu errar.',
+        2,
+        'Hum. No banco, estagiário que admitia que não sabia ia longe. Pode perguntar.',
+      ],
+      ['O que te preocupa na minha idade?', 1, 'Que você me ache um caso simples. “Aposentada entediada.”', 'd'],
+      ['Tenho formação para atender qualquer idade.', 0, 'Certo. Diploma eu também tinha.'],
+    ],
+  ],
+];
+SEG.helo = [
+  [
+    [
+      {
+        se: 'biblio',
+        t: 'Fui à biblioteca. Me deram um crachá de papel e a seção infantil. Terça de manhã. Justo a terça.',
+        alt: 'Arrumei um trabalho voluntário numa biblioteca. Terça de manhã. Justo a terça.',
+      },
+      [
+        'Como foi ter hora para chegar de novo?',
+        2,
+        'Cheguei vinte minutos antes, de puro costume. Um menino perguntou se eu era a “tia dos livros”. Sou. Pelo visto sou.',
+      ],
+      ['Que ótimo, você achou uma ocupação.', 1, 'Ocupação eu tinha no banco. Disto aqui eu ainda não sei o nome.'],
+      ['Trabalhar de graça depois de aposentada?', 0, 'De graça, não. Me pagaram com um desenho.'],
+    ],
+  ],
+  [
+    [
+      'Fiz a viagem com o meu marido. Três dias. No segundo eu ri tanto que ele perguntou se eu estava bem.',
+      [
+        'O que apareceu nesse riso que andava guardado?',
+        2,
+        'A Helô de antes do crachá. Ela é meio boba. Meu marido casou com ela, não com a gerente.',
+      ],
+      ['Viu? Viajar fez bem.', 1, 'Fez. Mas não foi a viagem, foi o riso.'],
+      ['Então o problema era só falta de passeio.', 0, 'Se fosse, eu não precisava de você.'],
+    ],
+  ],
+];
+// quem entra na vaga de quem teve alta, em cada lugar
+const FILA = { caps: ['cida', 'wesley'], on: ['caio', 'helo'] },
+  ORIG = { caps: ['lurdes', 'rafael', 'joaquim'], on: ['bia', 'marcos', 'dani'] };

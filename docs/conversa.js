@@ -110,6 +110,72 @@ function fundo(g, w, h, k, tp) {
       jan(w * 0.06, h * 0.1, w * 0.2, h * 0.27, '#7b4a2f');
       o(w * 0.72, h * 0.1, w * 0.25, h * 0.27, 3, '#7b4a2f');
       Ln(g, 2, '#5b3a2e', w * 0.845, h * 0.11, w * 0.845, h * 0.36);
+    } else if (k == 'caio') {
+      // quarto que virou estúdio: espuma na parede, luzinhas e a guitarra pendurada
+      gr('#3d3654', '#28243a');
+      for (let i = 0; i < 4; i++)
+        for (let j = 0; j < 3; j++) {
+          o(w * 0.05 + i * 21, h * 0.14 + j * 21, 19, 19, 2, (i + j) % 2 ? '#4a4266' : '#332d49');
+          O(g, w * 0.05 + i * 21 + 9.5, h * 0.14 + j * 21 + 9.5, 4, '#00000022');
+        }
+      Pt(g, 0, ['M', 0, 12, 'Q', w * 0.5, 34, w, 10], '#17141f', 1.2);
+      for (let i = 0; i < 12; i++) {
+        const u = (i + 0.5) / 12;
+        O(
+          g,
+          w * u,
+          12 * (1 - u) * (1 - u) + 68 * u * (1 - u) + 10 * u * u + 3,
+          3,
+          ['#ffd98a', '#ff8a6d', '#8fe3d8'][i % 3],
+        );
+      }
+      const gx = w * 0.85,
+        gy = h * 0.34;
+      Ln(g, 5.5, '#8a5a36', gx, gy - 50, gx, gy + 8);
+      o(gx - 6, gy - 64, 12, 15, 3, '#1c1820');
+      O(g, gx, gy + 8, 13, '#d8432f', 12);
+      O(g, gx, gy + 26, 19, '#d8432f', 20);
+      O(g, gx + 3, gy + 26, 8, '#fff6e6', 11);
+      for (const d of [-1.6, 0, 1.6]) Ln(g, 0.7, '#e8e4dc', gx + d, gy - 50, gx + d, gy + 34);
+      o(gx - 3, gy - 70, 6, 5, 1, '#c9ced4');
+    } else if (k == 'helo') {
+      // sala arrumada: o relógio da despedida na parede, marcando oito horas
+      gr('#ece4d2', '#d3c8ae');
+      jan(w * 0.72, h * 0.14, w * 0.2, h * 0.32, '#fff6e6');
+      for (const d of [0, 1])
+        Pt(g, '#b5527acc', [
+          'M',
+          w * (0.7 + d * 0.24),
+          h * 0.1,
+          'Q',
+          w * (0.74 + d * 0.16),
+          h * 0.32,
+          w * (0.7 + d * 0.24),
+          h * 0.54,
+          'L',
+          w * (0.76 + d * 0.12),
+          h * 0.1,
+          'Z',
+        ]);
+      const rx = w * 0.16,
+        ry = h * 0.3;
+      O(g, rx, ry, 24, '#7b4a2f');
+      O(g, rx, ry, 20, '#fff6e6');
+      for (let i = 0; i < 12; i++)
+        O(g, rx + Math.sin(i * 0.5236) * 16, ry - Math.cos(i * 0.5236) * 16, i % 3 ? 0.9 : 1.8, '#5b3a2e');
+      Ln(g, 2.4, '#2b2320', rx, ry, rx - 9, ry + 5.2);
+      Ln(g, 1.6, '#2b2320', rx, ry, rx, ry - 14);
+      O(g, rx, ry, 2, '#d8432f');
+      o(w * 0.06, h * 0.62, w * 0.24, 5, 1, '#8a6d55');
+      for (let i = 0; i < 6; i++)
+        o(
+          w * 0.07 + i * 9,
+          h * 0.62 - 20 + ((i * 5) % 6),
+          7,
+          20 - ((i * 5) % 6),
+          1,
+          ['#3c6fb0', '#c2417a', '#f6b93b', '#2f7d5b'][i % 4],
+        );
     } else {
       gr('#f3dfe2', '#d9b3bd');
       for (let i = 0; i < 4; i++) {
