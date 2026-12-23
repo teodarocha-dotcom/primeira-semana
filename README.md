@@ -12,6 +12,10 @@ Em casa moram a Day, professora de inglês que estuda para concurso, e a Pipoca,
 
 A cidade é inspirada em Três Corações, sem copiar rua por rua: a Matriz azul e branca (com piso xadrez só do lado de dentro), a praça com estacionamento, coreto e banda no domingo, a Casa da Cultura, o Café do Pedrinho de parede amarela e quatro portas altas, o monumento dos três corações, a ponte do Rio Verde com capivaras, os morros de cafezal ao fundo e a saída pela Fernão Dias rumo à serra de São Thomé. Pessoas, pacientes e histórias são inventados. As falas saem em mineirês: o texto é escrito em português corrente e ganha o sotaque na hora de aparecer.
 
+**Abertura.** A tela inicial leva a uma introdução de seis páginas, que conta a história, explica as missões e mostra os controles. Dá para pular, e para rever em “Como se joga”.
+
+**Jogar na TV.** Em “Jogar na TV”, o celular (Android) espelha a tela num Chromecast pelo app Google Home e vira o controle: tela cheia deitada, a metade esquerda é o direcional (deslizar o dedo anda, escolhe respostas e move pelos menus) e a metade direita é o botão de agir. Deslizar para baixo na rua abre o celular do jogo. Os minijogos e a estrada também respondem ao controle. “Sair do modo TV”, no alto da tela, volta ao toque direto. No computador, setas, Enter e Esc fazem o mesmo.
+
 Roda direto no navegador, sem instalar nada e sem servidor: é só HTML, JavaScript e desenho em canvas. O progresso fica salvo no aparelho de quem joga.
 
 ## Estrutura
@@ -26,6 +30,7 @@ Roda direto no navegador, sem instalar nada e sem servidor: é só HTML, JavaScr
   - `estrada.js`: a viagem de moto pela estrada (desvio entre pista e acostamento) e as paradas a pé: café, mirante, eletroposto e praia.
   - `falas.js`: todos os textos e diálogos.
   - `jogo.js`: regras, minijogos, celular e laço principal.
+  - `controle.js`: modo TV (o celular como controle), foco navegável nos menus e teclado.
   - `som.js`: trilha sonora de rock e efeitos, gerados na hora.
   - `sw.js` e `manifest.json`: instalar na tela inicial e jogar sem internet.
 - `wrangler.jsonc`: configuração opcional, para publicar também na Cloudflare.

@@ -1991,7 +1991,7 @@ function celular() {
       ['off', 'Silêncio', 'só os sons do jogo'],
     ];
     h =
-      `<div class="cfg" style="margin:0 0 12px"><button id="bvol">Música: ${S.vol >= 1 ? 'alta' : S.vol >= 0.65 ? 'média' : 'baixa'}</button><button id="bsfx">Efeitos: ${S.sfx ? 'ligados' : 'desligados'}</button></div><p class="sm">O que toca no seu fone:</p>` +
+      `<div class="cfg" style="margin:0 0 12px"><button id="bvol">Música: ${S.vol >= 1 ? 'alta' : S.vol >= 0.65 ? 'média' : 'baixa'}</button><button id="bsfx">Efeitos: ${S.sfx ? 'ligados' : 'desligados'}</button><button id="btv" style="grid-column:1/-1">Modo TV: ${TV ? 'ligado' : 'desligado'}</button></div><p class="sm">O que toca no seu fone:</p>` +
       l
         .map(
           (q) =>
@@ -2074,6 +2074,12 @@ function celular() {
       Som.cfg(S.vol, S.sfx);
       click();
       save();
+      celular();
+    };
+  if ($('btv'))
+    $('btv').onclick = () => {
+      click();
+      tvLiga(!TV);
       celular();
     };
   if ($('bsfx'))
@@ -2361,26 +2367,49 @@ async function horta() {
     er = 0;
   const pos = (i) => [bw * (0.2 + (i % 3) * 0.3), bh * (i < 3 ? 0.45 : 0.88)];
   await new Promise((done) => {
+    const cuida = (i) => {
+        const p = B[i];
+        if (p.s) {
+          ok++;
+          p.z = 0.5;
+          p.zt = p.s;
+          p.s = 0;
+          p.t = rnd(0.7, 2.2);
+          good();
+        } else {
+          er++;
+          p.er = 0.4;
+          snd(150, 0.15);
+        }
+      },
+      kd = (e) => {
+        if (!m.isConnected) return removeEventListener('keydown', kd);
+        const k = e.key,
+          n = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -3, ArrowDown: 3 }[k];
+        if (n) {
+          e.preventDefault();
+          if (sel < 0) sel = 1;
+          else if (
+            Math.abs(n) == 3
+              ? sel + n >= 0 && sel + n < 6
+              : Math.floor((sel + n) / 3) == Math.floor(sel / 3) && sel + n >= 0
+          )
+            sel += n;
+        } else if ((k == ' ' || k == 'Enter') && !e.repeat) {
+          e.preventDefault();
+          if (sel < 0) sel = 1;
+          else cuida(sel);
+        }
+      };
+    let sel = TV ? 1 : -1;
+    addEventListener('keydown', kd);
     m.onpointerdown = (e) => {
       const b = m.getBoundingClientRect(),
         x = e.clientX - b.left,
         y = e.clientY - b.top;
       B.forEach((p, i) => {
         const [a, q] = pos(i);
-        if (Math.abs(x - a) < bw * 0.14 && y < q + 18 && y > q - 90) {
-          if (p.s) {
-            ok++;
-            p.z = 0.5;
-            p.zt = p.s;
-            p.s = 0;
-            p.t = rnd(0.7, 2.2);
-            good();
-          } else {
-            er++;
-            p.er = 0.4;
-            snd(150, 0.15);
-          }
-        }
+        if (Math.abs(x - a) < bw * 0.14 && y < q + 18 && y > q - 90) cuida(i);
       });
     };
     laco(m, (dt) => {
@@ -2411,6 +2440,17 @@ async function horta() {
         );
       R(g, 12, 10, bw - 24, 7, 4, '#ffffff88');
       R(g, 12, 10, (bw - 24) * Math.max(0, tm / 26), 7, 4, '#d8432f');
+      if (sel >= 0) {
+        const [x, y] = pos(sel);
+        g.strokeStyle = '#f6b93b';
+        g.lineWidth = 4;
+        g.setLineDash([9, 6]);
+        g.lineDashOffset = -T * 22;
+        g.beginPath();
+        g.roundRect(x - bw * 0.15, y - 92, bw * 0.3, 112, 16);
+        g.stroke();
+        g.setLineDash([]);
+      }
       B.forEach((p, i) => {
         const [x, y] = pos(i),
           L = bw * 0.135;
@@ -2496,6 +2536,7 @@ async function horta() {
         }
       });
       if (tm <= 0) {
+        removeEventListener('keydown', kd);
         done();
         return false;
       }
@@ -2511,8 +2552,10 @@ async function horta() {
 // ritmo: uma ou três pistas
 async function ritmo({ lanes, pat, bt, back, hit, cor, ppl }) {
   P.jogo = 1;
+  P.ctl = lanes > 1 ? { u: '1', a: '2', d: '3' } : null;
   trilha();
-  const nomes = ['Grave', 'Médio', 'Agudo'],
+  // no modo TV, o nome de cada pista diz o gesto que a toca
+  const nomes = TV ? ['↑ Grave', 'Toque: Médio', '↓ Agudo'] : ['Grave', 'Médio', 'Agudo'],
     { m, g, bw, bh } = tela(
       lanes > 1
         ? '<div class="pots tr">' +
@@ -2628,6 +2671,7 @@ async function ritmo({ lanes, pat, bt, back, hit, cor, ppl }) {
     });
   });
   P.jogo = 0;
+  P.ctl = null;
   return ok / N.length;
 }
 async function music() {
@@ -3489,8 +3533,8 @@ const marcaMis = (x, y) => {
     },
   ];
 // passa as páginas; no fim, começa o jogo (ou volta para a tela inicial, quando é só para rever)
-function intro(aoFim, soVer) {
-  const pgs = INTRO.filter((p) => !(soVer && p.nome)),
+function intro(aoFim, soVer, outras, rotulo) {
+  const pgs = outras || INTRO.filter((p) => !(soVer && p.nome)),
     I = $('intro');
   let i = 0;
   const mostra = () => {
@@ -3503,7 +3547,7 @@ function intro(aoFim, soVer) {
       $('itx').innerHTML = p.t;
       $('inm').hidden = !p.nome;
       $('ivolta').hidden = !i;
-      $('isegue').textContent = i < pgs.length - 1 ? 'Continuar' : soVer ? 'Voltar ao início' : 'Começar';
+      $('isegue').textContent = i < pgs.length - 1 ? 'Continuar' : rotulo || (soVer ? 'Voltar ao início' : 'Começar');
       for (const k of ['ith', 'itx']) {
         const e = $(k);
         e.style.animation = 'none';
@@ -3511,13 +3555,16 @@ function intro(aoFim, soVer) {
         e.style.animation = '';
       }
     },
-    fim = () => {
+    fim = (ate) => {
       I.hidden = true;
       VITR = null;
       cam = -1e4;
       vfl = 0;
-      if (soVer || !aoFim) $('title').hidden = false;
-      else aoFim();
+      if (soVer || !aoFim) {
+        $('title').hidden = false;
+        // páginas de preparo: só quem chega ao último botão confirma
+        if (outras && ate && aoFim) aoFim();
+      } else aoFim();
     };
   $('title').hidden = true;
   I.hidden = false;
@@ -3527,7 +3574,7 @@ function intro(aoFim, soVer) {
     if (i < pgs.length - 1) {
       i++;
       mostra();
-    } else fim();
+    } else fim(1);
   };
   $('ivolta').onclick = () => {
     click();
@@ -3536,7 +3583,7 @@ function intro(aoFim, soVer) {
   };
   $('ipula').onclick = () => {
     click();
-    fim();
+    fim(0);
   };
   $('nome').onkeydown = (e) => e.key == 'Enter' && $('isegue').click();
   mostra();
@@ -3928,6 +3975,9 @@ addEventListener('keydown', (e) => {
     // na estrada, as setas para cima e para baixo escolhem o lado: pista ou acostamento
     e.preventDefault();
     if (!e.repeat) desviaEstrada((k == 'arrowup' || k == 'w') == V.dir > 0 ? 0 : 1);
+  } else if (!e.repeat && mode == 'walk' && (k == 'arrowdown' || k == 's')) {
+    e.preventDefault();
+    $('ag').click();
   } else if (
     !e.repeat &&
     (mode == 'walk' || mode == 'dream' || mode == 'trip' || mode == 'road' || mode == 'sit') &&
@@ -3989,6 +4039,11 @@ function start() {
   hud();
   save();
   setTimeout(misTick, 1400);
+  if (TV)
+    setTimeout(
+      () => mode == 'walk' && toast('Modo TV: deslize à esquerda para andar, toque à direita para agir.', 5200),
+      S.vis.ini == 1 ? 6400 : 900,
+    );
   if (S.vis.ini == 1) {
     S.vis.ini = 2;
     setTimeout(() => mode == 'walk' && toast('Primeiro dia no CAPS. Antes, um café: siga o aviso dourado.', 5200), 900);
