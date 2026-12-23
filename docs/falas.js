@@ -519,17 +519,30 @@ const TIPS = [
   '',
 ];
 const RIO = [
-  'A água passa e não pede opinião.',
+  'O Rio Verde passa e não pede opinião.',
   'Um rapaz pesca sem isca. Diz que é só para ficar.',
-  'O sol bate no rio e some por um segundo.',
+  'O sol bate no Rio Verde e some por um segundo.',
   'Alguém assobia uma música que você quase conhece.',
+  'Uma capivara atravessa o rio sem pressa nenhuma, como quem conhece o caminho.',
+  'Dizem que o rio dá três voltas em forma de coração. Daqui da ponte só dá para ver meia.',
+];
+// sentado no banco da praça da Matriz
+const PRACA = [
+  'Dois senhores discutem um pênalti de 1982 como se o juiz ainda pudesse voltar atrás.',
+  'O sino dá a hora certa. O relógio da torre, cinco minutos depois.',
+  'Um menino dribla o irmão, o banco e um pombo. E ainda narra o lance.',
+  'O pipoqueiro gira a manivela e a praça inteira fica com cheiro de domingo.',
+  'Uma turma de alunos da Escola de Sargentos atravessa a praça de folga. Todos com o mesmo corte de cabelo.',
+  'Uma senhora atravessa a praça devagar, cumprimentando banco por banco.',
+  'O vento traz cheiro de café torrado de algum lugar. Ninguém estranha.',
+  'O senhor da boina divide o milho com os pombos: um punhado para eles, uma prosa para quem passar.',
 ];
 
 // sentado: o que ele lê, vê no celular ou observa
 const SENTA = {
   boteco: [
     'Na TV, um zagueiro isola a bola. O bar inteiro xinga junto, cada um torcendo para um time.',
-    'Seu Tião passa o pano no balcão pela décima vez. O balcão já estava limpo na primeira.',
+    'O Russo passa o pano no balcão pela décima vez. O balcão já estava limpo na primeira.',
     'O Zé bate a pedra na mesa: “Lasquei!”. Ninguém sabe se ele ganhou.',
     'A garrafa sua dentro da camisinha de isopor. O copo americano também.',
     'Alguém pede “a saideira” pela terceira vez.',
@@ -601,6 +614,9 @@ const REC = [
   ['Day', 'O aluno das 10h desmarcou. Ganhei uma hora de Direito Constitucional. Uhul.'],
   ['Day', 'A Pipoca está te esperando na janela desde as cinco. Eu também, mas com mais dignidade.'],
   ['Day', 'Simulado de hoje: melhor que o de ontem, pior que o de amanhã.'],
+  ['Day', 'Domingo tem banda no coreto. Levo a Pipoca, você leva a pipoca.'],
+  ['Mãe', 'Passei na praça e o sino bateu na hora certinha. Lembrei de você pequeno, contando as badaladas.'],
+  ['Russo', 'Chegou torresmo de barriga. Guardei uma mesa de ferro até as sete.'],
 ];
 const FEED = [
   'Um cara restaura uma guitarra de 1974. Você assiste até o verniz.',
@@ -611,6 +627,10 @@ const FEED = [
   'Um psicólogo explicando memes. Você discorda de dois e ri de todos.',
   'Anúncio de pedal de distorção. O algoritmo te conhece.',
   'Um gato derrubando copos em câmera lenta. Arte.',
+  'A página da cidade postou a capivara da ponte do Rio Verde. Já é a quarta foto da semana, e você curte todas.',
+  'Pôr do sol atrás da torre da Matriz. Duzentas curtidas, todas de gente daqui.',
+  'Enquete: o melhor pão de queijo de Três Corações. Os comentários viraram guerra civil.',
+  'Vídeo de drone mostrando as voltas do Rio Verde. Você conta os corações. Dá dois e meio.',
 ];
 const SUMIU = [
   'Vinte minutos sumiram. O polegar continua.',
@@ -1695,18 +1715,18 @@ const DAYL = [
   'Minha aluna de setenta anos aprendeu a dizer “I’m not old, I’m vintage”. Missão cumprida.',
   'Se eu passar nesse concurso, a primeira coisa que eu compro é uma cadeira que não range.',
   'Hoje caiu crase no simulado. Eu conheço a crase. A crase é que não me conhece.',
-  'Sábado tem Bar do Tião? Eu pago o torresmo. Você paga o resto.',
+  'Sábado tem Bar do Russo? Eu pago o torresmo. Você paga o resto.',
 ];
 // palavra do dia: [expressão, o que a Day explica]
 const ING = [
   ['Saudade', 'Não tem tradução. O mais perto é “I miss you”, mas falta o resto todo.'],
-  ['Dive bar', 'É o nosso boteco. Só que “dive bar” não tem torresmo nem Seu Tião.'],
+  ['Dive bar', 'É o nosso boteco. Só que “dive bar” não tem torresmo nem o Russo.'],
   ['To make ends meet', 'Fechar o mês. Você, de CAPS e consultório, é fluente nisso.'],
   ['Break a leg', 'É “boa sorte” para quem sobe no palco. Leva para o Porão.'],
   ['Piece of cake', 'Moleza. O contrário de Direito Tributário.'],
   ['Rain check', 'Deixar para outro dia, sem desmarcar de vez. Seus pacientes iam gostar.'],
   ['Night owl', 'Coruja: quem rende de madrugada. Eu, em véspera de prova.'],
-  ['Hangover', 'Ressaca. A terceira cerveja do Tião explica melhor que eu.'],
+  ['Hangover', 'Ressaca. A terceira cerveja do Russo explica melhor que eu.'],
   ['Long story short', 'Resumindo. Coisa que ninguém faz depois de dizer isso.'],
   ['Cozy', 'Aconchegante. Tipo domingo: você, eu e a Pipoca ocupando a cama inteira.'],
 ];

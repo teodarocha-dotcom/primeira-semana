@@ -1,4 +1,5 @@
-// Estrada: viagem longa de moto. Não tem fim: a cada 6 km há uma parada, e a paisagem muda (campo, serra, vale, mar).
+// Estrada: viagem longa de moto saindo de Três Corações. Não tem fim: a cada 6 km há uma parada, e a paisagem muda
+// (cafezal na Fernão Dias, serra de São Thomé, vale do Rio Verde e, lá adiante, o mar).
 // Na pista, a moto desvia entre a faixa e o acostamento. Nas paradas, o piloto desce e anda a pé.
 'use strict';
 let V = null;
@@ -8,11 +9,11 @@ const KM = 2400,
   GASTO = 3.3,
   VMAX = 430,
   AMP = [14, 40, 24, 7],
-  TERRA = ['Estrada do Campo', 'Serra do Vento', 'Vale do Rio Manso', 'Rodovia do Mar'],
+  TERRA = ['Rodovia Fernão Dias', 'Serra de São Thomé', 'Vale do Rio Verde', 'Estrada do Litoral'],
   PAR = [
     { k: 'cafe', nm: ['Café Pé de Serra', 'Café da Curva', 'Café Dona Zefa'] },
-    { k: 'mirante', nm: ['Mirante da Serra', 'Mirante das Araucárias', 'Mirante do Vento'] },
-    { k: 'posto', nm: ['Eletroposto do Vale', 'Eletroposto Ponte Velha', 'Eletroposto Rio Manso'] },
+    { k: 'mirante', nm: ['Mirante de São Thomé', 'Mirante das Araucárias', 'Mirante do Vento'] },
+    { k: 'posto', nm: ['Eletroposto do Vale', 'Eletroposto Ponte Velha', 'Eletroposto Rio Verde'] },
     { k: 'praia', nm: ['Praia do Farol', 'Praia das Conchas', 'Praia Brava'] },
   ],
   DICAP = {
@@ -125,7 +126,7 @@ async function pegaEstrada() {
   if (cansado(12)) return;
   P.v = 0;
   const i = await ask(
-    `<canvas class="vista" data-v="estrada"></canvas><h2>Pegar a estrada</h2><p>Campo, serra, vale e, lá adiante, o mar. A cada ${TRECHO} km tem uma parada para descer da moto: café, mirante, recarga, praia. Você decide até onde vai e quando volta.</p><p class="sm">Cada trecho gasta uns 20% da bateria e 20 minutos. Bateria agora: ${Math.round(S.moto.bat)}%.</p>`,
+    `<canvas class="vista" data-v="estrada"></canvas><h2>Pegar a estrada</h2><p>Cafezal na Fernão Dias, a serra de São Thomé, o vale do Rio Verde e, lá adiante, o mar. A cada ${TRECHO} km tem uma parada para descer da moto: café, mirante, recarga, praia. Você decide até onde vai e quando volta.</p><p class="sm">Cada trecho gasta uns 20% da bateria e 20 minutos. Bateria agora: ${Math.round(S.moto.bat)}%.</p>`,
     [{ t: 'Pegar a estrada', go: 1 }, 'Fica para outro dia'],
     0,
     1,
@@ -233,7 +234,7 @@ function estrada(dt) {
           ? `${TERRA[sg % 4]}. Próxima parada: ${parada(sg + 1).n}.`
           : sg
             ? `${TERRA[sg % 4]}. Próxima parada: ${parada(sg).n}.`
-            : `${TERRA[0]}. A cidade fica a ${TRECHO} km.`,
+            : `${TERRA[0]}. Três Corações fica a ${TRECHO} km.`,
         3600,
       );
     q.sg = sg;
@@ -582,7 +583,7 @@ async function voltaDireto(km, guin) {
   toast(
     guin
       ? 'O guincho deixou você e a moto na porta de casa.'
-      : 'De volta à cidade.' + (S.moto.bat < 40 ? ' A moto pede uma tomada.' : ''),
+      : 'De volta a Três Corações.' + (S.moto.bat < 40 ? ' A moto pede uma tomada.' : ''),
     3600,
   );
 }
@@ -593,12 +594,12 @@ async function chegaCidade() {
   await fade(() => fimViagem(false));
   if (q.kmv >= TRECHO) {
     await say(
-      `<h2>De volta à cidade</h2><p>${kmTxt(q.kmv)} km de estrada, ${q.got} ${q.got == 1 ? 'nota' : 'notas'} no caminho, ${q.desv || 0} ${q.desv == 1 ? 'desvio limpo' : 'desvios limpos'} e ${q.tranco ? q.tranco + (q.tranco > 1 ? ' trancos' : ' tranco') : 'nenhum tranco'}. O ponto mais longe foi o km ${kmTxt(q.longe)}.</p><p class="sm">Total na estrada: ${Math.round(S.km)} km.</p>`,
+      `<h2>De volta a Três Corações</h2><p>${kmTxt(q.kmv)} km de estrada, ${q.got} ${q.got == 1 ? 'nota' : 'notas'} no caminho, ${q.desv || 0} ${q.desv == 1 ? 'desvio limpo' : 'desvios limpos'} e ${q.tranco ? q.tranco + (q.tranco > 1 ? ' trancos' : ' tranco') : 'nenhum tranco'}. O ponto mais longe foi o km ${kmTxt(q.longe)}.</p><p class="sm">Total na estrada: ${Math.round(S.km)} km.</p>`,
       0,
       1,
       'Estacionar',
     );
-  } else toast('De volta à cidade.');
+  } else toast('De volta a Três Corações.');
   mode = 'walk';
 }
 async function guincho() {
@@ -740,23 +741,32 @@ function fundoBio(b, n) {
     camada(0.86, 640, (x, i) => {
       const y = crista(x, 0.86, 136, 28, 2, 0.006, 0.014) + 3,
         h = hx(i);
-      if (h < 0.36) {
+      if (h < 0.28) {
         R(c, x - 13, y - 15, 26, 15, 1, mix('#f3ede2', '#35505a', n));
         Pt(c, mix('#c96a4a', '#3a3238', n), ['M', x - 17, y - 14, 'L', x, y - 26, 'L', x + 17, y - 14, 'Z']);
         R(c, x - 3, y - 9, 6, 9, 1, mix('#7b4a2f', '#2a2a2c', n));
         if (n > 0.4) R(c, x + 5, y - 11, 5, 5, 1, '#ffd98a');
-      } else if (h < 0.6) {
+      } else if (h < 0.4) {
         Ln(c, 2, mix('#7d848c', '#2a3a40', n), x, y, x, y - 34);
         for (let k = 0; k < 4; k++) {
           const a = T * 1.6 + k * 1.5708;
           Ln(c, 2.4, mix('#e8ecef', '#40555c', n), x, y - 34, x + Math.cos(a) * 12, y - 34 + Math.sin(a) * 12);
         }
-      } else if (h < 0.82)
+      } else if (h < 0.6)
         for (let k = 0; k < 6; k++) {
           const X = x - 30 + k * 12;
           R(c, X - 1, y - 30 - (k % 2) * 6, 2, 32, 1, mix('#6b4a36', '#1d2a2c', n));
           O(c, X, y - 34 - (k % 2) * 6, 6, mix('#3f8a5e', '#134040', n), 12);
         }
+      else {
+        // talhão de café: fileiras de pés miúdos acompanhando a encosta
+        c.fillStyle = mix('#3f7d55', '#123a3a', n);
+        for (let r = 0; r < 4; r++)
+          for (let k = -7; k <= 7; k++) {
+            const X = x + k * 8 + (r & 1) * 4;
+            c.fillRect(X - 1.6, crista(X, 0.86, 136, 28, 2, 0.006, 0.014) + 4 + r * 6, 3.2, 3.2);
+          }
+      }
     });
     morro(0.68, 153, 14, mix('#7fb763', '#143e3e', n), 3, 0.005, 0.017);
     camada(0.68, 340, (x, i) => {
@@ -1372,7 +1382,7 @@ function estFundo(q, X) {
     for (let x = a; x <= bz + 8; x += 16)
       x == a ? c.moveTo(x, piso(x) + BL - 18) : c.lineTo(Math.min(x, bz), piso(Math.min(x, bz)) + BL - 18);
     c.stroke();
-    if (vis(a0 - 120, 80)) placa(a0 - 120, piso(a0 - 120) + ch, 'Ponte do Rio Manso', 'devagar', n);
+    if (vis(a0 - 120, 80)) placa(a0 - 120, piso(a0 - 120) + ch, 'Ponte do Rio Verde', 'devagar', n);
   }
   // marcos de quilômetro, placas das paradas e avisos de obra
   for (let i = Math.max(1, Math.floor(L / KM)); i * KM < D + 40; i++) {
@@ -1406,7 +1416,7 @@ function estFundo(q, X) {
     const x = ip * LT - d * KM,
       y = piso(x) + ch;
     if (x > L - 80 && x < D + 80 && x > 300 && !(q.pe && ip == q.pe))
-      placa(x, y, ip ? parada(ip).n : 'Cidade', '1 km', n);
+      placa(x, y, ip ? parada(ip).n : 'Três Corações', '1 km', n);
     if (ip > 0 && ip * LT > L - 420 && ip * LT < D + 420) predio(parada(ip), n);
   }
   if (L < 420) {
@@ -2234,10 +2244,10 @@ function fogaoLenha() {
 async function luneta() {
   const f = V.vis[V.pe],
     L = [
-      'Lá embaixo, a cidade cabe entre dois dedos. O CAPS é o pontinho amarelo.',
+      'Lá embaixo, Três Corações cabe entre dois dedos. A torre azul é a Matriz; o pontinho amarelo, o CAPS.',
       'Um gavião plana na altura dos olhos, sem bater as asas.',
       'A estrada aparece e some entre os morros, feito linha de costura.',
-      'No rio, um barquinho parado. Alguém pescando, ou só fugindo de casa.',
+      'O Rio Verde faz uma volta, depois outra. Na terceira, você jura que viu um coração.',
     ];
   f.ln = (f.ln || 0) + 1;
   await ask(
@@ -2816,7 +2826,7 @@ function vistaLuneta(g, w, h) {
     g,
     0,
     ['M', cx - r, h * 0.84, 'Q', cx - 30, h * 0.66, cx + 20, h * 0.8, 'Q', cx + 60, h * 0.9, cx + r, h * 0.74],
-    N('#a3d7de', '#2a6070'),
+    N('#9fdcc4', '#2a6070'),
     9,
   );
   for (let i = 0; i < 9; i++) {
@@ -2826,14 +2836,16 @@ function vistaLuneta(g, w, h) {
     Pt(g, N('#c96a4a', '#3a3238'), ['M', x - 2, y - 13, 'L', x + 7.5, y - 22, 'L', x + 17, y - 13, 'Z']);
     if (n > 0.4) R(g, x + 5, y - 9, 4, 4, 0, '#ffd98a');
   }
-  R(g, cx + 30, h * 0.6 - 44, 11, 32, 1, N('#f3ede2', '#35505a'));
-  Pt(g, N('#c96a4a', '#3a3238'), [
+  // a torre da Matriz, azul-clara, com a agulha dourada
+  R(g, cx + 30, h * 0.6 - 44, 11, 32, 1, N('#cdeaf6', '#35687a'));
+  O(g, cx + 35.5, h * 0.6 - 36, 2.6, '#fffdf4');
+  Pt(g, N('#b89a58', '#4d5b52'), [
     'M',
     cx + 27,
     h * 0.6 - 44,
     'L',
     cx + 35.5,
-    h * 0.6 - 60,
+    h * 0.6 - 70,
     'L',
     cx + 44,
     h * 0.6 - 44,

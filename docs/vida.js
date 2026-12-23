@@ -259,13 +259,15 @@ async function falta(w) {
   else await say(`<h2>${g == 3 ? 'Mensagem enviada' : g ? 'Ok' : 'Mensagem enviada'}</h2><p>${fim}</p>`);
 }
 
-// A Day mora com ele: dá aula de inglês em casa, estuda para concurso e, no sábado à noite, vai ao Bar do Tião.
-// Devolve onde ela está agora: 'dorme', 'cafe' (na bancada), 'aula', 'estudo', 'cama' (lendo), 'passeio' ou 'boteco'
+// A Day mora com ele: dá aula de inglês em casa, estuda para concurso e, no sábado à noite, vai ao Bar do Russo.
+// Devolve onde ela está agora: 'dorme', 'cafe' (na bancada), 'aula', 'estudo', 'cama' (lendo), 'passeio', 'banda' ou 'boteco'
 function ondeDay() {
   const t = S.t,
     w = wd();
   if (t >= 1350 || t < 405) return 'dorme';
   if (w == 5 && t >= 1140) return 'boteco';
+  // domingo de manhã ela leva a Pipoca para ouvir a banda no coreto
+  if (w == 6 && t >= 570 && t < 720) return 'banda';
   if (w < 5 && t >= 1035 && t < 1080 && !S.done.pas && !S.pas) return 'passeio';
   if (t < 465) return 'cafe';
   if (t < 720) return w < 5 ? 'aula' : 'estudo';
@@ -275,26 +277,32 @@ function ondeDay() {
   return 'cama';
 }
 // a Pipoca: na rua com alguém, dormindo na caminha ou solta pela casa
-const ondePip = () => (S.pas || ondeDay() == 'passeio' ? 'fora' : S.t >= 1350 || S.t < 400 ? 'cama' : 'casa');
+const ondePip = () =>
+  S.pas || ondeDay() == 'passeio' || ondeDay() == 'banda' ? 'fora' : S.t >= 1350 || S.t < 400 ? 'cama' : 'casa';
 // o que já deu tempo de brotar de uma conversa, e os acontecimentos da semana
 const brotou = (se, d) => S.sem[se] != null && S.day - S.sem[se] >= d,
   feiraOn = () => wd() > 4 && S.t >= 420 && S.t < 780,
   showOn = () => wd() == 4 && S.t >= 1200 && S.t < 1410,
+  // na praça: banda no coreto no domingo de manhã; pelada da meninada à tarde e no fim de semana
+  bandaOn = () => wd() == 6 && S.t >= 570 && S.t < 720,
+  bolaNaPraca = () => (wd() > 4 ? S.t > 540 && S.t < 1060 : S.t > 960 && S.t < 1085) && !chuva(),
   lurdesNaFeira = () => brotou('banca', 4),
   joaquimNaFeira = () => brotou('mudas', 4);
 
 /* gente que aparece pela cidade e pelo CAPS: por vínculo firme, pelo dia da semana ou por algo que ficou de uma conversa */
 const CAMT = {
   daypip: 'A Day passeia com a Pipoca. A Pipoca te vê primeiro e quase arranca a coleira.',
+  daybanda: 'A Day guardou lugar na frente do coreto. A Pipoca late no contratempo, e ninguém reclama.',
   daybar: 'A Day guardou a mesa de ferro. “Sábado é dia de torresmo e de não falar de edital.”',
   arnaldo: 'Seu Arnaldo fechou o carrinho e veio tomar a dele. “Pastel eu não como, doutor. Sei como é feito.”',
   lucafe: 'Lu toma um coado antes de abrir a loja. “Chegou uma caixa de rock nacional dos anos 80. Passa lá depois.”',
   nairpao: 'Nair compra pão para a recepção. “Tem bolo de fubá na copa hoje, doutor. Chega cedo.”',
   pista: 'Iara passa caminhando depressa, de fone. “Supervisora também precisa de pista de corrida.”',
   blues: 'Um violeiro toca blues na ponte, com um amplificador de pilha. O riff fica na cabeça.',
+  esa: 'Um pelotão de alunos da Escola de Sargentos passa correndo em fila, cantando para marcar o passo. A rua acorda no ritmo.',
   fila: 'Fila na porta do Porão. Lá dentro alguém afina a guitarra: sexta tem show.',
   flores: 'Bia escolhe flores amarelas sem olhar o relógio. Ela te vê, sorri e volta para as flores.',
-  caixote: 'Cida come uma tapioca sentada num caixote. Sentada. Ela ergue o copo de caldo de cana.',
+  caixote: 'Cida come um pão de queijo sentada num caixote. Sentada. Ela ergue o copinho de café.',
   croche: 'Dona Lurdes ensina o ponto alto para duas colegas. Nem olha para a agulha.',
   roda: 'Rafael arruma os instrumentos antes da roda. Ninguém pediu.',
   regador: 'Seu Joaquim rega canteiro por canteiro, conversando baixinho com as mudas.',
@@ -318,6 +326,7 @@ function cameos() {
   // a Day: no fim da tarde, passeando com a Pipoca perto de casa; no sábado à noite, na mesa de ferro
   if (S.sc == 'street' && ondeDay() == 'passeio') l.push({ k: 'day', x: 330 + Math.sin(T * 0.25) * 90, tp: 'daypip' });
   if (S.sc == 'boteco' && ondeDay() == 'boteco') l.push({ k: 'day', x: 524, tp: 'daybar' });
+  if (S.sc == 'praca' && ondeDay() == 'banda') l.push({ k: 'day', x: 786, tp: 'daybanda' });
   // depois de fechar o carrinho, Seu Arnaldo toma a dele no balcão do boteco
   if (S.sc == 'boteco' && t >= 1215 && w < 5) l.push({ k: 'seu', x: 306, tp: 'arnaldo' });
   // encontros que mudam com o dia da semana
@@ -325,6 +334,8 @@ function cameos() {
   if (S.sc == 'padaria' && (w == 1 || w == 3) && t < 540) l.push({ k: 'nair', x: 372, tp: 'nairpao' });
   if (S.sc == 'street') {
     if (w == 2 && t >= 1020 && t < 1120) l.push({ k: 'iara', x: 3140 + Math.sin(T * 0.3) * 60, tp: 'pista' });
+    // terça e quinta cedo, a turma da Escola de Sargentos corre pela rua até o parque
+    if ((w == 1 || w == 3) && t < 500 && !chuva()) l.push({ k: 'recruta', x: 500 + ((T * 64) % 3300), tp: 'esa' });
     if (w == 3 && t >= 930 && t < 1150) l.push({ k: 'musico', x: 1560, tp: 'blues' });
     if (w == 4 && t >= 1110 && t < 1260) l.push({ k: 'p3', x: 2662, tp: 'fila' });
   }
@@ -428,6 +439,9 @@ function drawCameos(dt) {
       c.quadraticCurveTo(x + 18 * f, FL - 6, x + 30 * f, FL - 12);
       c.stroke();
       pipoca(x + 34 * f, FL + 5, f, { mv: 1, w: T * 17, feliz: 1 });
+    } else if (q.tp == 'daybanda') {
+      person(c, 'day', x, FL + 4, 1, { f: 1, arm: Math.sin(T * 3.3) > 0.2, mood: 1 });
+      if (!S.pas) pipoca(x - 30, FL + 6, 1, { pose: 'senta', feliz: 1, torce: 1 });
     } else if (q.tp == 'daybar') {
       cadeiraBar(528, -1);
       person(c, 'day', 522, FL - 8, 1, {
@@ -448,6 +462,10 @@ function drawCameos(dt) {
       for (const k of [-13, -8]) O(c, x + k, FL - 41, 3, '#d9a05c', 5);
     } else if (q.tp == 'pista') {
       person(c, 'iara', x, FL + 4, 0.98, { f: Math.cos(T * 0.3) > 0 ? 1 : -1, mv: 1, walk: T * 7, mood: 1 });
+    } else if (q.tp == 'esa') {
+      ['recruta', 'recruta2', 'recruta3', 'recruta2', 'recruta'].forEach((k, i) =>
+        person(c, k, x - i * 27, FL + 4, 0.97, { f: 1, mv: 1, walk: T * 10.5 + i * 3.14, mood: 1 }),
+      );
     } else if (q.tp == 'blues') {
       R(c, x - 46, FL - 22, 24, 26, 3, '#2b2320');
       O(c, x - 34, FL - 8, 8, '#55585e');
@@ -492,7 +510,7 @@ function encontro() {
     if (Math.abs(q.x - S.x) < 58 && !S.done[id]) {
       S.done[id] = 1;
       gasta(0, 0, 5);
-      toast(CAMT[q.tp], 4600);
+      toast(CAMT[q.tp], 4600, 'nota');
       part('cor', q.x, FL - 96, 3, { c: '#f6b93b', s: 0.6 });
       return;
     }

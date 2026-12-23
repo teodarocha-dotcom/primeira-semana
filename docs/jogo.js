@@ -666,12 +666,12 @@ function feiraFruta() {
   toast('Uma tangerina descascada ali mesmo e a sacola da semana. Energia +12');
 }
 function feiraTapioca() {
-  if (S.done.ftp) return toast('A chapa esfriou para você. Amanhã tem mais.');
+  if (S.done.ftp) return toast('“O fresco de hoje acabou, doutor. Semana que vem trago do curado.”');
   if (caro(14)) return;
   banca('ftp');
   gasta(15, 18, 6, -14);
   good();
-  toast('Tapioca de queijo e caldo de cana com limão. Energia +18');
+  toast('Queijo fresco com goiabada e um café coado na hora, no copinho. Energia +18');
 }
 async function feiraVinil() {
   if (S.done.fvn) return toast('Você já fuçou a caixa inteira hoje.');
@@ -830,12 +830,114 @@ function rio() {
   const n = !S.done.rio;
   S.done.rio = 1;
   if (n) gasta(5, 0, 5);
-  toast(RIO[S.day % 4] + (n ? ' Ânimo +5' : ''));
+  toast(RIO[S.day % RIO.length] + (n ? ' Ânimo +5' : ''));
+}
+/* Praça da Matriz: pipoca, banco, a placa do nome da cidade, o sino, a banda de domingo e o bronze */
+function pracaPipoca() {
+  if (S.t < 540) return toast('“O óleo ainda está esquentando, doutor. Volta daqui a pouco.”');
+  if (S.t > 1290) return toast('“Por hoje o milho acabou. Amanhã tem mais.”');
+  if (S.done.ppc) return toast('“Já levou a sua, doutor. Pipoca demais dá sede.”');
+  if (caro(6)) return;
+  S.done.ppc = 1;
+  gasta(5, 8, 4, -6);
+  good();
+  toast(
+    S.pas
+      ? 'Pipoca quente no saquinho de papel. A Pipoca atende pelo nome e ganha três. Energia +8'
+      : 'Pipoca salgada no saquinho de papel, ainda quente. Energia +8',
+  );
+}
+async function pracaBanco() {
+  if (!once('pbn', 'O banco já deu o descanso de hoje.')) return;
+  await ask(`<h2>Banco da praça</h2><p>${PRACA[S.day % PRACA.length]}</p>`, ['Levantar']);
+  fecha();
+  gasta(15, 4, 9);
+  toast('Quinze minutos de praça. Ânimo +9, energia +4');
+}
+async function pracaPlaca() {
+  const n = !S.fe.pl;
+  S.fe.pl = 1;
+  await say(
+    '<h2>Três Corações</h2><p>A placa conta três histórias para o nome, e a cidade nunca escolheu uma só:</p><ul class="tut"><li>a capela de 1760, erguida aos Sagrados Corações de Jesus, Maria e José;</li><li>as voltas do Rio Verde, que do alto desenham três corações;</li><li>três boiadeiros de passagem que se apaixonaram por três moças daqui.</li></ul><p>Você fica com a do rio. A Day, com certeza, com a dos boiadeiros.</p>',
+  );
+  if (n) {
+    gasta(5, 0, 4);
+    toast('Agora dá para explicar o nome da cidade a quem vem de fora. Ânimo +4');
+  }
+}
+function pracaMatriz() {
+  const n = !S.done.pmt;
+  S.done.pmt = 1;
+  if (n) gasta(5, 0, 4);
+  toast(
+    [
+      'Azul e branca, com a agulha dourada lá em cima. O relógio da torre marca ' + hm(S.t) + '.',
+      'A porta está aberta. Lá dentro, cheiro de madeira encerada e um silêncio fresco.',
+      'Um casal tira foto na escadaria. O fotógrafo pede “mais um passinho para trás”.',
+    ][S.day % 3] + (n ? ' Ânimo +4' : ''),
+    3600,
+  );
+}
+function pracaCoreto() {
+  if (!bandaOn()) return toast('Domingo de manhã tem banda no coreto. Hoje, só um pardal ensaiando.');
+  if (!once('pbd', 'A banda emenda outro dobrado. O maestro nem olha a partitura.')) return;
+  gasta(20, 0, 10);
+  good();
+  toast(
+    'A banda toca um dobrado e, do nada, um rock antigo em arranjo de tuba. Você reconhece no terceiro compasso. Ânimo +10',
+    4600,
+  );
+}
+function pracaEstatua() {
+  const n = !S.fe.es;
+  S.fe.es = 1;
+  if (n) gasta(5, 0, 4);
+  toast(
+    [
+      'Bronze, bola no pé e a placa: “Terra do Rei”. O maior camisa 10 nasceu aqui, e nenhum menino da praça deixa esquecer.',
+      'Um turista imita a pose da estátua para a foto. O menino da bola corrige o braço dele.',
+      'Na cidade, toda pelada tem um camisa 10. Às vezes, onze.',
+    ][S.day % 3] + (n ? ' Ânimo +4' : ''),
+    4400,
+  );
+}
+// o sino da Matriz bate a hora cheia para quem está na praça
+function sino(h) {
+  const k = ((h + 11) % 12) + 1,
+    W = [
+      '',
+      'uma hora',
+      'duas horas',
+      'três horas',
+      'quatro horas',
+      'cinco horas',
+      'seis horas',
+      'sete horas',
+      'oito horas',
+      'nove horas',
+      'dez horas',
+      'onze horas',
+      'doze',
+    ];
+  for (let i = 0; i < Math.min(k, 3); i++)
+    setTimeout(() => {
+      snd(659, 1.3, 'sine', 0.06, 655);
+      snd(1318, 0.5, 'sine', 0.018, 1310);
+    }, i * 950);
+  S.fe.si = 1;
+  toast(
+    h == 18
+      ? 'Seis da tarde: o sino da Matriz e, logo depois, a Ave-Maria no alto-falante da torre.'
+      : h == 12
+        ? 'Meio-dia no sino da Matriz. Os pombos nem se mexem.'
+        : 'O sino da Matriz bate ' + (h % 24 == 0 ? 'meia-noite' : W[k]) + '.',
+    3600,
+  );
 }
 function entra(sc, a, b, msg) {
   if (sc != 'boteco' && comPipoca()) return;
   if (S.t < a || S.t >= b) return toast(msg);
-  if (S.pas) toast('No Bar do Tião pode: a Pipoca deita embaixo da mesa de ferro.', 3600);
+  if (S.pas) toast('No Bar do Russo pode: a Pipoca deita embaixo da mesa de ferro.', 3600);
   go(sc, 72);
 }
 async function enterCaps() {
@@ -1011,7 +1113,8 @@ function passear() {
 async function fimPasseio() {
   const m = S.pas.max || 0,
     longe = m > 2990 ? 2 : m > 1400 ? 1 : 0,
-    an = [8, 12, 16][longe];
+    pra = S.pas.praca && !longe,
+    an = pra ? 12 : [8, 12, 16][longe];
   S.pas = 0;
   S.done.pas = 1;
   S.pass = (S.pass || 0) + 1;
@@ -1024,19 +1127,20 @@ async function fimPasseio() {
       'Uma volta no quarteirão. A Pipoca queria mais.',
       'Foram até a ponte. A Pipoca bebe a água toda do pote.',
       'Foram até o parque! A Pipoca desaba na caminha, de língua de fora.',
-    ][longe] +
+      'Deram a volta na praça da Matriz. A Pipoca cumprimentou cada banco e cada pombo.',
+    ][pra ? 3 : longe] +
       ' Ânimo +' +
       an,
     4200,
   );
 }
-// com a Pipoca na coleira, só dá para entrar em casa, na feira e no boteco
+// com a Pipoca na coleira, só dá para entrar em casa, na praça, na feira e no boteco
 const comPipoca = () => {
   if (S.pas) toast('Com a Pipoca não dá para entrar. Ela espera na porta por dois segundos, no máximo.');
   return !!S.pas;
 };
-/* Bar do Tião: mesa de ferro, cerveja depois do expediente, petisco no balcão e dominó */
-// enquanto ainda houver sessão online no dia, Seu Tião só serve guaraná
+/* Bar do Russo: mesa de ferro, cerveja depois do expediente, petisco no balcão e dominó */
+// enquanto ainda houver sessão online no dia, o Russo só serve guaraná
 const expediente = () => util() && !S.done.on && S.t < 1320;
 function cardBar() {
   const refri = [
@@ -1066,25 +1170,27 @@ const falaBar = () => {
               'Senta aí, que a primeira eu já ia abrir.',
             ][S.day % 2];
 };
-const TIAO = [
+const RUSSO = [
   'Boteco é igual consultório, doutor: o povo vem pelo copo e fica pela conversa.',
   'Aqui ninguém tem pressa. Quem tem pressa toma café na padaria.',
   'O Zé jura que ganhou no dominó. O placar estava num guardanapo, e o guardanapo sumiu.',
   'Torresmo bom é o que estala. O resto é toucinho triste.',
   'Meu pai abriu esta porta de aço em 1974. A fechadura ainda é a mesma.',
   'O senhor, que estuda a cabeça dos outros: por que todo mundo pede a saideira três vezes?',
+  'Uai, doutor, sumiu! A mesa de ferro já estava perguntando do senhor.',
+  'Me chamam de Russo desde menino. Do nome de batismo, só a minha mãe e o cartório lembram.',
 ];
 async function balcaoBar() {
   const n = S.done.bpt || 0,
     i = await ask(
-      TIAO[(S.day + n) % TIAO.length],
+      RUSSO[(S.day + n) % RUSSO.length],
       ['Torresmo: R$ 10', 'Coxinha: R$ 7', 'Ovo colorido: R$ 3', 'Só dois dedos de prosa'],
-      'tiao',
+      'russo',
       1,
     );
   fecha();
   if (i == 3) {
-    if (!once('bpr', 'Seu Tião já voltou a passar o pano no balcão.')) return;
+    if (!once('bpr', 'O Russo já voltou a passar o pano no balcão.')) return;
     gasta(10, 0, 4);
     return toast('Dois dedos de prosa no balcão. Ânimo +4');
   }
@@ -1182,7 +1288,7 @@ const MESA = {
     fecha: 1262,
     oi: ['Bom dia! Xícara verde, mesa do canto?', 'Pode sentar. O que vai ser?'],
   },
-  boteco: { x: 486, cor: '#f2c230', xi: 'cerveja', q: 'tiao', fecha: 1436, oi: [] },
+  boteco: { x: 486, cor: '#f2c230', xi: 'cerveja', q: 'russo', fecha: 1436, oi: [] },
   cafeserra: {
     x: 462,
     cor: '#fffaf0',
@@ -1447,8 +1553,18 @@ function nair() {
 }
 
 /* dica dourada: qual é o próximo passo e para que lado ele fica */
-const PORTA = { home: 82, padaria: 640, caps: 940, cafe: 2150, discos: 2430, bar: 2730, feira: 1352, boteco: 1945 },
-  SAIDA = { home: 46, padaria: 46, caps: 50, cafe: 46, discos: 46, bar: 46, feira: 40, boteco: 46 };
+const PORTA = {
+    home: 82,
+    padaria: 640,
+    caps: 940,
+    cafe: 2150,
+    discos: 2430,
+    bar: 2730,
+    feira: 1352,
+    boteco: 1945,
+    praca: 262,
+  },
+  SAIDA = { home: 46, padaria: 46, caps: 50, cafe: 46, discos: 46, bar: 46, feira: 40, boteco: 46, praca: 40 };
 let gx = null,
   KZ = 1,
   KY = 0;
@@ -1479,6 +1595,7 @@ function meta() {
               : 'Sessão online com ' + LOOK[quem('on')].n + ', no notebook',
         };
   if (!u && !d.feira && t >= 420 && t < 750) return { sc: 'feira', x: 340, t: 'Feira livre, até as 13h' };
+  if (bandaOn() && !d.pbd && t < 700) return { sc: 'praca', x: 850, t: 'Domingo: banda no coreto da praça' };
   if ([3, 5, 6].includes(wd()) && !d.pal && t >= 1080 && t < 1350 && S.en >= 20)
     return { sc: 'bar', x: 560, t: 'Palco aberto no Porão' };
   if (wd() == 4 && !d.show && t >= 1140 && t < 1390 && S.m >= 15 && S.en >= 14)
@@ -1493,7 +1610,7 @@ function guiaUI() {
     if (V.saiu && ip == V.saiu) ip += V.dir;
     const tx = V.perto
       ? parada(V.perto).n + ': toque em Parar'
-      : (ip > 0 ? parada(ip).n : 'Cidade') + ' a ' + kmTxt(Math.abs(V.x - ip * LT) / KM) + ' km';
+      : (ip > 0 ? parada(ip).n : 'Três Corações') + ' a ' + kmTxt(Math.abs(V.x - ip * LT) / KM) + ' km';
     if (G._t != tx) {
       G._t = tx;
       G._m = '';
@@ -1656,9 +1773,10 @@ const VIT = [
   ['O que fica', '5 conversas que voltaram dias depois', () => Object.keys(S.eco).length >= 5],
   ['Sexta de rock', 'um show inteiro no Porão', () => S.fe.show],
   ['Dia de feira', 'comprar em 3 bancas na mesma manhã', () => S.fe.feira3],
-  ['Freguês da casa', '5 dias de mesa de ferro no Bar do Tião', () => (S.btc || 0) >= 5],
+  ['Freguês da casa', '5 dias de mesa de ferro no Bar do Russo', () => (S.btc || 0) >= 5],
   ['Coleira na mão', '5 passeios com a Pipoca', () => (S.pass || 0) >= 5],
   ['The book is on the table', '7 palavras do dia com a Day', () => (S.ing || 0) >= 7],
+  ['Turista em casa', 'na praça: ler a placa, ver a estátua e ouvir o sino', () => S.fe.pl && S.fe.es && S.fe.si],
 ];
 function celular() {
   const mx = maximos(),
@@ -1735,11 +1853,12 @@ function celular() {
   if (aba == 'mapa')
     h = `<canvas class="mapa"></canvas><ul class="ag">${[
       ['CAPS', 'seg. a sex., 7h30 às 17h'],
+      ['Praça da Matriz', 'dom., banda às 9h30'],
       ['Padaria Aurora', '6h às 20h'],
       ['Pastel do Seu Arnaldo', '7h30 às 20h'],
       ['Café Grão', '8h às 21h'],
       ['Discos Lado B', '10h às 20h'],
-      ['Bar do Tião', '11h à meia-noite'],
+      ['Bar do Russo', '11h à meia-noite'],
       ['Porão', '18h à meia-noite'],
       ['Feira livre', 'sáb. e dom., 7h às 13h'],
       ['Trilha do mirante', 'fim do parque, só de moto'],
@@ -1854,7 +1973,11 @@ function mapa(m) {
   g.fillRect(0, 0, w, h);
   const X = (x) => 16 + (x / 4300) * (w - 32),
     Y = 78;
-  Pt(g, '#8fc9d3', ['M', X(1420), 0, 'Q', X(1500), 70, X(1400), h, 'L', X(1850), h, 'Q', X(1930), 70, X(1840), 0, 'Z']);
+  Pt(g, '#8fd0b6', ['M', X(1420), 0, 'Q', X(1500), 70, X(1400), h, 'L', X(1850), h, 'Q', X(1930), 70, X(1840), 0, 'Z']);
+  g.fillStyle = '#2f7d6a';
+  g.font = 'italic 700 10px Nunito,sans-serif';
+  g.textAlign = 'center';
+  g.fillText('Rio Verde', X(1640), h - 8);
   O(g, X(3560), 46, 26, '#8fc9d3', 14);
   Ln(g, 11, '#fffaf0', X(0), Y, X(4300), Y);
   Ln(g, 1.2, '#c9b99c', X(0), Y, X(4300), Y);
@@ -1862,22 +1985,24 @@ function mapa(m) {
   Ln(g, 3, '#c98d57', X(3800), Y, X(3860), 50, X(3700), 28, X(3880), 14);
   [
     [82, 'Casa', '#e08a68', 0],
+    [262, 'Praça', '#2d5f9a', 1],
     [640, 'Padaria', '#3c6fb0', 0],
     [940, 'CAPS', '#f6b93b', 1],
     [1250, 'Lurdes', '#c2417a', 0],
+    [1945, 'Russo', '#f2c230', 0, -5],
     [2150, 'Café', '#a5573a', 1],
-    [2430, 'Discos', '#2b8793', 0],
+    [2430, 'Discos', '#2b8793', 0, 6],
     [2730, 'Porão', '#7d2335', 1],
     [3560, 'Parque', '#4f8a5c', 1],
     [4170, 'Estrada', '#1f7a4a', 0],
-  ].forEach(([x, n, k, b]) => {
+  ].forEach(([x, n, k, b, dx = 0]) => {
     const y = b ? Y + 22 : Y - 22;
     R(g, X(x) - 7, y - 7, 14, 14, 3, k);
     g.fillStyle = '#2b2320';
     g.font = '800 11px Nunito,sans-serif';
     g.textAlign = 'center';
     const tw = g.measureText(n).width / 2;
-    g.fillText(n, cl(X(x), tw + 4, w - tw - 4), b ? y + 21 : y - 12);
+    g.fillText(n, cl(X(x) + dx, tw + 4, w - tw - 4), b ? y + 21 : y - 12);
   });
   const px = X(S.sc == 'street' ? S.x : (PORTA[S.sc] ?? 4300));
   O(g, X(S.moto.x), Y, 5.5, '#25282f');
@@ -1920,6 +2045,7 @@ function ambiente() {
   else if (S.sc == 'cafeserra') Som.amb('fogo', 1);
   else if (S.sc == 'mirante' || (S.sc == 'parada' && k != 'posto')) Som.amb(dia ? 'mata' : 'vento', dia ? 1 : 0.25);
   else if (S.sc == 'street' && S.x > 3080 && S.x < 3960 && dia && !chuva()) Som.amb('mata', 0.7);
+  else if (S.sc == 'praca' && dia && !chuva()) Som.amb('mata', 0.5);
   else Som.amb('');
 }
 function trilha() {
@@ -2723,7 +2849,7 @@ async function mirante() {
   mode = 'ui';
   $('pad').hidden = true;
   await ask(
-    `<canvas class="vista"></canvas><h2>Lá de cima</h2><p>${['A cidade cabe na palma da mão. O CAPS é aquele pontinho amarelo.', 'Dá para ver a ponte, o lago e a janela de casa.', 'O vento leva embora três preocupações. Uma volta.', 'Silêncio, e a guitarra ainda tocando na cabeça.'][S.day % 4]}</p><p><b>${q.got} de 16 notas</b>${q.bat ? '' : ', sem nenhum tranco'}. Ânimo +${an}.</p>`,
+    `<canvas class="vista"></canvas><h2>Lá de cima</h2><p>${['Três Corações cabe na palma da mão. O CAPS é aquele pontinho amarelo.', 'Dá para ver a torre da Matriz, a ponte do Rio Verde e a janela de casa.', 'O vento leva embora três preocupações. Uma volta.', 'Silêncio, e a guitarra ainda tocando na cabeça.'][S.day % 4]}</p><p><b>${q.got} de 16 notas</b>${q.bat ? '' : ', sem nenhum tranco'}. Ânimo +${an}.</p>`,
     ['Voltar para a cidade'],
     0,
     1,
@@ -3199,7 +3325,7 @@ function quadro(ts) {
       toast('Uma da tarde: as bancas começam a desmontar.');
       go('street', 1352);
     } else if (S.sc == 'boteco' && S.t >= 1438) {
-      toast('Seu Tião baixa a porta de aço. “Amanhã tem mais, doutor.”');
+      toast('O Russo baixa a porta de aço. “Amanhã tem mais, doutor.”');
       go('street', 1945);
     } else if (S.sc == 'cafeserra' && S.t >= 1320) {
       toast('Dona Zefa apaga o fogão. Até a próxima!');
@@ -3387,7 +3513,7 @@ function quadro(ts) {
       part('nota', 432, FL - 70, 1, { s: 0.5, l: 1.3 });
     drawFx(dt);
     sc.frente?.();
-    if (rua && chuva()) rain();
+    if ((rua || S.sc == 'praca') && chuva()) rain();
   }
   drawIris(d);
   if (P.fire) {
