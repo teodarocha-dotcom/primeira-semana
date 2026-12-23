@@ -5,6 +5,16 @@
 <p>Esta página confere se este aparelho alcança os serviços de mensagens que ligam o celular à TV.</p>
 <ol id="l"></ol><p id="f"></p>
 <script>
+// anota o que acontece em cada ligação, para mostrar quando falha
+var WS0 = WebSocket, diario = {};
+window.WebSocket = function (u, p) {
+  var w = new WS0(u, p), h = new URL(u).host, d = (diario[h] = diario[h] || []);
+  w.addEventListener('open', function () { d.push('abriu'); });
+  w.addEventListener('close', function (e) { d.push('fechou ' + e.code); });
+  w.addEventListener('error', function () { d.push('erro'); });
+  w.addEventListener('message', function (e) { d.push('recebeu ' + Array.prototype.slice.call(new Uint8Array(e.data), 0, 4).join(' ')); });
+  return w;
+};
 // o mínimo que o elo espera encontrar na página do jogo
 var RXQ = new URLSearchParams(location.search), RXC = '', ESC = 1, TX = null;
 function $(id) { return document.getElementById(id) || {}; }
@@ -33,7 +43,7 @@ function $(id) { return document.getElementById(id) || {}; }
     });
     a.fecha(); b.fecha();
     if (volta) { bons++; li.innerHTML = nome + ': <b class="ok">funciona</b>. Ligou em ' + Math.round(ligou) + ' ms; ida e volta de uma mensagem: ' + Math.round(volta) + ' ms.'; }
-    else li.innerHTML = nome + ': <b class="nao">' + (ligou ? 'ligou, mas a mensagem não voltou' : 'sem resposta') + '</b>.';
+    else li.innerHTML = nome + ': <b class="nao">' + (ligou ? 'ligou, mas a mensagem não voltou' : 'sem resposta') + '</b>. <small>' + ((diario[nome] || []).slice(0, 6).join(', ') || 'nada aconteceu') + '</small>';
   }
   document.getElementById('f').textContent = bons ? 'Pronto: ' + bons + ' de ' + RELES.length + ' serviços respondem. Cifra do progresso: ' + (temCifra ? 'disponível' : 'indisponível') + '. Canal direto (WebRTC): ' + (window.RTCPeerConnection ? 'disponível' : 'indisponível') + '.' : 'Nenhum serviço respondeu daqui. Confira a internet deste aparelho.';
 })();
