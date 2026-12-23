@@ -128,8 +128,25 @@ function toast(s, ms = 2800) {
   tt = setTimeout(() => $('toast').classList.remove('on'), ms);
 }
 const CHAVE = 'rockpsi';
+// avisa quando uma pequena vitória é conquistada: uma de cada vez, um instante depois do que a causou
+let vitT = 0;
+function vitorias() {
+  if (!S.vt) return;
+  for (const v of VIT)
+    if (!S.vt[v[0]] && v[2]()) {
+      S.vt[v[0]] = 1;
+      clearTimeout(vitT);
+      vitT = setTimeout(() => {
+        if (mode == 'title') return;
+        toast('Pequena vitória: ' + v[0] + '!', 4200);
+        good();
+      }, 1700);
+      break;
+    }
+}
 function save() {
   if (mode == 'title') return;
+  vitorias();
   try {
     localStorage.setItem(CHAVE, JSON.stringify(S));
   } catch {}
@@ -610,6 +627,23 @@ const MESA = {
     ],
   },
 };
+// a pilha de livros da mesa do café: [título, páginas, o que fica na cabeça ao terminar]
+const LIVROS = [
+  ['O Alienista', 96, 'No fim, quem decide quem é louco? Boa pergunta para levar ao CAPS.'],
+  ['Dom Casmurro', 240, 'Traiu ou não traiu? Quem precisava de escuta era o narrador.'],
+  ['Memórias Póstumas de Brás Cubas', 220, 'Um defunto contando a vida sem pressa. Combina com café.', 'Brás Cubas'],
+  ['O Cortiço', 260, 'Tanta gente num lugar só. Cada porta, uma história.'],
+  [
+    'Triste Fim de Policarpo Quaresma',
+    230,
+    'Um homem que levou os sonhos a sério demais. Ou os outros, de menos.',
+    'Policarpo Quaresma',
+  ],
+];
+const livro = () => {
+  S.liv = S.liv || { i: 0, p: 0 };
+  return LIVROS[S.liv.i % LIVROS.length];
+};
 async function sentar() {
   const L = CARD[S.sc],
     ja = S.done['pe' + S.sc] || 0,
@@ -632,7 +666,7 @@ async function sentar() {
     snd(900, 0.05, 'sine', 0.05);
   }
   const o = await ask('<h2>Mesa da janela</h2><p>Sem pressa. O que ele faz enquanto toma o café?</p>', [
-    'Ler um livro',
+    `Ler “${livro()[0]}”${S.liv.p >= 1 ? ', da página ' + Math.floor(S.liv.p) : ''}`,
     'Mexer no celular',
     S.sc == 'cafeserra' ? 'Olhar a serra pela janela' : 'Olhar o movimento',
   ]);
@@ -665,6 +699,23 @@ function senta(dt) {
     snd(420, 0.09, 'sine', 0.02, 300);
   }
   if (!q.gole) q.sg = 0;
+  if (q.o == 'livro') {
+    // a leitura anda com o relógio; terminar um livro é uma pequena festa
+    const l = livro();
+    S.liv.p += dt * 2.6 * 0.72;
+    if (S.liv.p >= l[1]) {
+      S.liv.i++;
+      S.liv.p = 0;
+      S.lidos = (S.lidos || 0) + 1;
+      S.an = cl(S.an + 8, 0, 100);
+      pop('an', 8);
+      part('brilho', S.x, FL - 80, 12, { w: 22 });
+      good();
+      toast(`Fim de “${l[0]}”. ${l[2]} O próximo da pilha: “${livro()[0]}”.`, 7000);
+      q.pr = q.t + 7.4;
+      save();
+    }
+  }
   if (q.t > q.pr) {
     toast((S.sc == 'cafeserra' && q.o == 'olhar' ? SENTA.serra : SENTA[q.o])[q.n++ % 8], 4300);
     q.pr = q.t + 4.8;
@@ -996,6 +1047,7 @@ const VIT = [
   ['Pé na areia', 'chegar de moto até o mar', () => S.fe.mar],
   ['Estradeiro', '150 km de estrada', () => (S.km || 0) >= 150],
   ['Mão leve', '15 desvios limpos numa viagem', () => S.fe.dv],
+  ['Rato de café', 'terminar 3 livros na mesa', () => (S.lidos || 0) >= 3],
 ];
 function celular() {
   const mx = maximos(),
@@ -1040,7 +1092,7 @@ function celular() {
             `<div class="pac"><canvas data-k="${k == 'grupo' ? 'nair' : k}"></canvas><div><b>${NM[k]}</b><span>${BIO[k]}</span>${k != 'grupo' && boa(k) ? '<em class="st boa">Vínculo firme</em>' : k != 'grupo' && fria(k) ? '<em class="st fria">Vínculo frágil: pode faltar</em>' : ''}<i><u style="width:${Math.min(100, (S.livre && k != 'grupo' ? razao(k) : S.b[k] / mx[k]) * 100)}%"></u></i></div></div>`,
         )
         .join('') +
-      `<h2 class="h3">Pequenas vitórias</h2><div class="vit">${VIT.map((v) => `<p class="${v[2]() ? 'ok' : ''}"><b>${v[0]}</b>${v[1]}</p>`).join('')}</div>`;
+      `<h2 class="h3">Pequenas vitórias · ${VIT.filter((v) => v[2]()).length} de ${VIT.length}</h2><div class="vit">${VIT.map((v) => `<p class="${v[2]() ? 'ok' : ''}"><b>${v[0]}</b>${v[1]}</p>`).join('')}</div>`;
   if (aba == 'som') {
     const l = [
       ['auto', 'Som do lugar', 'muda com o cenário'],
@@ -1050,8 +1102,10 @@ function celular() {
         S.disc.includes(d[0]) ? 'rock' : 'à venda na Discos Lado B',
         !S.disc.includes(d[0]),
       ]),
-      ['casa', 'Fim de tarde', 'calma'],
-      ['parque', 'Beira do lago', 'violão'],
+      ['casa', 'Fim de tarde', 'balada rock'],
+      ['rua', 'Calçada', 'rock de rua'],
+      ['cafe', 'Xícara verde', 'blues rock'],
+      ['parque', 'Beira do lago', 'folk rock'],
       ['off', 'Silêncio', 'só os sons do jogo'],
     ];
     h =
@@ -1242,7 +1296,7 @@ function maximos() {
 }
 // som de ambiente do lugar: vento na estrada, mar na praia, fogo no café, passarinho no mirante e no parque
 function ambiente() {
-  if (mode == 'road' && V) return Som.amb('vento', cl(V.vx / VMAX, 0, 1));
+  if (mode == 'road' && V) return Som.amb(tunel(V.x) ? 'tunel' : 'vento', cl(V.vx / VMAX, 0, 1));
   if (mode == 'title' || D || E || !SC[S.sc]) return Som.amb('');
   const k = V && V.pe ? parada(V.pe).k : '',
     dia = S.t > 380 && S.t < 1120;
@@ -2552,6 +2606,12 @@ function quadro(ts) {
     $('bat').hidden = false;
     const tb = `${Math.round((V.vx / 340) * 32)} km/h · bateria ${Math.round(S.moto.bat)}% · km ${kmTxt(V.x / KM)}`;
     if ($('bat').textContent != tb) $('bat').textContent = tb;
+  } else if (mode == 'sit' && P.sit && P.sit.o == 'livro') {
+    // na mesa, o rótulo mostra em que página o livro está
+    const l = livro(),
+      tb = `“${l[3] || l[0]}” · página ${Math.max(1, Math.floor(S.liv.p))} de ${l[1]}`;
+    $('bat').hidden = false;
+    if ($('bat').textContent != tb) $('bat').textContent = tb;
   } else if (mode != 'walk') $('bat').hidden = true;
   const inD = !!(D || E || naPista()),
     tx = D ? D.x : E ? E.x + E.vx * 0.22 + vw * 0.1 : S.x + (P.r ? P.v * 0.22 : 0),
@@ -2757,6 +2817,11 @@ function start() {
   E = null;
   D = null;
   retomaViagem();
+  // as vitórias que o jogo salvo já tinha não são anunciadas de novo
+  if (!S.vt) {
+    S.vt = {};
+    for (const v of VIT) if (v[2]()) S.vt[v[0]] = 1;
+  }
   Som.cfg(S.vol || 1, S.sfx !== false);
   iris(0);
   $('title').hidden = true;

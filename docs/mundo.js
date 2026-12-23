@@ -105,8 +105,9 @@ function moto(g, x, y, f = 1, roll = 0, on = 0, lean = 0) {
   R(g, 24, -54, 7, 6, 2, '#fff6d8');
   if (!on) Ln(g, 2.6, '#30343a', -8, -15, -13, -1);
   g.restore();
-  if (on && nightK(S.t) > 0.2) {
-    const n = nightK(S.t);
+  if (on > 1 || (on && nightK(S.t) > 0.2)) {
+    // on = 2 força o farol aceso, como dentro do túnel
+    const n = on > 1 ? Math.max(0.85, nightK(S.t)) : nightK(S.t);
     // facho do farol: forte perto da lanterna, sumindo aos poucos
     const fa = c.createLinearGradient(x + f * 28, 0, x + f * 210, 0);
     fa.addColorStop(0, '#fff1c066');

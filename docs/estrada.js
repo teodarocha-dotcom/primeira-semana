@@ -62,6 +62,24 @@ const BL = -60,
       u = x - i * LT;
     return i % 4 == 2 && u > PONTE[0] && u < PONTE[1];
   },
+  // no meio de cada trecho de serra, a estrada atravessa o morro por um túnel
+  TUNEL = [5000, 7900],
+  tunel = (x) => {
+    const i = Math.floor(x / LT),
+      u = x - i * LT;
+    return i % 4 == 1 && u > TUNEL[0] && u < TUNEL[1];
+  },
+  // o morro por cima do túnel sobe antes da boca e desce depois da saída
+  morroTunel = (x, a0, b0) => {
+    const e = (t) => ((t = cl(t, 0, 1)), t * t * (3 - 2 * t));
+    return 250 * e((x - a0 + 300) / 330) * e((b0 + 300 - x) / 330) * (1 + 0.05 * Math.sin(x * 0.011));
+  },
+  vaoTunel = (L, D) => {
+    const i = Math.floor((L + D) / 2 / LT),
+      a0 = i * LT + TUNEL[0],
+      b0 = i * LT + TUNEL[1];
+    return i % 4 == 1 && L < b0 + 320 && D > a0 - 320 ? [a0, b0] : null;
+  },
   // trecho da ponte que aparece na tela, se houver
   vaoPonte = (L, D) => {
     const i = Math.floor((L + D) / 2 / LT),
@@ -136,7 +154,9 @@ function gera(q, i) {
     beira = () => (b == 3 && Math.random() < 0.5 ? 4 : 5 + Math.floor(Math.random() * 3));
   let n = i * 5,
     obra = i * LT + 3200 + rnd(0, LT - 8200);
-  for (let x = i * LT + 1300 + rnd(0, 300); x < fim; x += rnd(600, 980)) {
+  // quanto mais longe da cidade, um pouco mais apertado o espaço entre os obstáculos
+  const aperto = Math.max(0.72, 1 - i * 0.035);
+  for (let x = i * LT + 1300 + rnd(0, 300); x < fim; x += rnd(600, 980) * aperto) {
     if (obra && x > obra && x + 1100 < fim) {
       // um trecho em obras: a pista fecha e o caminho é o acostamento
       const w = 420 + rnd(0, 240);
@@ -149,7 +169,24 @@ function gera(q, i) {
     }
     const r = Math.random();
     if (r < 0.68) {
-      q.ob.push({ x, t: chuva() && r < 0.2 ? 2 : b == 1 && r < 0.3 ? 3 : r < 0.5 ? 0 : 1, k: 0, s: i });
+      q.ob.push({
+        x,
+        // poça na chuva; pedra na serra; vaca no campo; galho no vale; no mais, buraco ou cone
+        t:
+          chuva() && r < 0.2
+            ? 2
+            : b == 1 && r < 0.3
+              ? 3
+              : b == 0 && r < 0.13
+                ? 9
+                : b == 2 && r < 0.2
+                  ? 10
+                  : r < 0.5
+                    ? 0
+                    : 1,
+        k: 0,
+        s: i,
+      });
       nota(x, 1);
       if (Math.random() < 0.38 && x + 440 < fim) {
         // logo depois, algo no acostamento: é preciso voltar para a pista
@@ -287,7 +324,8 @@ function estrada(dt) {
           });
       } else {
         q.tranco++;
-        q.vx *= o.t == 0 ? 0.5 : 0.4;
+        q.vx *= o.t == 0 ? 0.5 : o.t == 9 ? 0.25 : 0.4;
+        if (o.t == 9) toast('A vaca nem se mexeu.', 2200);
         q.vy = -120;
         q.gr = false;
         q.y -= 2;
@@ -296,6 +334,11 @@ function estrada(dt) {
         vib(30);
       }
     }
+  // na primeira viagem, um aviso quando o primeiro obstáculo aparece
+  if (!S.fe.dz && !q.avd && q.ob.some((o) => !o.h && o.k == lado && (o.x - q.x) * d > 60 && (o.x - q.x) * d < 430)) {
+    q.avd = 1;
+    toast('Obstáculo à frente: toque na tela para desviar!', 3000);
+  }
   // desvio limpo: passou por um obstáculo pelo lado livre
   for (const o of q.ob) {
     if (o.h || o.p || (q.x - (o.t == 8 && d > 0 ? o.x + o.w : o.x)) * d < 34) continue;
@@ -370,6 +413,7 @@ function desviaEstrada(lado) {
     click();
     return;
   }
+  S.fe.dz = 1;
   const k = lado == null ? 1 - q.tk : lado;
   if (k == q.tk) return;
   q.tk = k;
@@ -1124,6 +1168,7 @@ function estFundo(q, X) {
       y = piso(x) + ch - hx(i + 3) * 8,
       s2 = 0.8 + hx(i + 5) * 0.45;
     if (x < 520 || (ip > 0 && Math.abs(x - ip * LT) < 400) || ponte(x) || ponte(x + 150)) continue;
+    if (tunel(x - 300) || tunel(x + 300)) continue;
     if (h > 0.93) {
       // placa de trânsito: curva na serra, velocidade no resto
       const cz = mix('#6b727c', '#27363e', n);
@@ -1216,6 +1261,96 @@ function estFundo(q, X) {
       }
     }
   }
+  // túnel: o morro por cima e, em corte, o lado de dentro com as luminárias
+  const tun = vaoTunel(L, D);
+  if (tun) {
+    const [a0, b0] = tun,
+      xa = Math.max(L, a0 - 320),
+      xb = Math.min(D, b0 + 320),
+      topo = (x) => piso(x) + BL - 2 - morroTunel(x, a0, b0),
+      pedra = mix('#b9b4a8', '#3a4248', n),
+      faixa = (f1, f2, cor, i0, i1) => {
+        if (i0 >= i1) return;
+        c.fillStyle = cor;
+        c.beginPath();
+        c.moveTo(i0, f1(i0));
+        for (let x = i0; x < i1; x += 16) c.lineTo(x, f1(x));
+        c.lineTo(i1, f1(i1));
+        c.lineTo(i1, f2(i1));
+        for (let x = i1; x > i0; x -= 16) c.lineTo(x, f2(x));
+        c.lineTo(i0, f2(i0));
+        c.fill();
+      };
+    faixa(topo, (x) => piso(x) + BL + 5, mix('#4f8a63', '#12383a', n), xa, xb);
+    faixa(
+      (x) => piso(x) + BL - 2 - morroTunel(x, a0, b0) * 0.62,
+      (x) => piso(x) + BL + 5,
+      mix('#447a58', '#103234', n),
+      xa,
+      xb,
+    );
+    for (let i = Math.floor(xa / 62); i * 62 < xb; i++) {
+      const x = i * 62 + hx(i) * 30;
+      if (hx(i + 9) < 0.72 && morroTunel(x, a0, b0) > 40) arv(x, topo(x) + 8, 0.5 + hx(i + 2) * 0.4, n, 1);
+    }
+    const ia = Math.max(L, a0),
+      ib = Math.min(D, b0),
+      teto = (x) => piso(x) + BL - 104;
+    faixa(teto, (x) => piso(x) + BL + 5, mix('#3a4048', '#1a2026', n * 0.6), ia, ib);
+    faixa(teto, (x) => teto(x) + 7, mix('#22272d', '#10151a', n * 0.6), ia, ib);
+    faixa(
+      (x) => piso(x) + BL - 44,
+      (x) => piso(x) + BL - 40,
+      '#f3ede233',
+      ia,
+      ib,
+    );
+    for (let x = Math.ceil((ia - a0) / 170) * 170 + a0 + 85; x < ib; x += 170) {
+      R(c, x - 10, teto(x) + 7, 20, 5, 2, '#ffe9a8');
+      glow(x, teto(x) + 16, 74, '#ffe9a855');
+    }
+    for (let x = Math.ceil((ia - a0) / 850) * 850 + a0 + 425; x < ib; x += 850) {
+      R(c, x - 11, piso(x) + BL - 76, 22, 14, 2, '#2f9a5b');
+      Pt(c, '#fff6e6', [
+        'M',
+        x - 6,
+        piso(x) + BL - 69,
+        'L',
+        x + 2,
+        piso(x) + BL - 69,
+        'L',
+        x + 2,
+        piso(x) + BL - 73,
+        'L',
+        x + 8,
+        piso(x) + BL - 68.5,
+        'L',
+        x + 2,
+        piso(x) + BL - 64,
+        'L',
+        x + 2,
+        piso(x) + BL - 67,
+        'L',
+        x - 6,
+        piso(x) + BL - 67,
+        'Z',
+      ]);
+    }
+    // as duas bocas, em pedra
+    for (const [x, s] of [
+      [a0, -1],
+      [b0, 1],
+    ])
+      if (vis(x, 60)) {
+        const y = teto(x);
+        R(c, x - (s < 0 ? 22 : 0), y - 22, 22, 132, 4, pedra);
+        for (let j = 0; j < 6; j++)
+          Ln(c, 1.2, '#00000026', x - (s < 0 ? 22 : 0), y + j * 22, x + (s < 0 ? 0 : 22), y + j * 22);
+        R(c, x - (s < 0 ? 30 : -4), y - 30, 26, 12, 3, mix('#a8a297', '#33393e', n));
+      }
+    const xp = d > 0 ? a0 - 190 : b0 + 190;
+    if (vis(xp, 80)) placa(xp, piso(xp) + ch, 'Túnel da Serra', 'acenda o farol', n);
+  }
   // ponte: água no lugar da margem e mureta do lado de lá
   const vao = vaoPonte(L, D);
   if (vao) {
@@ -1286,6 +1421,7 @@ function estFundo(q, X) {
 function obstaculo(q, o, n) {
   const d = q.dir,
     y = piso(o.x) + trilho(d, o.k),
+    perto = !q.pe && (o.x - q.x) * d > -20 && (o.x - q.x) * d < 320,
     cone = (x, yy, caido) => {
       c.save();
       c.translate(x, yy);
@@ -1319,6 +1455,42 @@ function obstaculo(q, o, n) {
         ]);
       c.restore();
     };
+  // à noite e no túnel, o farol mostra o que vem pela frente
+  if (perto && (n > 0.35 || tunel(q.x))) glow(o.x + (o.w || 0) / 2, y - 8, 50, '#fff1c066', Math.max(n, 0.7));
+  if (o.t == 9) {
+    // vaca parada no meio da pista, olhando para quem vem
+    const cor = mix('#f3ede2', '#3a4a50', n),
+      pr = mix('#2b2320', '#12181c', n),
+      v = d > 0 ? -1 : 1;
+    O(c, o.x, y + 1, 32, '#0003', 5);
+    for (const dx of [-17, -9, 10, 18]) R(c, o.x + dx - 2.5, y - 18, 5, 19, 2, mix('#d9cfc0', '#33424a', n));
+    Ln(c, 2.4, cor, o.x - v * 26, y - 32, o.x - v * 33, y - 18 + Math.sin(T * 3 + o.x) * 3);
+    O(c, o.x, y - 27, 27, cor, 15);
+    O(c, o.x - v * 8, y - 30, 10, pr, 7);
+    O(c, o.x + v * 2, y - 20, 6, pr, 4.4);
+    O(c, o.x + v * 29, y - 37, 10, cor, 9.4);
+    O(c, o.x + v * 36, y - 32, 6, mix('#f0a7a0', '#4a3a3c', n), 5);
+    O(c, o.x + v * 31, y - 40, 1.8, pr);
+    Pt(c, pr, ['M', o.x + v * 22, y - 44, 'L', o.x + v * 16, y - 50, 'L', o.x + v * 25, y - 47, 'Z']);
+    if (o.h) txt('Muu!', o.x + v * 34, y - 58, 13, '#fff6e6');
+    return;
+  }
+  if (o.t == 10) {
+    // galho caído
+    const mad = mix('#7b4a2f', '#241c18', n),
+      fo = mix('#4f8a44', '#12302c', n);
+    Ln(c, 5, mad, o.x - 28, y - 2, o.x - 4, y - 8, o.x + 26, y - 3);
+    Ln(c, 3, mad, o.x - 4, y - 8, o.x + 6, y - 20);
+    Ln(c, 3, mad, o.x + 10, y - 6, o.x + 22, y - 16);
+    for (const [dx, dy] of [
+      [6, -22],
+      [22, -18],
+      [-18, -8],
+      [14, -24],
+    ])
+      O(c, o.x + dx, y + dy, 6, fo, 4);
+    return;
+  }
   if (o.t == 0) {
     O(c, o.x, y + 1, 23, mix('#3a3c42', '#141c22', n), 6);
     O(c, o.x + 2, y + 2, 16, mix('#202126', '#0c1216', n), 3.8);
@@ -1377,6 +1549,26 @@ function estPista(q, X) {
     (x) => piso(x) + BN,
     acost,
   );
+  const tun = vaoTunel(L, D),
+    noTunel = !q.pe && tunel(q.x);
+  if (tun) {
+    // dentro do túnel o asfalto escurece, com poças de luz embaixo de cada luminária
+    const ia = Math.max(L, tun[0]),
+      ib = Math.min(D, tun[1]);
+    if (ia < ib) {
+      c.fillStyle = '#0a0f1477';
+      c.beginPath();
+      c.moveTo(ia, piso(ia) + BL);
+      for (let x = ia; x < ib; x += 16) c.lineTo(x, piso(x) + BL);
+      c.lineTo(ib, piso(ib) + BL);
+      c.lineTo(ib, piso(ib) + BN);
+      for (let x = ib; x > ia; x -= 16) c.lineTo(x, piso(x) + BN);
+      c.lineTo(ia, piso(ia) + BN);
+      c.fill();
+      for (let x = Math.ceil((ia - tun[0]) / 170) * 170 + tun[0] + 85; x < ib; x += 170)
+        O(c, x, piso(x) + LC, 70, '#ffe9a81c', 22);
+    }
+  }
   c.lineCap = 'butt';
   for (const [dy, lw] of [
     [LL, 2],
@@ -1435,10 +1627,10 @@ function estPista(q, X) {
         c.translate(q.x, q.y + ty);
         c.scale(d * es, es);
         c.rotate(q.a + (q.tk - q.kp) * (d > 0 ? 0.07 : -0.07));
-        moto(c, 0, 2, 1, q.od / 13, 1);
+        moto(c, 0, 2, 1, q.od / 13, noTunel ? 2 : 1);
         person(c, 'teo', -9, -13.5, 0.95, { sit: 1, ride: 1, arm: 'bar', helm: 1, mood: 1 });
         c.restore();
-        if (n > 0.3) glow(q.x + d * 86, q.y + ty - 34, 96, '#fff1c066', n);
+        if (n > 0.3 || noTunel) glow(q.x + d * 86, q.y + ty - 34, 96, '#fff1c066', noTunel ? 0.8 : n);
       },
     ]);
   fila.sort((a, b) => a[0] - b[0]);
@@ -1473,6 +1665,41 @@ function estPista(q, X) {
       y = piso(x) + BN + 12 + hx(i) * 70;
     Ln(c, 1.7, tufo, x, y, x - 2 + Math.sin(T * 2 + i) * 1.6, y - 7 - ((i * 7) % 6));
     if (i % 9 == 4 && bB != 3) O(c, x + 6, y - 2, 2.6, ['#f6b93b', '#fff6e6', '#c2417a'][m3(i)]);
+  }
+  if (tun) {
+    // a rocha do morro, cortada do lado de cá: sobe do chão até a beira da pista
+    const [a0, b0] = tun,
+      xa = Math.max(L, a0 - 260),
+      xb = Math.min(D, b0 + 260),
+      e2 = (t) => ((t = cl(t, 0, 1)), t * t * (3 - 2 * t)),
+      borda = (x) => piso(x) + BN + 2 + (1 - e2((x - a0 + 260) / 260) * e2((b0 + 260 - x) / 260)) * 520,
+      rocha = mix('#4a5650', '#161e20', n);
+    if (xa < xb) {
+      c.fillStyle = rocha;
+      c.beginPath();
+      c.moveTo(xa, 900);
+      for (let x = xa; x < xb; x += 16) c.lineTo(x, borda(x));
+      c.lineTo(xb, borda(xb));
+      c.lineTo(xb, 900);
+      c.fill();
+      for (let i = Math.floor(xa / 90); i * 90 < xb; i++) {
+        const x = i * 90 + hx(i) * 50,
+          y = borda(x) + 40 + hx(i + 4) * 160;
+        if (y < 700) Ln(c, 2, '#00000022', x, y, x + 46, y + 10 + hx(i + 2) * 14, x + 80, y + 4);
+      }
+      const ia = Math.max(L, a0),
+        ib = Math.min(D, b0);
+      if (ia < ib) {
+        c.strokeStyle = mix('#a9a69f', '#27363c', n);
+        c.lineWidth = 6;
+        c.beginPath();
+        for (let x = ia; x <= ib + 8; x += 16) {
+          const X2 = Math.min(x, ib);
+          x == ia ? c.moveTo(X2, piso(X2) + BN + 3) : c.lineTo(X2, piso(X2) + BN + 3);
+        }
+        c.stroke();
+      }
+    }
   }
   const vao = vaoPonte(L, D);
   if (vao) {
@@ -1569,7 +1796,7 @@ function estPista(q, X) {
   for (let i = Math.floor((L - 240 + cam * 0.35) / 380); ; i++) {
     const x = i * 380 - cam * 0.35 + hx(i + 40) * 160;
     if (x > D + 240) break;
-    if (vao) continue;
+    if (vao || tun) continue;
     const h = hx(i + 11),
       y = 330 + hx(i + 23) * 120,
       z = 1.05 + (y - 330) / 170;
@@ -1603,7 +1830,21 @@ function estPista(q, X) {
       O(c, x + 26 * z, y - 4 * z, 11 * z, mix('#7d7f86', '#27353a', n), 7 * z);
     }
   }
-  if (chuva()) rain();
+  // neblina na serra de manhã cedo: faixas que passam devagar
+  const nb =
+    ((bB == 1 ? k : 0) + (bA == 1 && k < 1 ? 1 - k : 0)) *
+    cl((540 - S.t) / 110, 0, 1) *
+    (tun && tunel(X.meio) ? 0.2 : 1);
+  if (nb > 0.02)
+    for (let i = 0; i < 5; i++) {
+      const x =
+          L + ((((i * 260 + T * (10 + i * 3) - cam * (0.1 + i * 0.05)) % (Wd + 500)) + Wd + 500) % (Wd + 500)) - 250,
+        y = 120 + i * 34;
+      O(c, x, y, 260, `rgba(241,246,242,${(0.2 * nb).toFixed(3)})`, 26 + i * 6);
+      O(c, x + 180, y + 12, 190, `rgba(241,246,242,${(0.15 * nb).toFixed(3)})`, 20 + i * 4);
+    }
+  // dentro do túnel não chove
+  if (chuva() && !(tun && tunel(X.meio))) rain();
 }
 function drawEstrada(q) {
   const X = estCtx(q);
@@ -2296,6 +2537,29 @@ SC.mirante = {
         'Z',
       ]);
     });
+    // cercas-vivas entre os campos e a sombra das nuvens passando
+    camada(0.8, 150, (x, i) => {
+      const y = 196 + hx(i) * 30,
+        cor = mix('#5f9a5a', '#12383a', n);
+      for (let j = 0; j < 6; j++) O(c, x + 18 + j * 19, y + 17 - j * 0.9, 4.4, cor, 3);
+      if (hx(i + 6) < 0.4) for (let j = 0; j < 4; j++) O(c, x + j * 5, y + j * 4.4, 4, cor, 3);
+    });
+    for (let i = 0; i < 3; i++) {
+      const x = L + ((((i * 420 + T * 9 - cam * 0.2) % (Wd + 400)) + Wd + 400) % (Wd + 400)) - 200;
+      O(c, x, 214 + i * 9, 110 + i * 30, '#0b2a2a1c', 12 + i * 3);
+    }
+    // a estradinha que desce para o vale, com um carro pequeno subindo
+    const via = (x) => 224 + 5 * Math.sin((x - cam * 0.8) * 0.004 + 2);
+    c.strokeStyle = mix('#d9cdb4', '#3a4a48', n);
+    c.lineWidth = 3;
+    c.beginPath();
+    for (let x = L; x <= L + Wd + 12; x += 12) x == L ? c.moveTo(x, via(x)) : c.lineTo(x, via(x));
+    c.stroke();
+    {
+      const x = L + ((((T * 14 - cam * 0.2) % (Wd + 60)) + Wd + 60) % (Wd + 60)) - 30;
+      R(c, x - 5, via(x) - 5, 10, 5, 2, mix('#d8432f', '#5a2a30', n * 0.6));
+      if (n > 0.4) O(c, x + 6, via(x) - 2, 2, '#ffe9a8');
+    }
     const rio = (x, o) => 205 + o + 6 * Math.sin((x - cam * 0.8) * 0.006 + o * 0.2);
     c.fillStyle = mix('#a3d7de', '#2a6070', n);
     c.beginPath();

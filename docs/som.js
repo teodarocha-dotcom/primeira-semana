@@ -686,6 +686,10 @@ const Som = (() => {
     } else if (ak == 'vento') {
       g = 0.004 + 0.03 * av * av;
       f = 300 + 900 * av + 120 * Math.sin(t * 1.7);
+    } else if (ak == 'tunel') {
+      // dentro do túnel o vento vira um ronco grave
+      g = 0.012 + 0.03 * av;
+      f = 200 + 240 * av;
     } else if (ak == 'fogo') {
       g = 0.01 * av;
       f = 260;
