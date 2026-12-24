@@ -169,7 +169,7 @@ const MIS = [
     lugar: 'na recepção do CAPS',
     quando: capsAberto,
     pre: () => S.mi.terr?.e == 2 || S.b.lurdes >= 6,
-    pede: 'Doutor, a Dona Lurdes ficou sem lã azul para a oficina. O armarinho é no Calçadão da 18, um pulo da casa dela, mas sozinha ela não vai: faz anos, uai. A Iara perguntou se o senhor não iria com ela. Com ela, não por ela.',
+    pede: 'Doutor, a Dona Lurdes ficou sem lã azul para a oficina. O armarinho é no Calçadão da 18, passando a Matriz, mas sozinha ela não vai: faz anos, uai. A Iara perguntou se o senhor não iria com ela. Com ela, não por ela.',
     passos: [
       {
         t: 'Buscar a Dona Lurdes em casa, depois do almoço',

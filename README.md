@@ -14,6 +14,8 @@ A cidade é inspirada no centro de Três Corações, sem copiar rua por rua. A r
 
 **Verossimilhança.** O que ele compra aparece na mão: a pipoca vai no saquinho e some em mordidas, o pastel, a tangerina, o café no copinho; sacola da feira, disco e vaso seguem com ele até em casa.
 
+**Vontade de voltar.** Ao acordar, o jogo mostra o que o dia anterior rendeu (vínculo, dinheiro, experiência) e o que o dia promete, com a conta de sexta em contagem. O guia da cidade registra dez lugares de verdade: cada um, na primeira visita, rende um fato de Três Corações e experiência, e o mapa do celular mostra quantos faltam.
+
 **Recompensas.** Experiência vem das missões e também do ofício (cada atendimento e cada atividade do CAPS rendem um pouco). Subir de nível aumenta o adicional de sexta e faz atender cansar menos. Em casa há a caixinha do consultório: guardar dinheiro libera confortos (poltrona, luminária, a placa de latão) e dá um objetivo ao modo livre. O final das duas semanas considera vínculos, missões, nível, o concurso da Day e a caixinha.
 
 Pessoas, pacientes e histórias são inventados. As falas saem em mineirês: o texto é escrito em português corrente e ganha o sotaque na hora de aparecer.

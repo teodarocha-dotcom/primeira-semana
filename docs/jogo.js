@@ -50,6 +50,9 @@ const novo = () => ({
   fa: {},
   xp: 0,
   mseg: '',
+  // guia da cidade (lugares conhecidos) e a caixinha do consultório
+  lg: {},
+  cx: 0,
 });
 const esc = (s) => String(s).replace(/[&<>"']/g, (q) => '&#' + q.charCodeAt(0) + ';');
 // jogos salvos antigos não contavam os encontros: assume que a pessoa foi a todos
@@ -185,9 +188,11 @@ function toast(s, ms = 2800, tp) {
     '<div class="av">' +
     (tp == 'vit'
       ? RAIO + '<span><small>Pequena vitória</small><b>' + esc(s.slice(17).replace(/!$/, '')) + '</b></span>'
-      : (tp == 'cel' ? FONE : '') +
-        (tx ? '<span>' + tx + '</span>' : '') +
-        (chips ? '<span class="chs">' + chips + '</span>' : '')) +
+      : tp == 'lug'
+        ? '<span><small>' + esc(s.split('|')[0]) + '</small>' + esc(s.split('|')[1] || '') + '</span>'
+        : (tp == 'cel' ? FONE : '') +
+          (tx ? '<span>' + tx + '</span>' : '') +
+          (chips ? '<span class="chs">' + chips + '</span>' : '')) +
     '</div>';
   void el.offsetWidth;
   el.classList.add('on');
@@ -1009,7 +1014,7 @@ function pracaEstatua() {
   toast(
     [
       'Bronze, bola no pé e a placa: “Terra do Rei”. O maior camisa 10 nasceu aqui, e nenhum menino da praça deixa esquecer.',
-      'Um turista imita a pose da estátua para a foto. O menino da bola corrige o braço dele.',
+      'Um turista imita a pose da estátua para a foto. Um menino que passa corrige o braço dele.',
       'Na cidade, toda pelada tem um camisa 10. Às vezes, onze.',
     ][S.day % 3] + (n ? ' Ânimo +4' : ''),
     4400,
@@ -1788,11 +1793,12 @@ async function superv() {
 }
 function nair() {
   const f = [];
-  if (!S.done.acolh) f.push('atendimento com ' + LOOK[quem('caps')].n);
+  const qm = LOOK[quem('caps')];
+  if (!S.done.acolh && qm) f.push('atendimento com ' + qm.n);
   if (!S.done.art) f.push('oficina de arte');
   if (!S.done.mus) f.push(wd() == 2 ? 'assembleia' : 'roda de música');
   if (!S.done.hor) f.push('horta');
-  if (wd() == 3 && !S.done.vis) f.push('visita na casa da Dona Lurdes, logo ali ao lado');
+  if (wd() == 3 && !S.done.vis) f.push('visita na casa da Dona Lurdes, depois da Matriz');
   say(
     f.length
       ? 'Hoje ainda tem: ' + f.join(', ') + '. A gente fecha às 17h!'
@@ -1846,7 +1852,7 @@ function meta() {
     return { sc: 'padaria', x: 432, t: 'Café da manhã na padaria' };
   if (u && t < 1000) {
     const k = quem('caps');
-    if (!d.acolh) return { sc: 'caps', x: 345, t: tipoAt(k) + LOOK[k].n.split(',')[0] + ' no CAPS' };
+    if (!d.acolh && LOOK[k]) return { sc: 'caps', x: 345, t: tipoAt(k) + LOOK[k].n.split(',')[0] + ' no CAPS' };
     if (wd() == 3 && !d.vis && t >= 480) return { sc: 'street', x: RUA.lurdes, t: 'Visita na casa da Dona Lurdes' };
     if (!d.art) return { sc: 'caps', x: 530, t: 'Oficina de arte no CAPS' };
     if (!d.mus) return { sc: 'caps', x: 708, t: wd() == 2 ? 'Assembleia no CAPS' : 'Roda de música no CAPS' };
@@ -1861,7 +1867,7 @@ function meta() {
           t:
             t < 1080
               ? 'Volte para casa: sessão online às 18h'
-              : 'Sessão online com ' + LOOK[quem('on')].n + ', no notebook',
+              : 'Sessão online com ' + (LOOK[quem('on')] || { n: 'o paciente' }).n + ', no notebook',
         };
   if (mm && t < 1230 && S.en >= 20) return mm;
   if (!u && !d.feira && t >= 420 && t < 750) return { sc: 'feira', x: 340, t: 'Feira livre, até as 13h' };
@@ -2034,6 +2040,7 @@ const VIT = [
   ['Casa cheia', '80% das notas no palco', () => S.fe.pal],
   ['Sem tranco', 'mirante sem bater em nada', () => S.fe.mir],
   ['Sono dos justos', 'sonho até o fim, com as 10 luzes', () => S.fe.son],
+  ['Tricordiano de coração', 'conhecer os dez lugares do guia da cidade', () => LUG.every((q) => S.lg[q[0]])],
   ['Consultório no horizonte', 'juntar R$ 2.000 na caixinha de casa', () => (S.cx || 0) >= 2000],
   ['Piloto de fliperama', '300 pontos no Meteoro', () => (S.rec1 || 0) >= 300],
   ['Pé na estrada', '30 km rodados na estrada', () => (S.km || 0) >= 30],
@@ -2128,7 +2135,7 @@ function celular() {
         .join('');
   }
   if (aba == 'mapa')
-    h = `<canvas class="mapa"></canvas><ul class="ag">${[
+    h = `<canvas class="mapa"></canvas><p class="lgs"><b>Guia da cidade: ${LUG.filter((q) => S.lg[q[0]]).length} de ${LUG.length}</b> ${LUG.map((q) => `<span class="${S.lg[q[0]] ? 'ok' : ''}">${S.lg[q[0]] ? q[1] : '?'}</span>`).join('')}${S.lgu ? `<small>${LUG.find((q) => q[0] == S.lgu)[1]}: ${LUG.find((q) => q[0] == S.lgu)[3]}</small>` : ''}</p><ul class="ag">${[
       ['CAPS', 'seg. a sex., 7h30 às 17h'],
       ['Praça Odilon Rezende', 'dom., banda no coreto às 9h30'],
       ['Matriz', '6h30 às 19h30'],
@@ -3430,12 +3437,123 @@ function drawDream() {
   }
   c.globalAlpha = 1;
 }
+// O que o dia promete: aparece quando ele acorda, para dar rumo e vontade de jogar mais um
+function hojeTem() {
+  const w = wd(),
+    l = [];
+  if (util()) {
+    l.push(w == 2 ? 'assembleia no CAPS' : w == 3 ? 'visita à Dona Lurdes' : 'CAPS até as 17h', 'sessão online às 18h');
+    if (w == 3) l.push('palco aberto no Porão');
+    if (w == 4) l.push('show no Porão às 20h');
+  } else {
+    l.push('feira livre até as 13h');
+    if (w == 6) l.push('banda no coreto às 9h30');
+    l.push('palco aberto no Porão à noite');
+  }
+  const [v, , , nome] = conta(),
+    falta = v - S.m - S.rec - bonusNivel(),
+    n = LUG.filter((q) => S.lg[q[0]]).length;
+  let s = '<b>Hoje:</b> ' + l.join(', ') + '.';
+  if (v)
+    s +=
+      w == 4
+        ? ` À noite vence ${nome}: R$ ${v}.`
+        : ` Sexta vence ${nome}, R$ ${v}` + (falta > 0 ? `: faltam R$ ${Math.round(falta)}.` : ': já dá para pagar.');
+  if (n < LUG.length && S.day > 1) s += ` Guia da cidade: ${n} de ${LUG.length} lugares.`;
+  return s;
+}
+/* Guia da cidade: cada lugar de verdade, na primeira visita, rende um fato de Três Corações e um pouco de experiência */
+const LUG = [
+  [
+    'pele',
+    'Praça Pelé',
+    () => S.sc == 'street' && Math.abs(S.x - RUA.estatua) < 150,
+    'Triangular e tombada pelo município. O bronze está no meio dela desde 1971.',
+  ],
+  [
+    'russo',
+    'Bar do Russo',
+    () => S.sc == 'boteco',
+    'Fica na própria praça, que no papel já se chamou Coronel José Martins.',
+  ],
+  [
+    'cultura',
+    'Casa da Cultura Godofredo Rangel',
+    () => S.sc == 'cultura',
+    'O sobrado já foi fórum. Leva o nome de um escritor daqui, amigo de Monteiro Lobato, e tem o Museu Terra do Rei no térreo.',
+  ],
+  [
+    'calc',
+    'Calçadão da 18',
+    () => S.sc == 'praca' && S.x < CALC.av - 40,
+    'Quando as ruas da cidade tinham número, esta era a Rua 18. Antes disso, dizem, Beco da Fumaça.',
+  ],
+  [
+    'cafe',
+    'Café do Pedrinho',
+    () => S.sc == 'cafe',
+    'Parede amarela, quatro portas altas e, do outro lado da Getúlio Vargas, o Comercial Iabrudi.',
+  ],
+  [
+    'odilon',
+    'Praça Odilon Rezende',
+    () => S.sc == 'praca' && S.x > CALC.praca + 60,
+    'A do coreto e da fonte luminosa. O nome é do prefeito que inaugurou o bronze do Rei.',
+  ],
+  [
+    'matriz',
+    'Matriz da Sagrada Família',
+    () => S.sc == 'matriz' || (S.sc == 'street' && Math.abs(S.x - RUA.matriz) < 120),
+    'Neogótica, de 1927. A torre passa dos cinquenta metros.',
+  ],
+  [
+    'ponte',
+    'Ponte dos Boiadeiros',
+    () => S.sc == 'street' && Math.abs(S.x - RUA.ponte) < 190,
+    'De 1924, com 161 balaústres. Foi feita para as boiadas pararem de cruzar o centro a caminho da estação de trem.',
+  ],
+  [
+    'parque',
+    'Parque Dondinho',
+    () => S.sc == 'street' && S.x > RUA.parque + 90 && S.x < RUA.divisa - 60,
+    'Leva o apelido do pai do Rei, que também foi centroavante.',
+  ],
+  [
+    'br',
+    'Fernão Dias',
+    () => S.sc == 'street' && S.x > RUA.divisa + 30,
+    'Na beira da BR-381, um bronze de doze metros avisa quem passa de carro: aqui é a terra do Rei.',
+  ],
+];
+let lugT = 0;
+function lugares(dt) {
+  if ((lugT += dt) < 0.6 || mode != 'walk' || $('toast').classList.contains('on') || S.day + S.t / 1440 < 0.34) return;
+  lugT = 0;
+  const q = LUG.find((q) => !S.lg[q[0]] && q[2]());
+  if (!q) return;
+  S.lg[q[0]] = 1;
+  S.lgu = q[0];
+  pratica(3);
+  const n = LUG.filter((q) => S.lg[q[0]]).length;
+  snd(784, 0.09, 'triangle', 0.05, 1175);
+  toast(`Guia da cidade · ${n} de ${LUG.length} · ${q[1]}|${q[3]}`, 7000, 'lug');
+  if (n == LUG.length) setTimeout(festa, 900);
+  save();
+}
 async function wake(got, end, out) {
   try {
     localStorage.setItem(CHAVE + '-ontem', JSON.stringify(S));
   } catch {}
   await wait(out ? 0 : 250);
   if (end && got >= 10) S.fe.son = 1;
+  // o que o dia rendeu, para o resumo de quando ele acordar
+  const d0 = S.d0 || { b: 0, m: 120, xp: 0 },
+    somaB = () => Object.values(S.b).reduce((a, v) => a + v, 0),
+    rB = somaB() - d0.b,
+    rM = Math.round(S.m + S.rec - d0.m),
+    rX = (S.xp || 0) - d0.xp,
+    feitos = ['acolh', 'art', 'mus', 'hor', 'on', 'vis'].filter((k) => S.done[k]).length,
+    resumo = `<div class="res"><b>${feitos >= 4 ? 'Ontem: dia cheio' : feitos >= 2 ? 'Ontem: dia bom' : 'Ontem: dia leve'}</b>${rB > 0 ? `<span>vínculo +${rB}</span>` : ''}<span>R$ ${rM < 0 ? '−' : '+'}${Math.abs(rM)}</span>${rX > 0 ? `<span>+${rX} de experiência</span>` : ''}</div>`;
   const e0 = Math.round(S.en),
     late = S.t > 1380,
     ress = (S.done.bebe || 0) >= 3,
@@ -3477,6 +3595,7 @@ async function wake(got, end, out) {
     S.done = {};
     S.en = cl(e0 + gain, 0, 100);
     S.an = cl(S.an + (out ? -5 : 4), 0, 100);
+    S.d0 = { b: somaB(), m: S.m + S.rec, xp: S.xp || 0 };
     S.sc = 'home';
     S.pas = 0;
     if (S.aco) {
@@ -3492,7 +3611,7 @@ async function wake(got, end, out) {
   snd(660, 0.1);
   setTimeout(() => snd(660, 0.1), 180);
   await say(
-    `<div class="sol"><i></i></div><h2>${DAYS[wd()]}, ${hm(S.t)}</h2><p>${out ? esc(S.nm) + ' apagou de cansaço, sem nem sonhar.' : end ? `Sonhou até o fim e juntou ${got} luzes.` : `Acordou no susto, com ${got} luzes no bolso.`} Energia +${Math.round(S.en) - e0}.${ex}</p><p class="msg">${MSG[S.day] ?? MSGL[wd()]}</p>`,
+    `<div class="sol"><i></i></div><h2>${DAYS[wd()]}, ${hm(S.t)}</h2><p>${out ? esc(S.nm) + ' apagou de cansaço, sem nem sonhar.' : end ? `Sonhou até o fim e juntou ${got} luzes.` : `Acordou no susto, com ${got} luzes no bolso.`} Energia +${Math.round(S.en) - e0}.${ex}</p>${resumo}<p class="msg">${MSG[S.day] ?? MSGL[wd()]}</p><p class="hj">${hojeTem()}</p>`,
     0,
     1,
     'Levantar',
@@ -3823,19 +3942,19 @@ function quadro(ts) {
       P.w += ((S.x - x0) * P.f) / 13;
       if (v) P.f = v;
       P.mv = dx > 0.1;
-      S.t += dx / 110;
+      S.t += dx / 140;
     } else {
       P.v = 0;
       P.mv = !!v;
       if (v) {
         P.f = v;
         const x0 = S.x;
-        S.x = cl(S.x + v * (S.en < 25 ? 100 : 140) * dt, 16, sc.w - 16);
+        S.x = cl(S.x + v * (S.en < 25 ? 108 : 152) * dt, 16, sc.w - 16);
         P.w += Math.abs(S.x - x0) * 0.105;
         if (S.sc == 'street') {
           const dx = Math.abs(S.x - x0);
-          S.en = cl(S.en - dx / 420, 0, 100);
-          S.t += dx / 75;
+          S.en = cl(S.en - dx / 530, 0, 100);
+          S.t += dx / 95;
         }
         const p = Math.floor(P.w / Math.PI);
         if (p != P.pp) {
@@ -3846,6 +3965,7 @@ function quadro(ts) {
       }
     }
     S.t += dt * 0.8;
+    lugares(dt);
     near = null;
     let bd = 34;
     if (P.r)
