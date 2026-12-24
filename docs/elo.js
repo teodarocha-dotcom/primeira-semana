@@ -322,6 +322,12 @@ function rxVigia() {
       rx.tOi = t;
       rx.rele.manda({ t: 'oi', x: rx.chave ? 1 : 0 });
     }
+    // demorou: diz na TV em que ponto parou, para dar para entender de fora
+    if (t > 12000)
+      rxAviso(
+        rx.on ? 'Esperando o celular responder…' : 'A TV não alcançou o serviço de mensagens. Tentando de novo…',
+        1,
+      );
     return;
   }
   if (rx.sujo && t - rx.ult > 6000) rxEnvia();
