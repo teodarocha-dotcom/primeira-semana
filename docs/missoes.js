@@ -11,8 +11,9 @@ const NIVEIS = [
     [600, 'Gente daqui'],
   ],
   nivel = () => NIVEIS.filter((q) => (S.xp || 0) >= q[0]).length,
-  // a cada nível, o pagamento de sexta vem com um adicional
-  bonusNivel = () => 15 * (nivel() - 1),
+  // a cada nível, o pagamento de sexta vem com um adicional e os atendimentos cansam um pouco menos
+  bonusNivel = () => 25 * (nivel() - 1),
+  alivio = (w) => Math.min(4, nivel() - 1) + (w != 'caps' && cxTem(0) ? 2 : 0),
   fundoDe = () => ({ caps: 'caps', home: 'home', boteco: 'boteco' })[S.sc] || '',
   // fala de alguém, com retrato e o fundo do lugar
   diz = async (k, t, b) => {
@@ -48,11 +49,15 @@ const MIS = [
     lugar: 'na supervisão do CAPS',
     quando: capsAberto,
     pre: () => S.vis.caps,
-    pede: 'Antes de cuidar de alguém daqui, conheça o daqui. CAPS não trabalha entre quatro paredes: trabalha no território. Vá ver onde os seus pacientes vivem: a praça da Matriz, a ponte do Rio Verde, o parque. Depois me conta o que viu.',
+    pede: 'Antes de cuidar de alguém daqui, conheça o daqui. CAPS não trabalha entre quatro paredes: trabalha no território. Vá ver onde os seus pacientes vivem: o calçadão e a praça do coreto, a Ponte dos Boiadeiros, o Parque Dondinho. Depois me conta o que viu.',
     passos: [
-      { t: 'Ir até a Praça da Matriz', ok: (st) => desde(st, 'praca') > 0, ir: { sc: 'praca', x: 440 } },
-      { t: 'Olhar o Rio Verde da ponte', ok: (st) => desde(st, 'rio') > 0, ir: { sc: 'street', x: 1640 } },
-      { t: 'Caminhar até o parque', ok: (st) => desde(st, 'parque') > 0, ir: { sc: 'street', x: 3395 } },
+      {
+        t: 'Descer o Calçadão da 18 até a praça do coreto',
+        ok: (st) => desde(st, 'praca') > 0,
+        ir: { sc: 'praca', x: 440 + PRC },
+      },
+      { t: 'Olhar o Rio Verde da ponte', ok: (st) => desde(st, 'rio') > 0, ir: { sc: 'street', x: RUA.ponte } },
+      { t: 'Caminhar até o parque', ok: (st) => desde(st, 'parque') > 0, ir: { sc: 'street', x: RUA.banco } },
       {
         t: 'Contar para a Iara o que viu',
         em: { sc: 'caps', x: 924, l: 'Contar para a Iara' },
@@ -84,7 +89,7 @@ const MIS = [
     cap: 1,
     de: 'kid2',
     nome: 'Camisa 10',
-    onde: { sc: 'praca', x: 1134 },
+    onde: { sc: 'praca', x: 1134 + PRC },
     lugar: 'na praça, quando a meninada está jogando',
     quando: () => bolaNaPraca(),
     pre: () => S.fa.praca,
@@ -92,7 +97,7 @@ const MIS = [
     passos: [
       {
         t: 'Fazer 3 gols em 5 pênaltis no Dudu',
-        em: { sc: 'praca', x: 1134, l: 'Bater pênaltis' },
+        em: { sc: 'praca', x: 1134 + PRC, l: 'Bater pênaltis' },
         quando: () => bolaNaPraca(),
         dica: 'fazer 3 gols no Dudu, na praça (à tarde ou no fim de semana)',
         faz: async () => {
@@ -164,13 +169,13 @@ const MIS = [
     lugar: 'na recepção do CAPS',
     quando: capsAberto,
     pre: () => S.mi.terr?.e == 2 || S.b.lurdes >= 6,
-    pede: 'Doutor, a Dona Lurdes ficou sem lã azul para a oficina. O armarinho é na praça, pertinho da casa dela, mas sozinha ela não vai: faz anos, uai. A Iara perguntou se o senhor não iria com ela. Com ela, não por ela.',
+    pede: 'Doutor, a Dona Lurdes ficou sem lã azul para a oficina. O armarinho é no Calçadão da 18, um pulo da casa dela, mas sozinha ela não vai: faz anos, uai. A Iara perguntou se o senhor não iria com ela. Com ela, não por ela.',
     passos: [
       {
         t: 'Buscar a Dona Lurdes em casa, depois do almoço',
-        em: { sc: 'street', x: 1250, l: 'Chamar a Dona Lurdes' },
+        em: { sc: 'street', x: RUA.lurdes, l: 'Chamar a Dona Lurdes' },
         quando: () => S.t >= 780 && S.t < 990 && !S.pas && !S.aco,
-        ir: { sc: 'street', x: 1250 },
+        ir: { sc: 'street', x: RUA.lurdes },
         dica: 'buscar a Dona Lurdes em casa (das 13h às 16h30)',
         faz: async () => {
           await diz(
@@ -183,10 +188,10 @@ const MIS = [
         },
       },
       {
-        t: 'Ir com ela até o armarinho, na praça',
-        em: { sc: 'praca', x: 1500, l: 'Entrar no armarinho com ela' },
+        t: 'Ir com ela até o armarinho, no calçadão',
+        em: { sc: 'praca', x: CALC.armarinho, l: 'Entrar no armarinho com ela' },
         quando: () => !!S.aco,
-        ir: { sc: 'praca', x: 1500 },
+        ir: { sc: 'praca', x: CALC.armarinho },
         faz: async (st) => {
           if (Math.abs(ACO.x - S.x) > 110) {
             toast('Dona Lurdes ainda vem vindo. Acompanhar também é esperar.');
@@ -212,9 +217,9 @@ const MIS = [
       },
       {
         t: 'Voltar com a Dona Lurdes até a casa dela',
-        em: { sc: 'street', x: 1250, l: 'Chegar em casa com ela' },
+        em: { sc: 'street', x: RUA.lurdes, l: 'Chegar em casa com ela' },
         quando: () => !!S.aco,
-        ir: { sc: 'street', x: 1250 },
+        ir: { sc: 'street', x: RUA.lurdes },
         faz: async (st) => {
           if (Math.abs(ACO.x - S.x) > 110) {
             toast('Espere a Dona Lurdes chegar ao portão.');
@@ -248,7 +253,7 @@ const MIS = [
       {
         t: 'Falar com a Marta, na Casa da Cultura',
         em: { sc: 'cultura', x: 196, l: 'Falar com a Marta' },
-        dica: 'falar com a Marta, na Casa da Cultura (praça, seg. a sáb., 9h às 17h)',
+        dica: 'falar com a Marta, na Casa da Cultura (Praça Pelé, seg. a sáb., 9h às 17h)',
         faz: () =>
           diz(
             'marta',
@@ -308,9 +313,9 @@ const MIS = [
     passos: [
       {
         t: 'Falar com o maestro, domingo de manhã no coreto',
-        em: { sc: 'praca', x: 850, l: 'Falar com o maestro' },
+        em: { sc: 'praca', x: 850 + PRC, l: 'Falar com o maestro' },
         quando: () => bandaOn(),
-        ir: { sc: 'praca', x: 850 },
+        ir: { sc: 'praca', x: 850 + PRC },
         dica: 'falar com o maestro: domingo, das 9h30 ao meio-dia, no coreto',
         faz: () =>
           diz(
@@ -345,9 +350,9 @@ const MIS = [
       },
       {
         t: 'Ouvir a banda com o Rafael, num domingo',
-        em: { sc: 'praca', x: 850, l: 'Ouvir a banda com o Rafael' },
+        em: { sc: 'praca', x: 850 + PRC, l: 'Ouvir a banda com o Rafael' },
         quando: (st) => bandaOn() && S.day > st.d0,
-        ir: { sc: 'praca', x: 850 },
+        ir: { sc: 'praca', x: 850 + PRC },
         dica: 'domingo de manhã, no coreto: o Rafael toca com a banda',
         faz: async () => {
           S.fe.pand = 1;
@@ -381,7 +386,7 @@ const MIS = [
       },
       {
         t: 'Plantar as mudas no canteiro da praça',
-        em: { sc: 'praca', x: 1206, l: 'Plantar as mudas' },
+        em: { sc: 'praca', x: 1206 + PRC, l: 'Plantar as mudas' },
         faz: async (st) => {
           S.fe.cant = 1;
           st.reg = 0;
@@ -392,9 +397,9 @@ const MIS = [
       },
       {
         t: 'Regar o canteiro em dois outros dias',
-        em: { sc: 'praca', x: 1206, l: 'Regar o canteiro' },
+        em: { sc: 'praca', x: 1206 + PRC, l: 'Regar o canteiro' },
         quando: (st) => S.day != st.dr,
-        ir: { sc: 'praca', x: 1206 },
+        ir: { sc: 'praca', x: 1206 + PRC },
         dica: (st) => `regar o canteiro da praça (${st.reg || 0} de 2 dias)`,
         faz: async (st) => {
           st.dr = S.day;
@@ -439,7 +444,7 @@ const MIS = [
       {
         t: 'Buscar o queijo com a Dona Zefa, no café da estrada',
         em: { sc: 'cafeserra', x: 226, l: 'Buscar o queijo do Russo' },
-        ir: { sc: 'street', x: 4170 },
+        ir: { sc: 'street', x: RUA.estrada },
         dica: 'buscar o queijo no café da primeira parada da estrada (de moto)',
         faz: async () => {
           await diz(
@@ -567,7 +572,7 @@ const MIS = [
     lugar: 'na supervisão do CAPS',
     quando: capsAberto,
     pre: () => ['expo', 'roda', 'horta'].every((k) => S.mi[k]?.e == 2),
-    pede: 'A assembleia aprovou a proposta do Seu Joaquim: festa do CAPS na praça da Matriz, com a comida da horta. A Dona Lurdes faz as toalhas, o Rafael leva a banda. Falta alguém amarrar as pontas e chamar a cidade. Adivinha quem.',
+    pede: 'A assembleia aprovou a proposta do Seu Joaquim: festa do CAPS na Praça Odilon Rezende, a do coreto, com a comida da horta. A Dona Lurdes faz as toalhas, o Rafael leva a banda. Falta alguém amarrar as pontas e chamar a cidade. Adivinha quem.',
     passos: [
       {
         t: 'Convidar a cidade: o Russo, a Lu, a Dona Neide e a Day',
@@ -581,9 +586,9 @@ const MIS = [
       },
       {
         t: 'Ir à festa do CAPS: sábado, das 15h às 18h, na praça',
-        em: { sc: 'street', x: 262, l: 'Ir à festa' },
+        em: { sc: 'street', x: RUA.calcadao, l: 'Ir à festa' },
         quando: () => wd() == 5 && S.t >= 900 && S.t < 1080,
-        ir: { sc: 'street', x: 262 },
+        ir: { sc: 'street', x: RUA.calcadao },
         dica: 'sábado, das 15h às 18h: festa do CAPS na praça',
         faz: () => festaPraca(),
       },
@@ -689,6 +694,20 @@ async function cumpre(m, i) {
   avisaMis(`${m.nome}: ${val(m.passos[st.p].dica, st) || minus(m.passos[st.p].t)}.`);
   misTick();
 }
+// Experiência também vem do ofício: cada atendimento e cada atividade do CAPS rendem um pouco
+function pratica(n) {
+  const n0 = nivel();
+  S.xp = (S.xp || 0) + n;
+  if (nivel() > n0)
+    setTimeout(() => {
+      if (mode == 'title') return;
+      good();
+      toast(
+        `Novo nível: ${NIVEIS[nivel() - 1][1]}. Sexta vem com adicional de R$ ${bonusNivel()}, e atender cansa um pouco menos.`,
+        5600,
+      );
+    }, 2600);
+}
 async function conclui(m) {
   const st = S.mi[m.id],
     n0 = nivel();
@@ -713,7 +732,7 @@ async function conclui(m) {
     S.an = cl(S.an + 10, 0, 100);
     hud();
     await say(
-      `<h2>Novo nível: ${NIVEIS[nivel() - 1][1]}</h2><p>Mais experiência, mais confiança da equipe. O pagamento de sexta passa a vir com um adicional de <b>R$ ${bonusNivel()}</b>.</p>`,
+      `<h2>Novo nível: ${NIVEIS[nivel() - 1][1]}</h2><p>Mais experiência, mais confiança da equipe. O pagamento de sexta passa a vir com um adicional de <b>R$ ${bonusNivel()}</b>, e atender cansa um pouco menos.</p>`,
       0,
       1,
       'Seguir',
@@ -805,7 +824,7 @@ function curtoN(k) {
 async function festaPraca() {
   S.done.fst = 1;
   S.t = Math.max(S.t, 905);
-  await go('praca', 640);
+  await go('praca', 640 + PRC);
   await wait(1100);
   await diz(
     'joaquim',

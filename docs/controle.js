@@ -377,7 +377,7 @@ const TVPG = () => [
       '<ol class="pas"><li><span>No Google Home, abra <b>Favoritos</b> ou <b>Dispositivos</b>.</span></li><li><span><b>Segure o dedo</b> no bloco do seu Chromecast.</span></li><li><span>Toque em <b>Transmitir</b> e depois em <b>Transmitir tela</b>.</span></li><li><span>Volte para o jogo e ligue o modo TV.</span></li></ol>',
   },
   {
-    cena: { sc: 'street', x: 640, t: 480, d: 1, eu: -62 },
+    cena: { sc: 'street', x: RUA.padaria, t: 480, d: 1, eu: -62 },
     h: 'O celular vira controle',
     t:
       '<ul class="ctl"><li><span class="ck"><i class="st"><b></b></i></span><span><b>Lado esquerdo</b>Deslize o dedo para os lados: anda. Nas conversas, para cima e para baixo: escolhe a resposta.</span></li>' +
@@ -404,7 +404,9 @@ const tvEspelho = () => intro(() => tvLiga(!TV), 1, TVPG(), TV ? 'Desligar o mod
       },
     },
   ];
-$('btvt').onclick = () => (TV ? tvEspelho() : intro(txConecta, 1, TVCON(), 'Conectar à TV'));
+// A ligação direta pelo Chromecast ficou guardada como experiência (abre com ?cast=1): o caminho normal é espelhar a tela
+$('btvt').onclick = () =>
+  TV || !/[?&]cast=1/.test(location.search) ? tvEspelho() : intro(txConecta, 1, TVCON(), 'Conectar à TV');
 tvRotulo();
 
 /* o foco acompanha as telas que abrem e fecham */

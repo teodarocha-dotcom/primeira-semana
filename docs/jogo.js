@@ -6,7 +6,7 @@ const DAYS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domi
   PARC = 600,
   SEMANA = 420;
 const novo = () => ({
-  v: 2,
+  v: 3,
   nm: 'Téo',
   day: 0,
   t: 420,
@@ -62,12 +62,12 @@ function contaNs(o) {
   return ns;
 }
 function migra(o) {
-  if (!o || typeof o != 'object' || !(o.v == 1 || o.v == 2)) return null;
+  if (!o || typeof o != 'object' || ![1, 2, 3].includes(o.v)) return null;
   const n = novo();
   const r = {
     ...n,
     ...o,
-    v: 2,
+    v: 3,
     b: { ...n.b, ...o.b },
     moto: { ...n.moto, ...o.moto },
     done: o.done || {},
@@ -86,6 +86,13 @@ function migra(o) {
   for (const k of ['day', 't', 'en', 'an', 'm', 'rec', 'x']) if (!Number.isFinite(r[k])) r[k] = n[k];
   r.day = cl(r.day | 0, 0, r.livre ? ORD.caps.length - 8 : 13);
   if (o.v == 1 && o.sc == 'home') r.x = 575;
+  // planta antiga da cidade: leva o personagem e a moto para o lugar equivalente
+  if (o.v < 3) {
+    if (r.sc == 'street') r.x = ruaAntiga(r.x);
+    else if (r.sc == 'praca') r.x = CALC.volta + 40;
+    r.moto.x = ruaAntiga(r.moto.x);
+    r.aco = 0;
+  }
   if (!SC[r.sc]) r.sc = 'home';
   return r;
 }
@@ -459,12 +466,14 @@ async function session(w) {
   S.nt[k] = n + 1;
   if (cap) S.cp[k] = cp + 1;
   S.done[key] = 1;
-  const pay = w == 'caps' ? 40 : 80;
-  gasta(curta ? 40 : 60, curta ? -9 : -14, curta ? eq * 2 - 5 : pts * 2 - 16, w == 'caps' ? 0 : pay);
+  const pay = w == 'caps' ? 40 : 80,
+    xg = 2 + Math.round(Math.max(0, pts) / 2);
+  pratica(xg);
+  gasta(curta ? 40 : 60, (curta ? -9 : -14) + alivio(w), curta ? eq * 2 - 5 : pts * 2 - 16, w == 'caps' ? 0 : pay);
   if (w == 'caps') S.rec += pay;
   const v = veredito(eq);
   await ask(
-    `<h2>${v[0]}</h2><p>${v[1]}</p><p><b>Vínculo +${pts}</b>. ${w == 'caps' ? `R$ ${pay} a receber na sexta` : `R$ ${pay} no Pix`}.</p>${volta ? '<p class="sm">Alguma coisa dita hoje ainda vai voltar, daqui a uns dias.</p>' : ''}`,
+    `<h2>${v[0]}</h2><p>${v[1]}</p><p><b>Vínculo +${pts}</b> e +${xg} de experiência. ${w == 'caps' ? `R$ ${pay} a receber na sexta` : `R$ ${pay} no Pix`}.</p>${volta ? '<p class="sm">Alguma coisa dita hoje ainda vai voltar, daqui a uns dias.</p>' : ''}`,
     ['Continuar'],
   );
   if (alta) {
@@ -580,6 +589,7 @@ async function assem() {
   S.b.grupo += p;
   S.done.mus = 1;
   S.rec += 40;
+  pratica(2);
   gasta(60, -10, p * 2 - 7);
   const v = veredito(p);
   await say(
@@ -599,6 +609,7 @@ async function visita() {
   S.ns.lurdes = (S.ns.lurdes || 0) + 1;
   S.done.vis = 1;
   S.rec += 60;
+  pratica(3);
   gasta(60, -12, p * 2 - 10);
   await say(
     `<h2>Visita domiciliar</h2><p>${veredito(p)[1]}</p><p><b>Vínculo com Dona Lurdes +${p}</b>. R$ 60 a receber.</p>`,
@@ -619,6 +630,7 @@ function cook() {
       ? 'Arroz, feijão e ovo para dois. A Day faz a salada e escolhe a música. Energia +18'
       : 'Arroz, feijão e ovo. Energia +18',
   );
+  come('prato');
 }
 function regar() {
   if (!once('pl', 'Terra úmida. Agora é esperar.')) return;
@@ -674,6 +686,62 @@ function banca(k) {
   S.done[k] = 1;
   S.done.fn = (S.done.fn || 0) + 1;
   if (S.done.fn >= 3) S.fe.feira3 = 1;
+  const q = { fvn: 'disco', fcr: 'croche', fpl: 'planta' }[k];
+  if (q) come(q);
+}
+/* O que ele compra vai na mão. Comida some em mordidas (n), bebida em goles; sacola, disco e vaso vão com ele até em casa. */
+const MAO = {
+  pipoca: { n: 8, som: 980, cor: '#fff8dc' },
+  pastel: { n: 5, som: 520, cor: '#e0a94e' },
+  fruta: { n: 4, som: 300, cor: '#f0921e' },
+  queijo: { n: 3, som: 260 },
+  paoq: { n: 3, som: 300 },
+  prato: { n: 5, som: 620 },
+  copinho: { n: 3, bebe: 1 },
+  xic: { n: 3, bebe: 1 },
+  coco: { n: 5, bebe: 1 },
+  sacola: { leva: 1, baixo: 1 },
+  disco: { leva: 1, baixo: 1 },
+  croche: { leva: 1, baixo: 1 },
+  planta: { leva: 1 },
+  pao: { leva: 1 },
+};
+function come(k, depois) {
+  const q = MAO[k];
+  if (!q) return;
+  P.mao = { k, n: q.n || 0, t: T + 1.2, T0: T, depois };
+}
+// uma mordida de cada vez: a mão sobe, faz barulho de comida, caem uns farelos, e o saquinho vai esvaziando
+function maoAnda() {
+  const m = P.mao;
+  if (!m) return 0;
+  const q = MAO[m.k];
+  let u = 0;
+  if (q.leva) {
+    if (S.sc == 'home' || T - m.T0 > 240) P.mao = null;
+  } else if (mode == 'walk' && !P.r) {
+    const d = T - m.t;
+    if (d > 0) {
+      u = Math.sin(Math.min(1, d / 0.95) * Math.PI);
+      if (d > 0.4 && !m.s) {
+        m.s = 1;
+        if (q.bebe) snd(240, 0.09, 'sine', 0.018, 180);
+        else {
+          snd(q.som, 0.035, 'square', 0.014, q.som * 0.6);
+          if (!calm) part('farelo', S.x + P.f * 13, FL - 32, 3, { s: 0.5, l: 0.55, w: 2, vy: -40, c: q.cor });
+        }
+      }
+      if (d > 0.95) {
+        m.s = 0;
+        m.t = T + (P.mv ? 1.7 : 1.15) + Math.random() * 0.7;
+        if (--m.n <= 0) {
+          P.mao = null;
+          if (m.depois) come(m.depois);
+        }
+      }
+    }
+  }
+  return P.mao ? [P.mao.k, P.mao == m ? u : 0, MAO[P.mao.k].baixo ? 1 : 0] : 0;
 }
 function feiraFruta() {
   if (S.done.ffr) return toast('“Leva mais nada não, doutor? Semana que vem tem caqui.”');
@@ -682,6 +750,7 @@ function feiraFruta() {
   gasta(8, 12, 4, -12);
   good();
   toast('Uma tangerina descascada ali mesmo e a sacola da semana. Energia +12');
+  come('fruta', 'sacola');
 }
 function feiraTapioca() {
   if (S.done.ftp) return toast('“O fresco de hoje acabou, doutor. Semana que vem trago do curado.”');
@@ -690,6 +759,7 @@ function feiraTapioca() {
   gasta(15, 18, 6, -14);
   good();
   toast('Queijo fresco com goiabada e um café coado na hora, no copinho. Energia +18');
+  come('queijo', 'copinho');
 }
 async function feiraVinil() {
   if (S.done.fvn) return toast('Você já fuçou a caixa inteira hoje.');
@@ -834,6 +904,7 @@ function snack() {
   gasta(10, 16, 4, -15);
   good();
   toast('Pastel com caldo de cana. Energia +16');
+  come('pastel');
 }
 function petcat() {
   if (!once('cat', 'O gato já está satisfeito. Mais ou menos.')) return;
@@ -851,7 +922,7 @@ function rio() {
   toast(RIO[S.day % RIO.length] + (n ? ' Ânimo +5' : ''));
   fato('rio');
 }
-/* Praça da Matriz: pipoca, banco, a placa do nome da cidade, o sino, a banda de domingo e o bronze */
+/* Praça Odilon Rezende e Praça Pelé: pipoca, banco, a placa do nome da cidade, o sino, a banda de domingo e o bronze */
 function pracaPipoca() {
   if (S.t < 540) return toast('“O óleo ainda está esquentando, doutor. Volta daqui a pouco.”');
   if (S.t > 1290) return toast('“Por hoje o milho acabou. Amanhã tem mais.”');
@@ -865,6 +936,7 @@ function pracaPipoca() {
       ? 'Pipoca quente no saquinho de papel. A Pipoca atende pelo nome e ganha três. Energia +8'
       : 'Pipoca salgada no saquinho de papel, ainda quente. Energia +8',
   );
+  come('pipoca');
 }
 async function pracaBanco() {
   if (!once('pbn', 'O banco já deu o descanso de hoje.')) return;
@@ -943,6 +1015,50 @@ function pracaEstatua() {
     4400,
   );
 }
+/* Caixinha do consultório: o sonho de quem acabou de se formar. Guardar rende conforto para o trabalho de agora. */
+const CX = [
+    [300, 'uma poltrona de segunda mão', 'as sessões online cansam menos'],
+    [800, 'uma luminária e uma espada-de-são-jorge', 'você acorda com mais ânimo'],
+    [2000, 'a placa de latão: “Psicólogo”', 'o consultório já tem nome, só falta a porta'],
+  ],
+  cxTem = (i) => (S.cx || 0) >= CX[i][0];
+async function caixinha() {
+  const cx = S.cx || 0,
+    prox = CX.find((q) => cx < q[0]),
+    vs = [50, 100, 300].filter((v) => S.m >= v + 20),
+    i = await ask(
+      `<h2>Caixinha do consultório</h2><p>Um vidro de conserva com etiqueta, na prateleira. Dentro, <b>R$ ${cx}</b>.</p><p>${prox ? `Faltam R$ ${prox[0] - cx} para ${prox[1]}: ${prox[2]}.` : 'O que dava para comprar de segunda mão já está comprado. Agora é continuar.'}</p>${CX.filter(
+        (q) => cx >= q[0],
+      )
+        .map((q) => `<p class="sm">Já tem ${q[1]}.</p>`)
+        .join('')}${vs.length ? '' : '<p class="sm">Hoje não sobra para guardar. Fica para depois da sexta.</p>'}`,
+      [...vs.map((v) => `Guardar R$ ${v}`), 'Deixar para depois'],
+    );
+  fecha();
+  if (i >= vs.length) return;
+  const antes = CX.filter((q) => cx >= q[0]).length;
+  S.cx = cx + vs[i];
+  gasta(2, 0, 3, -vs[i]);
+  snd(880, 0.07, 'triangle', 0.06, 1320);
+  if (CX.filter((q) => S.cx >= q[0]).length > antes) {
+    good();
+    setTimeout(festa, 250);
+    toast(`Deu para comprar ${CX[antes][1]}. Agora ${CX[antes][2]}.`, 5600);
+  } else toast(`R$ ${vs[i]} na caixinha. O vidro pesa um pouco mais. Ânimo +3`);
+}
+// fonte luminosa da Praça Odilon: de dia, o barulho d'água; à noite, as cores
+function pracaFonte() {
+  const noite = nightK(S.t) > 0.4;
+  if (!once('fnt', noite ? 'As cores da fonte se revezam, sem pressa nenhuma.' : 'A água sobe, cai e recomeça.'))
+    return;
+  gasta(8, 0, 5);
+  toast(
+    noite
+      ? 'A fonte acende: rosa, azul, amarelo. Duas crianças tentam adivinhar a próxima cor e erram felizes. Ânimo +5'
+      : 'Você fica um tempo ouvindo a fonte. Um vento leva o borrifo até o seu rosto, como quem chama. Ânimo +5',
+    4400,
+  );
+}
 // Café do Pedrinho: os senhores comentam a vida da cidade, inclusive o que você anda fazendo
 function prosaCafe() {
   const n = !S.done.prv,
@@ -1016,7 +1132,7 @@ function culturaParede() {
 function culturaRei() {
   toast('Uma camisa 10 amarela, uma bola de capotão e uma taça. A legenda diz só: “Daqui saiu o Rei”.', 4200);
 }
-// o sino da Matriz bate a hora cheia para quem está na praça
+// o sino da Matriz bate a hora cheia para quem está por perto, na rua
 function sino(h) {
   const k = ((h + 11) % 12) + 1,
     W = [
@@ -1114,6 +1230,7 @@ function espresso() {
   gasta(10, 12, 5, -9);
   good();
   toast('Na xícara verde de sempre. Energia +12');
+  come('xic');
 }
 /* sentar: o ritual de todo dia */
 /* Day e Pipoca */
@@ -1228,13 +1345,13 @@ function passear() {
 // o passeio vale mais quanto mais longe eles foram
 async function fimPasseio() {
   const m = S.pas.max || 0,
-    longe = m > 2990 ? 2 : m > 1400 ? 1 : 0,
-    pra = S.pas.praca && !longe,
-    an = pra ? 12 : [8, 12, 16][longe];
+    longe = m > RUA.parque ? 3 : m > RUA.ponte - 230 ? 2 : m > RUA.estatua - 120 ? 1 : 0,
+    pra = S.pas.praca && longe < 2,
+    an = pra ? 12 : [8, 11, 14, 17][longe];
   S.pas = 0;
   S.done.pas = 1;
   S.pass = (S.pass || 0) + 1;
-  fato(longe == 2 ? 'pq' : longe ? 'pt' : pra ? 'pp' : 'pv');
+  fato(longe == 3 ? 'pq' : longe == 2 ? 'pt' : pra || longe ? 'pp' : 'pv');
   await go('home', 60);
   PIP.x = 735;
   PIP.T = T;
@@ -1242,10 +1359,11 @@ async function fimPasseio() {
   toast(
     [
       'Uma volta no quarteirão. A Pipoca queria mais.',
-      'Foram até a ponte. A Pipoca bebe a água toda do pote.',
-      'Foram até o parque! A Pipoca desaba na caminha, de língua de fora.',
-      'Deram a volta na praça da Matriz. A Pipoca cumprimentou cada banco e cada pombo.',
-    ][pra ? 3 : longe] +
+      'Foram até a Praça Pelé. A Pipoca latiu para o bronze e ficou esperando resposta.',
+      'Foram até a Ponte dos Boiadeiros. A Pipoca bebe a água toda do pote.',
+      'Foram até o Parque Dondinho! A Pipoca desaba na caminha, de língua de fora.',
+      'Desceram o calçadão até a praça do coreto. A Pipoca cumprimentou cada banco e cada pombo.',
+    ][pra ? 4 : longe] +
       ' Ânimo +' +
       an,
     4200,
@@ -1586,6 +1704,7 @@ async function balcao() {
     gasta(5, 8, 3, -5);
     good();
     toast('Pão quentinho embaixo do braço. Energia +8');
+    come('pao');
   }
   if (i == 1) sentar();
   if (i == 2 && once('bd', 'Bom dia de novo!')) (gasta(2, 0, 3), toast('Ânimo +3'));
@@ -1605,6 +1724,7 @@ async function garimpo() {
   gasta(20, 0, 14, -45);
   good();
   toast('“' + f[i][1] + '” é seu! Ânimo +14');
+  come('disco');
 }
 function lu() {
   say(
@@ -1652,6 +1772,7 @@ function coffee() {
   gasta(10, 10, 2);
   good();
   toast('Café da copa. Energia +10');
+  come('copinho');
 }
 const DICAS = TIPS.filter(Boolean);
 async function superv() {
@@ -1682,17 +1803,17 @@ function nair() {
 
 /* dica dourada: qual é o próximo passo e para que lado ele fica */
 const PORTA = {
-    home: 82,
-    padaria: 640,
-    caps: 940,
-    cafe: 2150,
-    discos: 2430,
-    bar: 2730,
-    feira: 1352,
-    boteco: 1945,
-    praca: 262,
-    matriz: 262,
-    cultura: 262,
+    home: RUA.casa,
+    padaria: RUA.padaria,
+    caps: RUA.caps,
+    cafe: RUA.calcadao,
+    discos: RUA.calcadao,
+    bar: RUA.bar,
+    feira: RUA.feira,
+    boteco: RUA.boteco,
+    praca: RUA.calcadao,
+    matriz: RUA.matriz,
+    cultura: RUA.cultura,
   },
   SAIDA = {
     home: 46,
@@ -1707,8 +1828,8 @@ const PORTA = {
     matriz: 46,
     cultura: 46,
   },
-  // lugares que ficam dentro da praça: por onde se entra neles
-  NAPRACA = { matriz: 560, cultura: 1352 },
+  // lugares que ficam no calçadão: por onde se entra neles
+  NAPRACA = { cafe: CALC.cafe, discos: CALC.discos },
   // para onde andar, na cena atual, para chegar à cena sc
   rumo = (sc) => (NAPRACA[sc] && S.sc == 'praca' ? NAPRACA[sc] : S.sc != 'street' ? SAIDA[S.sc] : PORTA[sc]);
 let gx = null,
@@ -1726,7 +1847,7 @@ function meta() {
   if (u && t < 1000) {
     const k = quem('caps');
     if (!d.acolh) return { sc: 'caps', x: 345, t: tipoAt(k) + LOOK[k].n.split(',')[0] + ' no CAPS' };
-    if (wd() == 3 && !d.vis && t >= 480) return { sc: 'street', x: 1250, t: 'Visita na casa da Dona Lurdes' };
+    if (wd() == 3 && !d.vis && t >= 480) return { sc: 'street', x: RUA.lurdes, t: 'Visita na casa da Dona Lurdes' };
     if (!d.art) return { sc: 'caps', x: 530, t: 'Oficina de arte no CAPS' };
     if (!d.mus) return { sc: 'caps', x: 708, t: wd() == 2 ? 'Assembleia no CAPS' : 'Roda de música no CAPS' };
     if (!d.hor) return { sc: 'caps', x: 1120, t: 'Horta do CAPS' };
@@ -1744,7 +1865,7 @@ function meta() {
         };
   if (mm && t < 1230 && S.en >= 20) return mm;
   if (!u && !d.feira && t >= 420 && t < 750) return { sc: 'feira', x: 340, t: 'Feira livre, até as 13h' };
-  if (bandaOn() && !d.pbd && t < 700) return { sc: 'praca', x: 850, t: 'Domingo: banda no coreto da praça' };
+  if (bandaOn() && !d.pbd && t < 700) return { sc: 'praca', x: 850 + PRC, t: 'Domingo: banda no coreto da praça' };
   if ([3, 5, 6].includes(wd()) && !d.pal && t >= 1080 && t < 1350 && S.en >= 20)
     return { sc: 'bar', x: 560, t: 'Palco aberto no Porão' };
   if (wd() == 4 && !d.show && t >= 1140 && t < 1390 && S.m >= 15 && S.en >= 14)
@@ -1913,6 +2034,7 @@ const VIT = [
   ['Casa cheia', '80% das notas no palco', () => S.fe.pal],
   ['Sem tranco', 'mirante sem bater em nada', () => S.fe.mir],
   ['Sono dos justos', 'sonho até o fim, com as 10 luzes', () => S.fe.son],
+  ['Consultório no horizonte', 'juntar R$ 2.000 na caixinha de casa', () => (S.cx || 0) >= 2000],
   ['Piloto de fliperama', '300 pontos no Meteoro', () => (S.rec1 || 0) >= 300],
   ['Pé na estrada', '30 km rodados na estrada', () => (S.km || 0) >= 30],
   ['Pé na areia', 'chegar de moto até o mar', () => S.fe.mar],
@@ -1926,7 +2048,11 @@ const VIT = [
   ['Freguês da casa', '5 dias de mesa de ferro no Bar do Russo', () => (S.btc || 0) >= 5],
   ['Coleira na mão', '5 passeios com a Pipoca', () => (S.pass || 0) >= 5],
   ['The book is on the table', '7 palavras do dia com a Day', () => (S.ing || 0) >= 7],
-  ['Turista em casa', 'na praça: ler a placa, ver a estátua e ouvir o sino', () => S.fe.pl && S.fe.es && S.fe.si],
+  [
+    'Turista em casa',
+    'ler a placa dos três corações, ver a estátua e ouvir o sino da Matriz',
+    () => S.fe.pl && S.fe.es && S.fe.si,
+  ],
 ];
 function celular() {
   const mx = maximos(),
@@ -2004,7 +2130,7 @@ function celular() {
   if (aba == 'mapa')
     h = `<canvas class="mapa"></canvas><ul class="ag">${[
       ['CAPS', 'seg. a sex., 7h30 às 17h'],
-      ['Praça da Matriz', 'dom., banda às 9h30'],
+      ['Praça Odilon Rezende', 'dom., banda no coreto às 9h30'],
       ['Matriz', '6h30 às 19h30'],
       ['Casa da Cultura', 'seg. a sáb., 9h às 17h'],
       ['Padaria Aurora', '6h às 20h'],
@@ -2131,7 +2257,7 @@ function celular() {
 }
 function mapa(m) {
   const w = m.clientWidth,
-    h = 150,
+    h = 172,
     d = Math.min(2, devicePixelRatio || 1);
   m.width = w * d;
   m.height = h * d;
@@ -2139,30 +2265,61 @@ function mapa(m) {
   g.scale(d, d);
   g.fillStyle = '#cfe3d6';
   g.fillRect(0, 0, w, h);
-  const X = (x) => 16 + (x / 4300) * (w - 32),
-    Y = 78;
-  Pt(g, '#8fd0b6', ['M', X(1420), 0, 'Q', X(1500), 70, X(1400), h, 'L', X(1850), h, 'Q', X(1930), 70, X(1840), 0, 'Z']);
+  const X = (x) => 16 + (x / RUA.fim) * (w - 32),
+    Y = 62,
+    cx = X(RUA.calcadao);
+  Pt(g, '#8fd0b6', [
+    'M',
+    X(RUA.ponte - 220),
+    0,
+    'Q',
+    X(RUA.ponte - 140),
+    80,
+    X(RUA.ponte - 240),
+    h,
+    'L',
+    X(RUA.ponte + 210),
+    h,
+    'Q',
+    X(RUA.ponte + 290),
+    80,
+    X(RUA.ponte + 200),
+    0,
+    'Z',
+  ]);
   g.fillStyle = '#2f7d6a';
   g.font = 'italic 700 10px Nunito,sans-serif';
   g.textAlign = 'center';
-  g.fillText('Rio Verde', X(1640), h - 8);
-  O(g, X(3560), 46, 26, '#8fc9d3', 14);
-  Ln(g, 11, '#fffaf0', X(0), Y, X(4300), Y);
-  Ln(g, 1.2, '#c9b99c', X(0), Y, X(4300), Y);
-  Pt(g, '#6b727c', ['M', X(4300) - 2, Y - 9, 'L', X(4300) + 11, Y, 'L', X(4300) - 2, Y + 9, 'Z']);
-  Ln(g, 3, '#c98d57', X(3800), Y, X(3860), 50, X(3700), 28, X(3880), 14);
+  g.fillText('Rio Verde', X(RUA.ponte), 13);
+  O(g, X(RUA.parque + 570), 32, 24, '#8fc9d3', 13);
+  Ln(g, 11, '#fffaf0', X(0), Y, X(RUA.fim), Y);
+  Ln(g, 1.2, '#c9b99c', X(0), Y, X(RUA.fim), Y);
+  Pt(g, '#6b727c', ['M', X(RUA.fim) - 2, Y - 9, 'L', X(RUA.fim) + 11, Y, 'L', X(RUA.fim) - 2, Y + 9, 'Z']);
+  Ln(g, 3, '#c98d57', X(RUA.mirante), Y, X(RUA.mirante + 60), 38, X(RUA.mirante - 100), 22, X(RUA.mirante + 80), 10);
+  // o calçadão sai da Praça Pelé e desce até a praça do coreto
+  Ln(g, 8, '#fffaf0', cx, Y, cx, 156);
+  Ln(g, 1.2, '#c9b99c', cx, Y, cx, 156);
   [
-    [82, 'Casa', '#e08a68', 0],
-    [262, 'Praça', '#2d5f9a', 1],
-    [640, 'Padaria', '#3c6fb0', 0],
-    [940, 'CAPS', '#f6b93b', 1],
-    [1250, 'Lurdes', '#c2417a', 0],
-    [1945, 'Russo', '#f2c230', 0, -5],
-    [2150, 'Café', '#a5573a', 1],
-    [2430, 'Discos', '#2b8793', 0, 6],
-    [2730, 'Porão', '#7d2335', 1],
-    [3560, 'Parque', '#4f8a5c', 1],
-    [4170, 'Estrada', '#1f7a4a', 0],
+    [118, '#2b8793', 'Calçadão da 18'],
+    [136, '#a5573a', 'Café do Pedrinho'],
+    [154, '#2d5f9a', 'Praça Odilon (coreto)'],
+  ].forEach(([y, k, n]) => {
+    R(g, cx - 5.5, y - 5.5, 11, 11, 3, k);
+    g.fillStyle = '#2b2320';
+    g.font = '800 10.5px Nunito,sans-serif';
+    g.textAlign = 'left';
+    g.fillText(n, cx + 11, y + 3.6);
+  });
+  [
+    [RUA.casa, 'Casa', '#e08a68', 0],
+    [RUA.padaria, 'Padaria', '#3c6fb0', 1, -8],
+    [RUA.caps, 'CAPS', '#f6b93b', 1, 8],
+    [RUA.estatua, 'Praça Pelé', '#2d5f9a', 0],
+    [RUA.matriz, 'Matriz', '#7fb2c9', 0, 10],
+    [RUA.lurdes, 'Lurdes', '#c2417a', 1],
+    [RUA.bar, 'Porão', '#7d2335', 0],
+    [RUA.parque + 570, 'Parque', '#4f8a5c', 1],
+    [RUA.estrada, 'Estrada', '#1f7a4a', 0],
   ].forEach(([x, n, k, b, dx = 0]) => {
     const y = b ? Y + 22 : Y - 22;
     R(g, X(x) - 7, y - 7, 14, 14, 3, k);
@@ -2172,7 +2329,7 @@ function mapa(m) {
     const tw = g.measureText(n).width / 2;
     g.fillText(n, cl(X(x) + dx, tw + 4, w - tw - 4), b ? y + 21 : y - 12);
   });
-  const px = X(S.sc == 'street' ? S.x : (PORTA[S.sc] ?? 4300));
+  const px = X(S.sc == 'street' ? S.x : (PORTA[S.sc] ?? RUA.fim));
   O(g, X(S.moto.x), Y, 5.5, '#25282f');
   O(g, X(S.moto.x), Y, 2.4, '#f0921e');
   O(g, px, Y, 7.5, '#fff');
@@ -2212,7 +2369,7 @@ function ambiente() {
   else if (S.sc == 'parada' && k == 'praia') Som.amb('mar', 0.45);
   else if (S.sc == 'cafeserra') Som.amb('fogo', 1);
   else if (S.sc == 'mirante' || (S.sc == 'parada' && k != 'posto')) Som.amb(dia ? 'mata' : 'vento', dia ? 1 : 0.25);
-  else if (S.sc == 'street' && S.x > 3080 && S.x < 3960 && dia && !chuva()) Som.amb('mata', 0.7);
+  else if (S.sc == 'street' && S.x > RUA.parque + 90 && S.x < RUA.divisa && dia && !chuva()) Som.amb('mata', 0.7);
   else if (S.sc == 'praca' && dia && !chuva()) Som.amb('mata', 0.5);
   else Som.amb('');
 }
@@ -2269,6 +2426,7 @@ function fimJogo(key, sc, en, min, txt) {
   if (sc == 2) setTimeout(festa, 350);
   S.b.grupo += sc * 2;
   S.rec += 40;
+  pratica(2);
   fato(key);
   gasta(min, -en, sc * 3 - 7);
   return say(`<h2>${txt[sc]}</h2><p><b>Vínculo com o grupo +${sc * 2}</b>. R$ 40 a receber na sexta.</p>`);
@@ -3283,6 +3441,7 @@ async function wake(got, end, out) {
     ress = (S.done.bebe || 0) >= 3,
     gain = (out ? 28 : 38 + got * 3 + (end ? 6 : 0) - (late ? 10 : 0)) - (ress ? 12 : 0);
   let ex = ress ? ' A terceira cerveja cobrou: boca seca e a cabeça pesada.' : '';
+  if (cxTem(1)) S.an = cl(S.an + 3, 0, 100);
   if (util() && !S.done.on) ex += ' A sessão online ficou sem acontecer.';
   if (wd() == 4 && conta()[0]) {
     const [v, pago, , nome] = conta(),
@@ -3351,10 +3510,20 @@ async function ending() {
     tot = ks.reduce((a, k) => a + b[k], 0),
     mt = ks.reduce((a, k) => a + mx[k], 0),
     r = tot / mt,
-    L = (k, a, z) => `<li>${b[k] >= mx[k] * 0.55 ? a : z}</li>`;
+    L = (k, a, z) => `<li>${b[k] >= mx[k] * 0.55 ? a : z}</li>`,
+    fm = MIS.filter((m) => S.mi[m.id]?.e == 2).length,
+    vida =
+      `${fm} de ${MIS.length} pedidos da cidade atendidos, nível “${NIVEIS[nivel() - 1][1]}”. ` +
+      (S.fe.aprov
+        ? 'A Day passou no concurso e espera a nomeação. '
+        : 'A Day segue estudando para o concurso, com a nota do simulado no quadro branco. ') +
+      ((S.cx || 0) > 0
+        ? `Na caixinha do consultório, R$ ${S.cx}.`
+        : 'A caixinha do consultório ainda está vazia. Tem tempo.') +
+      (fm < MIS.length ? ' O que ficou pela metade continua no modo livre.' : '');
   good();
   const denovo = await ask(
-    `<h2>${r > 0.7 ? 'Eles perguntam por você' : r > 0.4 ? 'Você está pegando o jeito' : 'O começo é assim mesmo'}</h2><p>Duas semanas, ${S.pg || 0} de 2 contas pagas, ${S.disc.length} ${S.disc.length > 1 ? 'discos' : 'disco'} na estante${S.gato >= 3 ? ', um gato na cama' : ''} e ${S.rit || 0} de 14 manhãs com café sentado.</p><ul>${L('lurdes', 'Dona Lurdes coordena a oficina de crochê. A filha faz aula com ela.', 'Dona Lurdes ainda está decidindo se confia em você.')}${L('rafael', 'Rafael ficou na gráfica e não larga o pandeiro.', 'Rafael avisou que volta na semana que vem. Talvez.')}${L('bia', 'Bia passou outro sábado sem meta nenhuma.', 'Bia remarcou. Estava com muito trabalho.')}${L('marcos', 'Marcos virou goleiro titular, por falta de concorrência.', 'Marcos disse que está ótimo.')}${L('joaquim', 'Seu Joaquim levou a primeira couve da horta para casa. Dois pratos.', 'Seu Joaquim ainda não quis falar do rádio.')}${L('dani', 'Dani tomou um café quente. Até o fim.', 'Dani respondeu “está tudo bem” no automático.')}${L('grupo', 'A festa na praça tem data marcada, e o bairro vem.', 'A festa na praça ficou para a próxima assembleia.')}</ul><p>Vínculo total: <b>${tot} de ${mt}</b></p><p class="sm">Personagens fictícios. O jogo simplifica a clínica e não ensina a fazer terapia.</p>`,
+    `<h2>${r > 0.7 ? 'Eles perguntam por você' : r > 0.4 ? 'Você está pegando o jeito' : 'O começo é assim mesmo'}</h2><p>Duas semanas, ${S.pg || 0} de 2 contas pagas, ${S.disc.length} ${S.disc.length > 1 ? 'discos' : 'disco'} na estante${S.gato >= 3 ? ', um gato na cama' : ''} e ${S.rit || 0} de 14 manhãs com café sentado.</p><ul>${L('lurdes', 'Dona Lurdes coordena a oficina de crochê. A filha faz aula com ela.', 'Dona Lurdes ainda está decidindo se confia em você.')}${L('rafael', 'Rafael ficou na gráfica e não larga o pandeiro.', 'Rafael avisou que volta na semana que vem. Talvez.')}${L('bia', 'Bia passou outro sábado sem meta nenhuma.', 'Bia remarcou. Estava com muito trabalho.')}${L('marcos', 'Marcos virou goleiro titular, por falta de concorrência.', 'Marcos disse que está ótimo.')}${L('joaquim', 'Seu Joaquim levou a primeira couve da horta para casa. Dois pratos.', 'Seu Joaquim ainda não quis falar do rádio.')}${L('dani', 'Dani tomou um café quente. Até o fim.', 'Dani respondeu “está tudo bem” no automático.')}<li>${S.mi.festa?.e == 2 ? 'A festa do CAPS encheu a praça do coreto, com a comida da horta e a banda.' : b.grupo >= mx.grupo * 0.55 ? 'A assembleia aprovou a festa na praça. Falta fazer acontecer.' : 'A festa na praça ficou para a próxima assembleia.'}</li></ul><p>${vida}</p><p>Vínculo total: <b>${tot} de ${mt}</b></p><p class="sm">Personagens fictícios. O jogo simplifica a clínica e não ensina a fazer terapia.</p>`,
     [{ t: 'Continuar no modo livre', go: 1 }, 'Jogar de novo'],
     0,
     1,
@@ -3488,7 +3657,7 @@ const marcaMis = (x, y) => {
   // páginas da introdução: a cena de trás, o título e o texto
   INTRO = [
     {
-      cena: { sc: 'praca', x: 560, t: 640, d: 5, eu: -52 },
+      cena: { sc: 'street', x: RUA.matriz, t: 640, d: 5, eu: -96 },
       h: 'Três Corações, Sul de Minas',
       t: '<p>Você acabou de se formar em Psicologia e ficou na sua cidade. A Matriz azul, o Rio Verde e o café de portas altas continuam no lugar.</p><p>O que muda agora é o seu lugar nela.</p>',
     },
@@ -3525,7 +3694,7 @@ const marcaMis = (x, y) => {
       t: '<p>Gente da cidade vai te fazer pedidos. Quem tem um aparece com um <b class="ex">!</b>.</p><p>Cada missão tem passos, rende experiência e muda alguma coisa na cidade. São onze, em três capítulos, e a última é uma festa na praça.</p>',
     },
     {
-      cena: { sc: 'street', x: 640, t: 480, d: 1, eu: -62 },
+      cena: { sc: 'street', x: RUA.padaria, t: 480, d: 1, eu: -62 },
       h: 'Como se joga',
       t:
         '<ul class="ctl"><li><span class="ck"><i><svg viewBox="0 0 10 10"><path d="M7.5 1 2 5l5.5 4z"/></svg></i><i><svg viewBox="0 0 10 10" class="dir"><path d="M7.5 1 2 5l5.5 4z"/></svg></i></span><span><b>Andar</b>Toque no cenário ou segure as setas.</span></li>' +
@@ -3681,7 +3850,7 @@ function quadro(ts) {
     let bd = 34;
     if (P.r)
       near =
-        S.x > 4150 && S.sc == 'street'
+        S.x > RUA.estrada - 20 && S.sc == 'street'
           ? { x: S.x, l: 'Pegar a estrada', f: () => pegaEstrada(), m: 1 }
           : { x: S.x, l: 'Estacionar', f: estaciona, m: 1 };
     else {
@@ -3726,28 +3895,29 @@ function quadro(ts) {
       if (S.mi.la?.e == 1) S.mi.la.p = 0;
       toast('Escureceu. Dona Lurdes prefere voltar, e vocês combinam o armarinho para outro dia.', 4600);
     }
-    if (S.sc == 'street' && S.x > 3080 && !S.done.pq) {
+    if (S.sc == 'street' && S.x > RUA.parque + 90 && !S.done.pq) {
       S.done.pq = 1;
       fato('parque');
     }
     if (S.sc == 'caps' && S.t >= 1020) {
       toast('17h: o CAPS fechou por hoje.');
-      go('street', 940);
+      go('street', RUA.caps);
     } else if ((S.sc == 'cafe' && S.t >= 1270) || ((S.sc == 'discos' || S.sc == 'padaria') && S.t >= 1210)) {
       toast('Hora de fechar. Até amanhã!');
-      go('street', { cafe: 2150, discos: 2430, padaria: 640 }[S.sc]);
+      if (S.sc == 'padaria') go('street', RUA.padaria);
+      else go('praca', CALC[S.sc]);
     } else if (S.sc == 'feira' && S.t >= 790) {
       toast('Uma da tarde: as bancas começam a desmontar.');
-      go('street', 1352);
+      go('street', RUA.feira);
     } else if (S.sc == 'cultura' && S.t >= 1025) {
       toast('A Marta apaga as luzes da Casa da Cultura. Até amanhã!');
-      go('praca', 1352);
+      go('street', RUA.cultura);
     } else if (S.sc == 'matriz' && S.t >= 1175) {
       toast('O sacristão balança as chaves: hora de fechar a Matriz.');
-      go('praca', 560);
+      go('street', RUA.matriz);
     } else if (S.sc == 'boteco' && S.t >= 1438) {
       toast('O Russo baixa a porta de aço. “Amanhã tem mais, doutor.”');
-      go('street', 1945);
+      go('street', RUA.boteco);
     } else if (S.sc == 'cafeserra' && S.t >= 1320) {
       toast('Dona Zefa apaga o fogão. Até a próxima!');
       go('parada', LX - 39);
@@ -3888,7 +4058,9 @@ function quadro(ts) {
       c.restore();
     } else {
       // parado há um tempo, ele ajeita os óculos, coça a barba, olha o celular ou se espreguiça
-      const solto = mode == 'walk' && !P.mv && !calm && !(P.festa > T) && !(P.gt > T) && !(rua && chuva());
+      const fora = rua || S.sc == 'praca',
+        mao = P.gt > T || (fora && chuva()) ? 0 : maoAnda(),
+        solto = mode == 'walk' && !P.mv && !calm && !(P.festa > T) && !(P.gt > T) && !(fora && chuva()) && !mao;
       if (!solto) {
         P.oc = 0;
         P.ges = null;
@@ -3915,7 +4087,8 @@ function quadro(ts) {
         mv: P.mv,
         mood: hum,
         badge: S.sc == 'caps',
-        chuva: rua && chuva(),
+        chuva: fora && chuva(),
+        mao,
         idle: ge && ge.k != 'cel' ? [ge.k, env] : 0,
         ler: ge && ge.k == 'cel' && e0 > 0.4 ? 'cel' : 0,
         // cansado, o corpo pende um pouco
@@ -4011,6 +4184,7 @@ addEventListener('pointerdown', () => {
 });
 function start() {
   V = null;
+  P.mao = null;
   E = null;
   D = null;
   retomaViagem();

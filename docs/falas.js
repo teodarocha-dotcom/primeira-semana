@@ -537,7 +537,7 @@ const PROSAV = [
   '“Quem é o moço de óculos?” “O psicólogo do CAPS.” “Ah. Então senta direito, que ele repara.”',
   'Alguém bate o dominó imaginário na mesa: aqui é café, o dominó de verdade fica no Russo.',
 ];
-// sentado no banco da praça da Matriz
+// sentado no banco da praça do coreto
 const PRACA = [
   'Dois senhores discutem um pênalti de 1982 como se o juiz ainda pudesse voltar atrás.',
   'O sino dá a hora certa. O relógio da torre, cinco minutos depois.',

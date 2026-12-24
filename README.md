@@ -10,7 +10,13 @@ No modo livre, as histórias dos pacientes continuam: novos capítulos, altas e 
 
 Em casa moram a Day, professora de inglês que estuda para concurso, e a Pipoca, que pede passeio de coleira. Na esquina fica o Bar do Russo, um boteco de azulejo, mesa de ferro e cerveja de garrafa (só depois do expediente, e quem bebe não pilota).
 
-A cidade é inspirada em Três Corações, sem copiar rua por rua: a Matriz azul e branca (com piso xadrez só do lado de dentro), a praça com estacionamento, coreto e banda no domingo, a Casa da Cultura, o Café do Pedrinho de parede amarela e quatro portas altas, o monumento dos três corações, a ponte do Rio Verde com capivaras, os morros de cafezal ao fundo e a saída pela Fernão Dias rumo à serra de São Thomé. Pessoas, pacientes e histórias são inventados. As falas saem em mineirês: o texto é escrito em português corrente e ganha o sotaque na hora de aparecer.
+A cidade é inspirada no centro de Três Corações, sem copiar rua por rua. A rua principal corre de oeste a leste: a casa, a padaria, o CAPS, a **Praça Pelé** (triangular, com o bronze, o Bar do Russo e a Casa da Cultura com o Museu Terra do Rei), o largo da Matriz azul e branca (piso xadrez só do lado de dentro), a Ponte dos Boiadeiros sobre o Rio Verde, com capivaras, o Parque Dondinho e a saída pela Fernão Dias rumo à serra de São Thomé. Da Praça Pelé sai o **Calçadão da 18**, só para pedestres, com a loja de discos e o armarinho; ele chega à Av. Getúlio Vargas, onde fica o Café do Pedrinho (parede amarela, quatro portas altas, de frente para o Comercial Iabrudi), e termina na **Praça Odilon Rezende**, a do coreto, da fonte luminosa e da banda no domingo. Os imóveis têm vão entre si: muros com primavera, portões, árvores, orelhão. A planta fica em `RUA` e `CALC`, no `mundo.js`.
+
+**Verossimilhança.** O que ele compra aparece na mão: a pipoca vai no saquinho e some em mordidas, o pastel, a tangerina, o café no copinho; sacola da feira, disco e vaso seguem com ele até em casa.
+
+**Recompensas.** Experiência vem das missões e também do ofício (cada atendimento e cada atividade do CAPS rendem um pouco). Subir de nível aumenta o adicional de sexta e faz atender cansar menos. Em casa há a caixinha do consultório: guardar dinheiro libera confortos (poltrona, luminária, a placa de latão) e dá um objetivo ao modo livre. O final das duas semanas considera vínculos, missões, nível, o concurso da Day e a caixinha.
+
+Pessoas, pacientes e histórias são inventados. As falas saem em mineirês: o texto é escrito em português corrente e ganha o sotaque na hora de aparecer.
 
 **Abertura.** A tela inicial leva a uma introdução de seis páginas, que conta a história, explica as missões e mostra os controles. Dá para pular, e para rever em “Como se joga”.
 
@@ -27,7 +33,7 @@ Roda direto no navegador, sem instalar nada e sem servidor: é só HTML, JavaScr
 - `docs/` é o site inteiro. Qualquer hospedagem de arquivos estáticos serve esta pasta.
   - `index.html`: página, estilos e interface.
   - `gente.js`: personagens e retratos.
-  - `mundo.js`: cenários (casa, rua, Praça da Matriz, interior da Matriz, Casa da Cultura, CAPS, café, padaria, loja de discos, boteco, bar e feira), a Pipoca, moto e trilha do mirante.
+  - `mundo.js`: cenários (casa, rua com a Praça Pelé e a Matriz, Calçadão da 18 e Praça Odilon Rezende, interior da Matriz, Casa da Cultura, CAPS, café, padaria, loja de discos, boteco, bar e feira), a Pipoca, moto e trilha do mirante.
   - `conversa.js`: cena das conversas.
   - `missoes.js`: as missões, a experiência, os níveis e a aba Missões do celular.
   - `vida.js`: efeitos visuais, encontros pela cidade e o mundo reagindo aos vínculos.

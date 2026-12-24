@@ -470,7 +470,7 @@ function retomaViagem() {
   const v = S.via;
   if (!v || !(v.i > 0)) {
     S.sc = 'street';
-    S.x = 4168;
+    S.x = RUA.estrada - 2;
     S.via = null;
     return;
   }
@@ -504,7 +504,7 @@ function voltaPista(dir) {
   q.tr = [];
   q.sg = undefined;
   S.sc = 'street';
-  S.x = 4168;
+  S.x = RUA.estrada - 2;
   S.via = null;
   P.alvo = null;
   keys = {};
@@ -551,9 +551,9 @@ function fimViagem(casa) {
   V = null;
   S.via = null;
   S.sc = 'street';
-  S.moto.x = casa ? 215 : 4100;
+  S.moto.x = casa ? 215 : RUA.estrada - 70;
   S.moto.f = -1;
-  S.x = casa ? 265 : 4168;
+  S.x = casa ? 265 : RUA.estrada - 2;
   P.r = false;
   P.f = -1;
   P.v = 0;
@@ -2233,6 +2233,7 @@ async function balcaoSerra() {
     gasta(3, 8, 2, -5);
     good();
     toast('Quentinho, no saquinho de papel. Energia +8');
+    come('paoq');
   }
 }
 function fogaoLenha() {
@@ -2336,6 +2337,7 @@ async function quiosque() {
     gasta(20, 10, 4, -7);
     good();
     toast('Coco gelado, canudo de papel. Energia +10');
+    come('coco');
   }
 }
 function guardaSol() {

@@ -85,6 +85,10 @@ function drawFx(dt) {
         f.y + s * 0.25,
         'Z',
       ]);
+    } else if (f.tp == 'farelo') {
+      // farelo de comida: cai curto e some
+      f.vy += 260 * dt;
+      O(c, f.x, f.y, 1.1 * f.r, f.c || '#f3dfae');
     } else if (f.tp == 'gota') {
       f.vy += 320 * dt;
       O(c, f.x, f.y, 2.2 * f.r, f.c || '#6fb7e6', 3.2 * f.r);
@@ -318,26 +322,28 @@ function cameos() {
     w = wd(),
     h = quem('caps');
   if (S.sc == 'street' && w > 4 && t > 540 && t < 1030) {
-    if (boa('marcos')) l.push({ k: 'marcos', x: 3215, tp: 'bola' });
-    if (boa('bia')) l.push({ k: 'bia', x: 3462, tp: 'ler' });
-    if (boa('dani')) l.push({ k: 'dani', x: 3300 + Math.sin(T * 0.22) * 46, tp: 'carrinho' });
+    if (boa('marcos')) l.push({ k: 'marcos', x: RUA.parque + 225, tp: 'bola' });
+    if (boa('bia')) l.push({ k: 'bia', x: RUA.parque + 472, tp: 'ler' });
+    if (boa('dani')) l.push({ k: 'dani', x: RUA.parque + 310 + Math.sin(T * 0.22) * 46, tp: 'carrinho' });
   }
   if (S.sc == 'bar' && [3, 5, 6].includes(w) && boa('rafael')) l.push({ k: 'rafael', x: 470, tp: 'plateia' });
   // a Day: no fim da tarde, passeando com a Pipoca perto de casa; no sábado à noite, na mesa de ferro
   if (S.sc == 'street' && ondeDay() == 'passeio') l.push({ k: 'day', x: 330 + Math.sin(T * 0.25) * 90, tp: 'daypip' });
   if (S.sc == 'boteco' && ondeDay() == 'boteco') l.push({ k: 'day', x: 524, tp: 'daybar' });
-  if (S.sc == 'praca' && ondeDay() == 'banda') l.push({ k: 'day', x: 786, tp: 'daybanda' });
+  if (S.sc == 'praca' && ondeDay() == 'banda') l.push({ k: 'day', x: 786 + PRC, tp: 'daybanda' });
   // depois de fechar o carrinho, Seu Arnaldo toma a dele no balcão do boteco
   if (S.sc == 'boteco' && t >= 1215 && w < 5) l.push({ k: 'seu', x: 306, tp: 'arnaldo' });
   // encontros que mudam com o dia da semana
   if (S.sc == 'cafe' && (w == 0 || w == 2) && t >= 480 && t < 600) l.push({ k: 'lu', x: 490, tp: 'lucafe' });
   if (S.sc == 'padaria' && (w == 1 || w == 3) && t < 540) l.push({ k: 'nair', x: 372, tp: 'nairpao' });
   if (S.sc == 'street') {
-    if (w == 2 && t >= 1020 && t < 1120) l.push({ k: 'iara', x: 3140 + Math.sin(T * 0.3) * 60, tp: 'pista' });
+    if (w == 2 && t >= 1020 && t < 1120)
+      l.push({ k: 'iara', x: RUA.corrida + 7 + Math.sin(T * 0.3) * 60, tp: 'pista' });
     // terça e quinta cedo, a turma da Escola de Sargentos corre pela rua até o parque
-    if ((w == 1 || w == 3) && t < 500 && !chuva()) l.push({ k: 'recruta', x: 500 + ((T * 64) % 3300), tp: 'esa' });
-    if (w == 3 && t >= 930 && t < 1150) l.push({ k: 'musico', x: 1560, tp: 'blues' });
-    if (w == 4 && t >= 1110 && t < 1260) l.push({ k: 'p3', x: 2662, tp: 'fila' });
+    if ((w == 1 || w == 3) && t < 500 && !chuva())
+      l.push({ k: 'recruta', x: 500 + ((T * 64) % (RUA.parque - 300)), tp: 'esa' });
+    if (w == 3 && t >= 930 && t < 1150) l.push({ k: 'musico', x: RUA.ponte - 80, tp: 'blues' });
+    if (w == 4 && t >= 1110 && t < 1260) l.push({ k: 'p3', x: RUA.bar - 68, tp: 'fila' });
   }
   // na feira de sábado, quem aparece depende do que ficou das conversas
   if (S.sc == 'feira' && w == 5) {

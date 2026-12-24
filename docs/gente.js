@@ -779,6 +779,15 @@ function person(g, k, x, y, s, o = {}) {
     } else if (o.gole && !far) {
       hx = sx + 15.5;
       hyy = hy - 37;
+    } else if (o.mao && !far) {
+      // o que comprou vai na mão: sacola pendurada, ou comida na altura do peito, que sobe até a boca a cada mordida
+      if (o.mao[2]) {
+        hx = sx + 7;
+        hyy = hy - 9;
+      } else {
+        hx = sx + 17 - 1.5 * o.mao[1];
+        hyy = hy - 21 - 16 * o.mao[1];
+      }
     } else if (o.chuva && !far) {
       hx = sx + 21;
       hyy = sy + 11;
@@ -1135,6 +1144,10 @@ function person(g, k, x, y, s, o = {}) {
   }
   if (o.arm != 'cabo') braco(0);
   if (o.gole) xic(g, 13.5, hy - 41, o.gole, 0.8);
+  if (o.mao) {
+    if (o.mao[2]) xic(g, 3.5, hy - 0.5, o.mao[0], 1);
+    else xic(g, 15 - 1.5 * o.mao[1], hy - 25 - 16 * o.mao[1], o.mao[0], 0.82);
+  }
   if (o.chuva) {
     const hx = 18,
       hy2 = hy - 29.6;
@@ -1213,6 +1226,79 @@ function xic(g, x, y, tp, s = 1) {
     Pt(g, '#b9814f', ['M', -4.4, -2.6, 'L', 4.4, -2.6, 'L', 3.6, 6, 'L', -3.6, 6, 'Z']);
     Pt(g, '#e8cfa8', ['M', -4.6, -4, 'L', 4.6, -4, 'L', 4.4, -2.2, 'L', -4.4, -2.2, 'Z']);
     for (const q of [-2, 0, 2]) Ln(g, 0.6, '#ffffff88', q, -5, q * 0.8, 6);
+  } else if (tp == 'pipoca') {
+    // saquinho de papel listrado, com a pipoca transbordando
+    Pt(g, '#fff6e6', ['M', -5, -3, 'L', 5, -3, 'L', 3.6, 8, 'L', -3.6, 8, 'Z']);
+    for (const q of [-3.2, 0, 3.2])
+      Pt(g, '#d8432f', ['M', q - 0.9, -3, 'L', q + 0.9, -3, 'L', q * 0.72 + 0.7, 8, 'L', q * 0.72 - 0.7, 8, 'Z']);
+    for (const [a, b] of [
+      [-3.4, -4.6],
+      [0, -6.4],
+      [3.4, -4.8],
+      [-1.6, -3.8],
+      [1.8, -4],
+    ])
+      O(g, a, b, 2.3, '#fff8dc');
+    O(g, 0.6, -6.9, 1, '#f7e7a8');
+  } else if (tp == 'pastel') {
+    Pt(g, '#fff6e6', ['M', -6, 1, 'L', 6, 1, 'L', 4, 8, 'L', -4, 8, 'Z']);
+    Pt(g, '#e0a94e', ['M', -7, 1.5, 'Q', 0, -10, 7, 1.5, 'Z']);
+    Pt(g, 0, ['M', -5.4, 0.2, 'Q', 0, -7, 5.4, 0.2], '#c98a35', 1);
+    O(g, -2, -2.6, 0.9, '#c98a35');
+    O(g, 2.2, -1.8, 0.8, '#c98a35');
+  } else if (tp == 'fruta') {
+    O(g, 0, 0, 5.4, '#f0921e');
+    O(g, -1.6, -1.8, 1.6, '#ffb24d');
+    Ln(g, 1.2, '#2f7d5b', 0, -5, 1.4, -7.4);
+  } else if (tp == 'queijo') {
+    Ln(g, 0.9, '#c9b18a', -1.5, 3, -1.5, 9);
+    R(g, -6, -2, 12, 6, 1.5, '#fff6e6');
+    R(g, -6, -4.8, 12, 3.2, 1.2, '#8a1f2e');
+  } else if (tp == 'paoq') {
+    Pt(g, '#fff6e6', ['M', -5, 0, 'L', 5, 0, 'L', 3.6, 8, 'L', -3.6, 8, 'Z']);
+    O(g, -2, -2, 3.6, '#e9c46a');
+    O(g, 2.4, -2.6, 3.4, '#e2b95a');
+    O(g, 0.4, -5, 3.2, '#efd08a');
+  } else if (tp == 'copinho') {
+    Pt(g, '#fffdf4', ['M', -3.6, -4.6, 'L', 3.6, -4.6, 'L', 2.6, 5, 'L', -2.6, 5, 'Z']);
+    O(g, 0, -4.6, 3.6, '#3a2015', 1);
+  } else if (tp == 'coco') {
+    O(g, 0, 1, 6.6, '#3f9a4f');
+    O(g, 0, -4.4, 3.2, '#f3ede2', 1.4);
+    Ln(g, 1.3, '#d8432f', 1, -4.4, 4, -10.6);
+  } else if (tp == 'prato') {
+    O(g, 0, 2, 9, '#fff6e6', 3);
+    O(g, -3, 0.2, 4, '#f3ede2', 2.4);
+    O(g, 2.6, 0.4, 3.6, '#7b4a2f', 2.2);
+    O(g, 0.6, -1.2, 2.2, '#f6c453', 1.6);
+    Ln(g, 1, '#9aa1a8', 6.5, -1, 9.5, -7);
+  } else if (tp == 'sacola' || tp == 'disco' || tp == 'croche') {
+    // sacola pendurada na mão: a da feira com as verduras, a da loja com o disco, o embrulho de papel de pão
+    Pt(g, 0, ['M', -3, -7.6, 'Q', 0, -11, 3, -7.6], '#5b3a2e', 1);
+    if (tp == 'disco') {
+      R(g, -7.5, -8, 15, 15, 1, '#c2417a');
+      O(g, 0, -0.5, 4.6, '#26242a');
+      O(g, 0, -0.5, 1.5, '#f6b93b');
+    } else if (tp == 'croche') {
+      Pt(g, '#e8d3a6', ['M', -6, -8, 'L', 6, -8, 'L', 6.6, 6, 'L', -6.6, 6, 'Z']);
+      Ln(g, 0.9, '#c2417a', -6.2, -1, 6.3, -1);
+      Ln(g, 0.9, '#c2417a', 0, -8, 0, 6);
+    } else {
+      O(g, -2.6, -9, 3, '#4fae78');
+      O(g, 2, -9.6, 2.6, '#3f9a6b');
+      O(g, 4.2, -8.4, 2, '#f0921e');
+      Pt(g, '#f3e2bb', ['M', -6, -8, 'L', 6, -8, 'L', 7, 7, 'L', -7, 7, 'Z']);
+      Ln(g, 0.8, '#d9c39a', -6.4, -3, 6.4, -3);
+    }
+  } else if (tp == 'planta') {
+    O(g, -2.4, -3, 3.2, '#4fae78', 4.4);
+    O(g, 2.6, -3.6, 3, '#3f9a6b', 4.6);
+    O(g, 0, -6, 2.6, '#5cbf86', 4);
+    Pt(g, '#b5523a', ['M', -4.4, 0, 'L', 4.4, 0, 'L', 3.2, 7, 'L', -3.2, 7, 'Z']);
+  } else if (tp == 'pao') {
+    Ln(g, 3.4, '#d49a4a', -1.6, -1, -3.2, -9);
+    Ln(g, 3.4, '#c98a48', 1.8, -1, 2.6, -8.4);
+    Pt(g, '#e8d3a6', ['M', -4.4, -2, 'L', 4.4, -2, 'L', 3.6, 8, 'L', -3.6, 8, 'Z']);
   } else {
     Pt(g, 0, ['M', 5, -4, 'Q', 11, -4, 9, 1, 'Q', 7.6, 3.6, 4, 3], '#6d8a78', 1.8);
     Pt(g, '#7a9a86', ['M', -6, -6, 'L', 6, -6, 'Q', 7, 4, 2.6, 6.4, 'L', -2.6, 6.4, 'Q', -7, 4, -6, -6, 'Z']);
