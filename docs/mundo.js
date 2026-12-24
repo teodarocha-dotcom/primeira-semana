@@ -871,7 +871,7 @@ function pipSegue(dt) {
     toast(s, 4200);
   };
   if (S.sc == 'praca') {
-    p.praca = 1;
+    if (S.x > CALC.praca) p.praca = 1;
     if (POMBO.k > 0.6) viu('pb', 'A Pipoca espanta os pombos da praça inteira e volta se achando.');
     return;
   }

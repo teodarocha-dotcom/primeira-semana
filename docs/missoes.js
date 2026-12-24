@@ -4,11 +4,11 @@
 /* experiência e níveis de carreira */
 const NIVEIS = [
     [0, 'Recém-formado'],
-    [60, 'Da equipe'],
-    [150, 'Do território'],
-    [280, 'Referência'],
-    [430, 'Prata da casa'],
-    [600, 'Gente daqui'],
+    [80, 'Da equipe'],
+    [200, 'Do território'],
+    [360, 'Referência'],
+    [560, 'Prata da casa'],
+    [780, 'Gente daqui'],
   ],
   nivel = () => NIVEIS.filter((q) => (S.xp || 0) >= q[0]).length,
   // a cada nível, o pagamento de sexta vem com um adicional e os atendimentos cansam um pouco menos
@@ -31,7 +31,8 @@ const NIVEIS = [
   mdef = (id) => MIS.find((m) => m.id == id),
   feitas = (cap) => MIS.filter((m) => (!cap || m.cap == cap) && S.mi[m.id]?.e == 2).length,
   // o capítulo 2 abre com duas missões do primeiro; o 3, com três do segundo
-  capAberto = (cap) => cap == 1 || (cap == 2 ? feitas(1) >= 2 : feitas(2) >= 3),
+  // os capítulos abrem com missões cumpridas e com tempo de cidade: ninguém vira gente daqui em um dia
+  capAberto = (cap) => cap == 1 || (cap == 2 ? feitas(1) >= 2 && S.day >= 3 : feitas(2) >= 3 && S.day >= 7),
   disp = (m) => !S.mi[m.id]?.e && capAberto(m.cap) && (!m.pre || m.pre()),
   capsAberto = () => util() && S.t >= 450 && S.t < 1020,
   dayFala = () => !!DAYX[ondeDay()] && ondeDay() != 'aula',
@@ -92,7 +93,8 @@ const MIS = [
     onde: { sc: 'praca', x: 1134 + PRC },
     lugar: 'na praça, quando a meninada está jogando',
     quando: () => bolaNaPraca(),
-    pre: () => S.fa.praca,
+    // a meninada chama quem já passou pela praça, a partir do segundo dia
+    pre: () => S.fa.praca && S.day >= 1,
     pede: 'Ô tio! Bate um pênalti? O Dudu aqui falou que ninguém da rua faz três gols nele. Ninguém. Nem o pai dele.',
     passos: [
       {
@@ -104,7 +106,10 @@ const MIS = [
           const g = await penaltis();
           gasta(15, -4, 4 + g * 2);
           if (g < 3) {
-            toast(`${g} de 5. O Dudu comemora cada defesa como se fosse final. Amanhã tem revanche.`, 4200);
+            toast(
+              `${g} de 5. O Dudu comemora cada defesa como se fosse final. Quer revanche? É só chamar de novo.`,
+              4200,
+            );
             return false;
           }
         },
@@ -129,20 +134,56 @@ const MIS = [
       {
         t: 'Passear com a Pipoca até a praça',
         ok: (st) => desde(st, 'pp') > 0,
-        ir: { sc: 'home', x: 735 },
-        dica: 'levar a Pipoca até a praça',
+        // em casa, o aviso aponta para a Pipoca onde ela estiver (um passeio por dia); no passeio, para o destino e depois para casa
+        quando: () => !!S.pas || (ondePip() == 'casa' && !S.done.pas),
+        ir: () =>
+          !S.pas
+            ? { sc: 'home', x: PIP.x }
+            : S.pas.praca || (S.pas.max || 0) > RUA.estatua - 120
+              ? { sc: 'home', x: 60 }
+              : { sc: 'street', x: RUA.estatua },
+        dica: () =>
+          !S.pas
+            ? 'levar a Pipoca até a Praça Pelé'
+            : S.pas.praca || (S.pas.max || 0) > RUA.estatua - 120
+              ? 'voltar para casa com a Pipoca'
+              : 'seguir com a Pipoca até a Praça Pelé',
       },
       {
         t: 'Passear com a Pipoca até a ponte',
         ok: (st) => desde(st, 'pt') > 0,
-        ir: { sc: 'home', x: 735 },
-        dica: 'levar a Pipoca até a ponte do Rio Verde',
+        // em casa, o aviso aponta para a Pipoca onde ela estiver (um passeio por dia); no passeio, para o destino e depois para casa
+        quando: () => !!S.pas || (ondePip() == 'casa' && !S.done.pas),
+        ir: () =>
+          !S.pas
+            ? { sc: 'home', x: PIP.x }
+            : (S.pas.max || 0) > RUA.ponte - 230
+              ? { sc: 'home', x: 60 }
+              : { sc: 'street', x: RUA.ponte },
+        dica: () =>
+          !S.pas
+            ? 'levar a Pipoca até a Ponte dos Boiadeiros'
+            : (S.pas.max || 0) > RUA.ponte - 230
+              ? 'voltar para casa com a Pipoca'
+              : 'seguir com a Pipoca até a Ponte dos Boiadeiros',
       },
       {
         t: 'Passear com a Pipoca até o parque',
         ok: (st) => desde(st, 'pq') > 0,
-        ir: { sc: 'home', x: 735 },
-        dica: 'levar a Pipoca até o parque',
+        // em casa, o aviso aponta para a Pipoca onde ela estiver (um passeio por dia); no passeio, para o destino e depois para casa
+        quando: () => !!S.pas || (ondePip() == 'casa' && !S.done.pas),
+        ir: () =>
+          !S.pas
+            ? { sc: 'home', x: PIP.x }
+            : (S.pas.max || 0) > RUA.parque
+              ? { sc: 'home', x: 60 }
+              : { sc: 'street', x: RUA.parque + 160 },
+        dica: () =>
+          !S.pas
+            ? 'levar a Pipoca até o Parque Dondinho'
+            : (S.pas.max || 0) > RUA.parque
+              ? 'voltar para casa com a Pipoca'
+              : 'seguir com a Pipoca até o Parque Dondinho',
       },
       {
         t: 'Contar para a Day',
@@ -168,7 +209,8 @@ const MIS = [
     onde: { sc: 'caps', x: 196 },
     lugar: 'na recepção do CAPS',
     quando: capsAberto,
-    pre: () => S.mi.terr?.e == 2 || S.b.lurdes >= 6,
+    // sair com a Dona Lurdes pede um começo de vínculo: uns dias de CAPS e o território já conhecido
+    pre: () => S.day >= 2 && (S.mi.terr?.e == 2 || S.b.lurdes >= 6),
     pede: 'Doutor, a Dona Lurdes ficou sem lã azul para a oficina. O armarinho é no Calçadão da 18, passando a Matriz, mas sozinha ela não vai: faz anos, uai. A Iara perguntou se o senhor não iria com ela. Com ela, não por ela.',
     passos: [
       {
@@ -756,9 +798,11 @@ function misMeta() {
   if (m) {
     const st = S.mi[m.id],
       p = m.passos[st.p],
-      ir = p.ir || (p.em && (!p.quando || p.quando(st)) ? p.em : null),
+      pode = !p.quando || p.quando(st),
+      irv = typeof p.ir == 'function' ? p.ir(st) : p.ir,
+      ir = pode ? irv || p.em || null : null,
       t = 'Missão: ' + (val(p.dica, st) || minus(p.t));
-    return ir ? { sc: ir.sc, x: val(ir.x), t } : { t };
+    return ir ? { sc: ir.sc, x: val(ir.x), t } : { t, espera: !pode };
   }
   const o = MIS.find((q) => disp(q) && S.mi[q.id]?.ad != S.day && (!q.quando || q.quando()));
   return o ? { sc: o.onde.sc, x: val(o.onde.x), t: curto(o.de) + ' tem um pedido' } : null;

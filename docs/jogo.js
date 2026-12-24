@@ -365,8 +365,8 @@ async function go(sc, x) {
     save();
   });
   mode = 'walk';
-  if (sc == 'praca') fato('praca');
-  else misTick();
+  P.prc = 0;
+  misTick();
 }
 function cansado(n) {
   if (S.en < n) {
@@ -1433,9 +1433,11 @@ const RUSSO = [
 ];
 async function balcaoBar() {
   const n = S.done.bpt || 0,
-    i = await ask(
+    pf = S.t >= 660 && S.t < 900 && !S.done.alm,
+    i0 = await ask(
       RUSSO[(S.day + n) % RUSSO.length],
       [
+        ...(pf ? ['Prato feito: R$ 18'] : []),
         'Torresmo: R$ 10',
         'Coxinha: R$ 7',
         S.fe.queijo ? 'Queijo do doutor com goiabada: R$ 9' : 'Ovo colorido: R$ 3',
@@ -1443,8 +1445,16 @@ async function balcaoBar() {
       ],
       'russo',
       1,
-    );
+    ),
+    i = pf ? i0 - 1 : i0;
   fecha();
+  if (i < 0) {
+    if (caro(18)) return;
+    S.done.alm = 1;
+    gasta(30, 30, 5, -18);
+    good();
+    return toast('Arroz, feijão, bife acebolado e salada. O Russo completa o suco sem perguntar. Energia +30', 4800);
+  }
   if (i == 3) {
     if (!once('bpr', 'O Russo já voltou a passar o pano no balcão.')) return;
     gasta(10, 0, 4);
@@ -1857,6 +1867,11 @@ function meta() {
   if (mm && mm.urg) return mm;
   if (!d.rit && !d.pepadaria && t < 630 && S.m >= 4 && S.sc != 'caps')
     return { sc: 'padaria', x: 432, t: 'Café da manhã na padaria' };
+  // hora do almoço: quem ainda não comeu desde o café é chamado para o prato feito, ou para o fogão de casa
+  if (t >= 720 && t < 870 && !d.alm && !d.eat && !d.sn && S.en < 78 && !S.aco && !S.pas) {
+    if (S.m >= 26) return { sc: 'boteco', x: 210, t: 'Almoço: prato feito no Bar do Russo' };
+    if (S.m >= 8) return { sc: 'home', x: 165, t: 'Almoço em casa: arroz, feijão e ovo' };
+  }
   if (u && t < 1000) {
     const k = quem('caps');
     if (!d.acolh && LOOK[k]) return { sc: 'caps', x: 345, t: tipoAt(k) + LOOK[k].n.split(',')[0] + ' no CAPS' };
@@ -1867,7 +1882,7 @@ function meta() {
   }
   if (u && !d.on && t < 1320)
     return t < 1050
-      ? mm || { t: 'Tempo livre. Às 18h, sessão online em casa' }
+      ? (mm && !mm.espera ? mm : null) || { t: 'Tempo livre. Às 18h, sessão online em casa' }
       : {
           sc: 'home',
           x: 288,
@@ -1876,7 +1891,7 @@ function meta() {
               ? 'Volte para casa: sessão online às 18h'
               : 'Sessão online com ' + (LOOK[quem('on')] || { n: 'o paciente' }).n + ', no notebook',
         };
-  if (mm && t < 1230 && S.en >= 20) return mm;
+  if (mm && !mm.espera && t < 1230 && S.en >= 20) return mm;
   if (!u && !d.feira && t >= 420 && t < 750) return { sc: 'feira', x: 340, t: 'Feira livre, até as 13h' };
   if (bandaOn() && !d.pbd && t < 700) return { sc: 'praca', x: 850 + PRC, t: 'Domingo: banda no coreto da praça' };
   if ([3, 5, 6].includes(wd()) && !d.pal && t >= 1080 && t < 1350 && S.en >= 20)
@@ -1924,7 +1939,7 @@ function guiaUI() {
   const m = meta();
   gx = !m.sc ? null : S.sc == m.sc ? m.x : rumo(m.sc);
   const d = gx == null ? 0 : gx - S.x,
-    dir = gx == null ? '' : Math.abs(d) < 36 ? 'aqui' : d < 0 ? 'esq' : 'dir',
+    dir = gx == null ? '' : Math.abs(d) < 30 ? 'aqui' : d < 0 ? 'esq' : 'dir',
     tx = m.t + (dir == 'aqui' && P.r ? ' (estacione)' : '');
   if (G._t != tx + dir) {
     G._t = tx + dir;
@@ -4061,6 +4076,10 @@ function quadro(ts) {
       S.aco = 0;
       if (S.mi.la?.e == 1) S.mi.la.p = 0;
       toast('Escureceu. Dona Lurdes prefere voltar, e vocês combinam o armarinho para outro dia.', 4600);
+    }
+    if (S.sc == 'praca' && S.x > CALC.praca + 40 && !P.prc) {
+      P.prc = 1;
+      fato('praca');
     }
     if (S.sc == 'street' && S.x > RUA.parque + 90 && !S.done.pq) {
       S.done.pq = 1;
