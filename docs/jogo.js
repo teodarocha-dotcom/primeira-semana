@@ -53,6 +53,8 @@ const novo = () => ({
   // guia da cidade (lugares conhecidos) e a caixinha do consultório
   lg: {},
   cx: 0,
+  // como o dia começou, para o resumo da manhã seguinte
+  d0: { b: 0, m: 120, xp: 0 },
 });
 const esc = (s) => String(s).replace(/[&<>"']/g, (q) => '&#' + q.charCodeAt(0) + ';');
 // jogos salvos antigos não contavam os encontros: assume que a pessoa foi a todos
@@ -96,7 +98,11 @@ function migra(o) {
     r.moto.x = ruaAntiga(r.moto.x);
     r.aco = 0;
   }
+  if (!o.d0) r.d0 = null;
   if (!SC[r.sc]) r.sc = 'home';
+  // a moto nunca fica em cima de um ponto de ação: sem isso, “Subir na moto” não aparecia
+  r.moto.x = vagaMoto(Number.isFinite(r.moto.x) ? r.moto.x : 215);
+  r.x = cl(r.x, 16, SC[r.sc].w - 16);
   return r;
 }
 S = novo();
@@ -350,6 +356,7 @@ async function go(sc, x) {
   P.alvo = null;
   snd(200, 0.12, 'triangle', 0.08, 120);
   await fade(() => {
+    if (P.r) S.moto.x = vagaMoto(S.moto.x);
     S.sc = sc;
     S.x = x;
     cam = -1e4;
@@ -1968,7 +1975,7 @@ cv.addEventListener('pointerdown', (e) => {
         auto = s;
       }
     }
-    if (S.sc == 'street' && Math.abs(S.moto.x - wx) < bd) {
+    if (S.sc == 'street' && Math.abs(S.moto.x - wx) <= bd) {
       x = S.moto.x;
       auto = { f: sobe };
     }
@@ -1991,10 +1998,37 @@ function sobe() {
     S.moto.bat < 1 ? 'Bateria zerada: vai no empurrão.' : 'Capacete ok. Bateria em ' + Math.round(S.moto.bat) + '%.',
   );
 }
+// Onde a moto está, em palavras, para quem acorda sem lembrar onde a deixou
+function ondeMoto() {
+  const L = [
+    [RUA.padaria, 'perto da padaria'],
+    [RUA.caps, 'em frente ao CAPS'],
+    [RUA.boteco, 'na Praça Pelé, perto do Bar do Russo'],
+    [RUA.calcadao, 'na Praça Pelé, na boca do calçadão'],
+    [RUA.cultura, 'perto da Casa da Cultura'],
+    [RUA.matriz, 'no largo da Matriz'],
+    [RUA.lurdes, 'na rua da Dona Lurdes'],
+    [RUA.ponte, 'na Ponte dos Boiadeiros'],
+    [RUA.bar, 'em frente ao Porão'],
+    [RUA.banco, 'no Parque Dondinho'],
+    [RUA.estrada, 'na saída para a estrada'],
+  ];
+  return L.reduce((a, q) => (Math.abs(q[0] - S.moto.x) < Math.abs(a[0] - S.moto.x) ? q : a))[1];
+}
+// Vaga da moto: nunca em cima de um ponto de ação da rua (porta, carrinho, estátua), para os dois continuarem ao alcance
+function vagaMoto(x) {
+  const w = SC.street.w,
+    livre = (v) => v >= 30 && v <= w - 40 && !SC.street.spots.some((s) => Math.abs(s.x - v) < 56);
+  x = cl(x, 30, w - 40);
+  // procura para os dois lados a vaga livre mais próxima de onde ele parou
+  for (let d = 0; d < 400; d += 2) {
+    if (livre(x + d)) return x + d;
+    if (livre(x - d)) return x - d;
+  }
+  return x;
+}
 function estaciona() {
-  let x = S.x;
-  for (const s of SC.street.spots) if (Math.abs(s.x - x) < 56) x = s.x + (x >= s.x ? 58 : -58);
-  S.moto.x = cl(x, 30, SC.street.w - 40);
+  S.moto.x = vagaMoto(S.x);
   S.moto.f = P.f;
   P.r = false;
   P.v = 0;
@@ -3376,6 +3410,17 @@ function dream(dt) {
     D.over = true;
     wake(D.got, D.x > D.end);
   }
+  // quem fica parado não fica preso no sonho: um lembrete de como andar e, depois, o despertador
+  D.t = (D.t || 0) + dt;
+  if (!D.over && !D.dica && D.t > 9 && D.x < 60) {
+    D.dica = 1;
+    toast('Segure a seta da direita para andar e toque em Pular nos vãos.', 4600);
+  }
+  if (!D.over && D.t > 80) {
+    D.over = true;
+    toast('O despertador toca no meio do sonho.', 3200);
+    wake(D.got, false);
+  }
 }
 function drawDream() {
   const p2 = S.day % 3;
@@ -3536,7 +3581,7 @@ function lugares(dt) {
   pratica(3);
   const n = LUG.filter((q) => S.lg[q[0]]).length;
   snd(784, 0.09, 'triangle', 0.05, 1175);
-  toast(`Guia da cidade · ${n} de ${LUG.length} · ${q[1]}|${q[3]}`, 7000, 'lug');
+  toast(`Guia da cidade · ${n} de ${LUG.length} · ${q[1]}|${q[3]}`, 5600, 'lug');
   if (n == LUG.length) setTimeout(festa, 900);
   save();
 }
@@ -3547,13 +3592,15 @@ async function wake(got, end, out) {
   await wait(out ? 0 : 250);
   if (end && got >= 10) S.fe.son = 1;
   // o que o dia rendeu, para o resumo de quando ele acordar
-  const d0 = S.d0 || { b: 0, m: 120, xp: 0 },
+  const d0 = S.d0 || { b: 0, m: 0, xp: 0 },
     somaB = () => Object.values(S.b).reduce((a, v) => a + v, 0),
     rB = somaB() - d0.b,
     rM = Math.round(S.m + S.rec - d0.m),
     rX = (S.xp || 0) - d0.xp,
     feitos = ['acolh', 'art', 'mus', 'hor', 'on', 'vis'].filter((k) => S.done[k]).length,
-    resumo = `<div class="res"><b>${feitos >= 4 ? 'Ontem: dia cheio' : feitos >= 2 ? 'Ontem: dia bom' : 'Ontem: dia leve'}</b>${rB > 0 ? `<span>vínculo +${rB}</span>` : ''}<span>R$ ${rM < 0 ? '−' : '+'}${Math.abs(rM)}</span>${rX > 0 ? `<span>+${rX} de experiência</span>` : ''}</div>`;
+    resumo = !S.d0
+      ? ''
+      : `<div class="res"><b>${feitos >= 4 ? 'Ontem: dia cheio' : feitos >= 2 ? 'Ontem: dia bom' : 'Ontem: dia leve'}</b>${rB > 0 ? `<span>vínculo +${rB}</span>` : ''}<span>R$ ${rM < 0 ? '−' : '+'}${Math.abs(rM)}</span>${rX > 0 ? `<span>+${rX} de experiência</span>` : ''}</div>`;
   const e0 = Math.round(S.en),
     late = S.t > 1380,
     ress = (S.done.bebe || 0) >= 3,
@@ -3586,7 +3633,7 @@ async function wake(got, end, out) {
   if (S.moto.x < 330) {
     if (S.moto.bat < 99) ex += ' A bateria da moto passou a noite na tomada: 100%.';
     S.moto.bat = 100;
-  } else ex += ' A moto dormiu longe de casa e não carregou.';
+  } else ex += ` A moto dormiu ${ondeMoto()}, longe da tomada: bateria em ${Math.round(S.moto.bat)}%.`;
   await fade(() => {
     D = null;
     P.r = false;
@@ -3935,7 +3982,7 @@ function quadro(ts) {
       const x0 = S.x;
       S.x = cl(S.x + P.v * dt, 30, sc.w - 40);
       const dx = Math.abs(S.x - x0);
-      S.moto.bat = Math.max(0, S.moto.bat - dx / 120);
+      S.moto.bat = Math.max(0, S.moto.bat - dx / 150);
       S.moto.x = S.x;
       if (Math.abs(P.v) > 150 && Math.random() < dt * 16)
         part('poeira', S.x - P.f * 30, FL + 47, 1, { s: 0.4, vy: -16, l: 0.6, w: 3 });
@@ -3982,7 +4029,7 @@ function quadro(ts) {
           near = s;
         }
       }
-      if (S.sc == 'street' && Math.abs(S.moto.x - S.x) < bd)
+      if (S.sc == 'street' && Math.abs(S.moto.x - S.x) <= bd)
         near = { x: S.moto.x, l: 'Subir na moto', f: sobe, h: -96 };
     }
     const A = $('A'),

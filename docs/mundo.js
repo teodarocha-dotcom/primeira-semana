@@ -2488,22 +2488,22 @@ const SC = {
       // prateleira com a caixinha do consultório: cada depósito sobe as moedas no vidro; o que ela já comprou fica ao lado
       {
         const k = cl((S.cx || 0) / 2000, 0, 1);
-        R(c, 198, FL - 104, 62, 4, 1, '#5b3a2e');
-        R(c, 203, FL - 100, 3, 8, 0, '#5b3a2e');
-        R(c, 252, FL - 100, 3, 8, 0, '#5b3a2e');
-        R(c, 204, FL - 128, 24, 24, [5, 5, 3, 3], '#ffffff66');
-        if (k > 0) R(c, 206, FL - 106 - 19 * k, 20, 19 * k, 2, '#f6b93b');
-        R(c, 204, FL - 131, 24, 5, 2, '#8d949c');
-        R(c, 212, FL - 131.6, 8, 1.6, 0, '#2b2320');
-        R(c, 202, FL - 119, 28, 8.6, 1, '#fff6e6');
-        txt('consultório', 216, FL - 112.8, 4.4, '#2b2320');
+        R(c, 458, FL - 104, 62, 4, 1, '#5b3a2e');
+        R(c, 463, FL - 100, 3, 8, 0, '#5b3a2e');
+        R(c, 512, FL - 100, 3, 8, 0, '#5b3a2e');
+        R(c, 464, FL - 128, 24, 24, [5, 5, 3, 3], '#ffffff66');
+        if (k > 0) R(c, 466, FL - 106 - 19 * k, 20, 19 * k, 2, '#f6b93b');
+        R(c, 464, FL - 131, 24, 5, 2, '#8d949c');
+        R(c, 472, FL - 131.6, 8, 1.6, 0, '#2b2320');
+        R(c, 462, FL - 119, 28, 8.6, 1, '#fff6e6');
+        txt('consultório', 476, FL - 112.8, 4.4, '#2b2320');
         if (cxTem(1)) {
-          Ln(c, 1.6, '#2b2320', 240, FL - 104, 240, FL - 120, 246, FL - 126);
-          Pt(c, '#f6b93b', ['M', 242, FL - 124, 'L', 252, FL - 130, 'L', 251, FL - 120, 'Z']);
+          Ln(c, 1.6, '#2b2320', 500, FL - 104, 500, FL - 120, 506, FL - 126);
+          Pt(c, '#f6b93b', ['M', 502, FL - 124, 'L', 512, FL - 130, 'L', 511, FL - 120, 'Z']);
         }
         if (cxTem(2)) {
-          R(c, 230, FL - 96, 30, 11, 1.5, '#b58a3a');
-          txt('Psicólogo', 245, FL - 88, 5, '#3a2a12');
+          R(c, 490, FL - 96, 30, 11, 1.5, '#b58a3a');
+          txt('Psicólogo', 505, FL - 88, 5, '#3a2a12');
         }
       }
       R(c, 122, FL - 50, 96, 50, 4, '#fff6e6');
@@ -2695,10 +2695,10 @@ const SC = {
     spots: [
       { x: 46, l: 'Sair', h: -166, f: () => go('street', 90) },
       { x: 165, l: 'Cozinhar', f: () => cook() },
-      { x: 227, l: 'Caixinha', h: -150, f: () => caixinha() },
       { x: 288, l: 'Notebook', f: () => online() },
       { x: 362, l: 'Regar', f: () => regar() },
       { x: 430, l: 'Vitrola', f: () => vitrola() },
+      { x: 482, l: 'Caixinha', h: -150, f: () => caixinha() },
       { x: 530, l: 'Guitarra', f: () => guitar() },
       { x: 630, l: 'Cama', f: () => bed() },
       {
