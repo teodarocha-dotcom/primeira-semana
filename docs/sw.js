@@ -1,6 +1,6 @@
 // Guarda o jogo no aparelho para abrir sem internet.
 // Com internet, busca sempre a versão mais nova; sem internet, usa a cópia guardada.
-const CACHE = 'rockpsi-v20';
+const CACHE = 'rockpsi-v21';
 const ARQUIVOS = [
   './',
   'index.html',

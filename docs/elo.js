@@ -430,15 +430,23 @@ function txPassos() {
   if (TX != tx) return;
   const e = $('cpas'),
     seg = Math.round((performance.now() - tx.t0) / 1000),
+    chegou = tx.eco || tx.oi,
     L = [
       ['TV', 1, 'receptor aberto' + (tx.stTV ? ` (${tx.stTV})` : '')],
       [
+        'Canal do receptor',
+        tx.listado ? 1 : tx.fase == 'religar' || tx.envErro ? -1 : 0,
+        tx.listado
+          ? 'aberto' + (tx.religou ? `, depois de religar ${tx.religou}×` : '')
+          : `o Chrome não enxerga${tx.religou ? `, mesmo religando ${tx.religou}×` : ''} (vê: ${tx.canais || 'nenhum'})`,
+      ],
+      [
         'Endereço do jogo',
-        tx.eco || tx.oi ? 1 : tx.envErro ? -1 : 0,
-        tx.eco || tx.oi
+        chegou ? 1 : tx.envErro ? -1 : 0,
+        chegou
           ? 'recebido pela TV'
           : tx.envErro
-            ? `erro ao enviar: ${tx.envErro}`
+            ? `não foi entregue (${tx.envErro})`
             : tx.envios
               ? `enviado ${tx.envios}×${tx.forca ? ', agora de outro jeito' : ''}, sem confirmação ainda`
               : 'esperando o receptor ficar pronto',
@@ -458,7 +466,27 @@ function txPassos() {
   e.innerHTML = L.map(
     (q) => `<li class="${q[1] > 0 ? 'ok' : q[1] < 0 ? 'nao' : ''}"><b>${q[0]}:</b> ${esc(q[2])}</li>`,
   ).join('');
+  $('crel').hidden = tx.fase != 'religar';
 }
+// o que o jogo precisa de uma transmissão do Chrome
+const txSessao = (ses) => ({
+  manda: (o) => ses.sendMessage(DASHNS, o),
+  ouve: (f) => ses.addMessageListener(DASHNS, f),
+  estado: () => ses.getApplicationStatus() || '',
+  // canais que o Chrome diz que o aplicativo da TV abriu
+  canais: () =>
+    (((ses.getSessionObj && ses.getSessionObj()) || {}).namespaces || []).map((n) => String((n && n.name) || n)),
+  // mexe um nada no volume e devolve: a mudança faz o celular reler os dados do aplicativo da TV
+  cutuca: async () => {
+    const v = ses.getVolume();
+    if (v == null) return ses.setMute(!!ses.isMute());
+    await ses.setVolume(v >= 0.5 ? v - 0.02 : v + 0.02);
+    await espera(600);
+    await ses.setVolume(v);
+  },
+  sai: () => ses.endSession(false),
+  fim: () => ses.endSession(true),
+});
 async function txConecta() {
   if (!(await castSDK()))
     return toast('Este navegador não tem o botão de transmitir. Abra o jogo no Chrome do Android.', 6000, 'alerta');
@@ -474,8 +502,9 @@ async function txConecta() {
   if (!tx.ouve) {
     tx.ouve = 1;
     ctx.addEventListener(cast.framework.CastContextEventType.SESSION_STATE_CHANGED, (e) => {
-      // aberto "de outro jeito", o jogo toma o lugar do receptor: a transmissão some para o Chrome, mas a TV segue
-      if (e.sessionState == cast.framework.SessionState.SESSION_ENDED && TX && !tx.forca)
+      // aberto "de outro jeito", o jogo toma o lugar do receptor: a transmissão some para o Chrome, mas a TV segue.
+      // Na troca de ligação, a primeira termina de propósito.
+      if (e.sessionState == cast.framework.SessionState.SESSION_ENDED && TX && !tx.forca && !tx.trocando)
         txFim('A transmissão para a TV terminou.');
     });
   }
@@ -483,53 +512,72 @@ async function txConecta() {
   try {
     nome = ses.getCastDevice().friendlyName;
   } catch {}
-  txAbre(
-    {
-      manda: (o) => ses.sendMessage(DASHNS, o),
-      ouve: (f) => ses.addMessageListener(DASHNS, f),
-      estado: () => ses.getApplicationStatus() || '',
-      fim: () => ses.endSession(true),
-    },
-    nome,
-  );
+  // segunda ligação: larga a primeira sem fechar o aplicativo da TV e entra de novo, agora com ele já aberto
+  tx.nova = async () => {
+    try {
+      await ctx.requestSession();
+    } catch {}
+    const s2 = ctx.getCurrentSession();
+    return s2 ? txSessao(s2) : null;
+  };
+  txAbre(txSessao(ses), nome);
 }
 // manda o endereço do jogo ao receptor. Não espera a resposta do envio: em alguns aparelhos ela nunca vem
 function txEnvia(forca) {
   if (TX != tx) return;
   tx.envios++;
   tx.ultEnvio = performance.now();
+  tx.envErro = '';
   if (forca) tx.forca = 1;
+  const ses = tx.ses;
   try {
-    Promise.resolve(tx.ses.manda({ url: tx.url, force: !!forca, reload: false, reload_time: 0 })).then(
-      () => (tx.envErro = ''),
-      (e) => (tx.envErro = String((e && (e.code || e.description)) || e || 'falhou')),
+    Promise.resolve(ses.manda({ url: tx.url, force: !!forca, reload: false, reload_time: 0 })).then(
+      () => ses == tx.ses && (tx.envOk = 1),
+      (e) => ses == tx.ses && (tx.envErro = String((e && (e.code || e.description)) || e || 'falhou')),
     );
   } catch (e) {
     tx.envErro = String(e && e.message);
   }
 }
-async function txAbre(ses, nome) {
+// liga o jogo a uma transmissão: do começo, ou trocando a transmissão no meio (segunda ligação)
+function txLiga(ses) {
   Object.assign(tx, {
     ses,
+    eco: 0,
+    envios: 0,
+    envErro: '',
+    envOk: 0,
+    stTV: '',
+    canais: '',
+    listado: 0,
+    cutucou: 0,
+    fase: 'pronto',
+    tFase: performance.now(),
+  });
+  try {
+    ses.ouve(() => (tx.eco = 1));
+  } catch {}
+}
+async function txAbre(ses, nome) {
+  Object.assign(tx, {
     tv: nome || 'TV',
     cod: hexa(10),
     chv: hexa(16),
     chave: null,
     oi: 0,
-    eco: 0,
     seg: {},
     lat: 0,
     jogo: 0,
     pc: null,
-    envios: 0,
-    envErro: '',
     forca: 0,
     ligados: 0,
-    stTV: '',
     detalhe: 0,
     visto: 0,
+    religou: 0,
+    trocando: 0,
     t0: performance.now(),
   });
+  txLiga(ses);
   TX = tx;
   tvTentou = 0;
   $('ctr').hidden = false;
@@ -548,21 +596,67 @@ async function txAbre(ses, nome) {
   tx.url = url.href;
   if (tx.f) tx.f.fecha();
   tx.f = Feixe(`rockpsi/${tx.cod}/cel`, `rockpsi/${tx.cod}/tv`, txMsg, (n) => (tx.ligados = n));
-  try {
-    ses.ouve(() => (tx.eco = 1));
-  } catch {}
   clearInterval(tx.tic);
   tx.tic = setInterval(txTic, 500);
   txPassos();
-  // o receptor leva um instante para aceitar endereços: espera ele dizer que está pronto (ou alguns segundos)
-  for (let i = 0; i < 14 && TX == tx && tx.ses == ses; i++) {
-    try {
-      tx.stTV = ses.estado();
-    } catch {}
-    if (i >= 3 && /ready/i.test(tx.stTV)) break;
-    await espera(500);
+}
+// O Chrome do Android só entrega mensagens num canal que ele enxerga na lista do aplicativo da TV, e essa lista
+// costuma ficar com a foto do instante da abertura, quando o receptor ainda não tinha aberto canal nenhum.
+// Entrando de novo com o receptor já aberto, a lista vem completa. Por isso a segunda ligação.
+async function txReliga() {
+  if (TX != tx || tx.fase != 'religar' || !tx.nova) return;
+  tx.trocando = 1;
+  tx.fase = 'trocando';
+  txEstado('Escolha a mesma TV de novo…');
+  try {
+    tx.ses.sai();
+  } catch {}
+  await espera(700);
+  const ses = await tx.nova();
+  if (TX != tx) return;
+  if (!ses) {
+    tx.fase = 'religar';
+    tx.trocando = 0;
+    return txEstado('Nenhuma TV escolhida. Toque no botão amarelo de novo.', 1);
   }
-  if (TX == tx && tx.ses == ses) txEnvia();
+  txLiga(ses);
+  tx.religou++;
+  tx.t0 = performance.now();
+  setTimeout(() => (tx.trocando = 0), 1500);
+}
+// etapas até a TV receber o endereço do jogo
+function txPorta(t) {
+  const ses = tx.ses,
+    d = t - tx.tFase,
+    fase = (f) => {
+      tx.fase = f;
+      tx.tFase = t;
+    };
+  try {
+    tx.stTV = ses.estado();
+    const cs = ses.canais();
+    tx.listado = cs.includes(DASHNS) ? 1 : 0;
+    tx.canais = cs.map((c) => c.replace(/^urn:x-cast:/, '')).join(', ');
+  } catch {}
+  if (tx.fase == 'pronto') {
+    // o receptor leva um instante para aceitar endereços: espera ele dizer que está pronto (ou alguns segundos)
+    if ((d > 1500 && /ready/i.test(tx.stTV)) || d > 7000) fase('canal');
+  } else if (tx.fase == 'canal') {
+    if (tx.listado || d > 4500) {
+      txEnvia();
+      fase('enviado');
+    } else if (d > 1200 && !tx.cutucou) {
+      tx.cutucou = 1;
+      try {
+        Promise.resolve(ses.cutuca()).catch(() => {});
+      } catch {}
+    }
+  } else if (tx.fase == 'enviado') {
+    if (tx.envErro && !tx.listado && tx.religou < 3 && tx.nova) fase('religar');
+    else if (tx.envErro && tx.envios < 4 && t - tx.ultEnvio > 5000) txEnvia();
+    else if (!tx.envErro && !tx.eco && !tx.envOk && tx.envios < 3 && t - tx.ultEnvio > 9000) txEnvia();
+    else if (!tx.forca && (tx.eco || tx.envOk) && t - tx.ultEnvio > 40000) txEnvia(1);
+  }
 }
 async function txMsg(m, via) {
   if (TX != tx) return;
@@ -633,12 +727,11 @@ function txTic() {
     .filter((k) => tx.seg[k])
     .join('');
   if (held) f.manda({ t: 'h', k: held });
-  // a TV ainda não respondeu: repete o endereço de tempos em tempos e, por último, tenta de outro jeito
-  if (!tx.oi && tx.envios && t - tx.ultEnvio > (tx.eco ? 40000 : 8000)) {
-    if (tx.envios < 3 && !tx.eco) txEnvia();
-    else if (!tx.forca && seg > 40) txEnvia(1);
-  }
-  if (!tx.oi) txEstado(seg > 75 ? 'A TV não respondeu. Veja abaixo onde parou.' : 'Abrindo o jogo na TV…', seg > 75);
+  if (!tx.oi) txPorta(t);
+  if (tx.fase == 'religar') txEstado('Falta um toque: use o botão amarelo.', 1);
+  else if (tx.fase == 'trocando') txEstado('Escolha a mesma TV de novo…');
+  else if (!tx.oi)
+    txEstado(seg > 75 ? 'A TV não respondeu. Veja abaixo onde parou.' : 'Abrindo o jogo na TV…', seg > 75);
   else if (!tx.jogo) txEstado('Carregando na TV…');
   else if (!tx.ligados && !(f.dc && f.dc.readyState == 'open')) txEstado('Sem internet no celular. Reconectando…', 1);
   else if (t - tx.visto > 5000) txEstado('Sem resposta da TV…', 1);
@@ -692,6 +785,7 @@ async function txPara() {
   } catch {}
 }
 $('cpara').onclick = txPara;
+$('crel').onclick = txReliga;
 $('cdet').onclick = () => {
   tx.detalhe = !tx.detalhe;
   txPassos();
