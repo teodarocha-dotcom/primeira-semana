@@ -24,7 +24,7 @@ iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;-webkit-tran
   f.allow = 'autoplay';
   // a chave do progresso fica depois do #, que não é enviado ao servidor
   f.src =
-    'index.html?rx=' + encodeURIComponent(q.get('tv') || '') + '&b=' + (+q.get('b') || 0) + '&e=' + mede().toFixed(3) +
+    'index.html?rx=' + encodeURIComponent(q.get('tv') || '') + '&e=' + mede().toFixed(3) +
     location.hash;
   function some() {
     var e = document.getElementById('e');
@@ -32,6 +32,8 @@ iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;-webkit-tran
   }
   addEventListener('message', function (ev) {
     if (ev.data == 'rockpsi-ok') some();
+    // jogo encerrado no celular: se esta página tomou o lugar do receptor, fecha o aplicativo na TV
+    if (ev.data == 'rockpsi-fim' && top === self) setTimeout(function () { window.close(); }, 2500);
   });
   setTimeout(function () {
     var e = document.getElementById('e');
