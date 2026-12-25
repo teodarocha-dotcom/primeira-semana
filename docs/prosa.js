@@ -597,24 +597,30 @@ const GENTE = {
       ],
     ],
   },
+  // o Kaikin é o caçula da turma em espírito: topa tudo, e para convite de festa só tem uma resposta
   kaikin: {
     oi: [
-      'Fala, Téo! Chegou quem faltava.',
-      'E aí, doutor do rock! Pega um taco.',
-      'Opa! Hoje eu tô imbatível na sinuca. Mentira, mas tô animado.',
+      'Téééo! Chegou quem faltava!',
+      'E aí, doutor do rock! A Mary deixou eu ficar até mais tarde hoje.',
+      'Opa, Téo! Hoje eu tô imbatível na sinuca. A Mary diz que não, mas ela não entende de sinuca.',
     ],
-    tchau: ['Falou, Téo! Sábado tem mais.', 'Vai lá! E vê se aparece, hein?'],
+    tchau: ['Falou, Téo! Se tiver festa, me chama, hein?', 'Vai lá! E avisa quando tiver festa.'],
     ab: 'E essa camisa xadrez, nunca vai vestir?',
     papo: [
       [
-        'Camisa na cintura é que nem estepe: a gente leva, mas torce pra não usar.',
-        ['E se esfriar?', 'Aí eu visto e viro outra pessoa. Mais quente, menos estiloso.'],
-        ['Estilo é estilo.', 'Finalmente alguém entende. Põe isso no meu prontuário.'],
+        'A Mary que amarra. Diz que, se eu levar na mão, eu perco, e, se eu vestir, eu sujo.',
+        ['E se esfriar?', 'Aí ela desamarra e me veste. Eu só levanto os braços.'],
+        ['Ela cuida bem de você.', 'Cuida. Ontem cortou meu pastel no meio, pra esfriar.'],
       ],
       [
         'Três acordes resolvem a vida, Téo. O resto é solo de quem quer aparecer.',
         ['E terapia resolve o quê?', 'Resolve o que os três acordes deixaram desafinado.'],
-        ['Fala isso pro Anthrax.', 'Já falei. Ele respondeu com um solo de dez minutos.'],
+        ['Fala isso pro Anthrax.', 'Já falei. Ele disse que nada tem solução e pediu outra cerveja.'],
+      ],
+      [
+        'Festa boa é a que ainda não acabou. A segunda melhor é a próxima.',
+        ['Você vai em todas?', 'Em todas que a Mary deixa. E em duas que ela não soube.'],
+        ['E se não te chamarem?', 'Eu grito “eeeeeee” do mesmo jeito. Vai que é comigo.'],
       ],
     ],
   },
@@ -670,51 +676,66 @@ const GENTE = {
       ],
     ],
   },
+  // o Anthrax é rabugento e pessimista: vem toda noite para reclamar de perto
   anthrax: {
     oi: [
-      'Téo! Senta, que a história é comprida.',
-      'Olha ele aí. Bão, doutor?',
-      'Fala, Téo. Tava lembrando de um show de 1989.',
+      'Ah, é você. Senta. Não vai melhorar, mas senta.',
+      'Olha o doutor aí. Bão? Eu não, mas obrigado por perguntar.',
+      'Fala, Téo. A cerveja tá quente, o som tá alto e amanhã chove.',
     ],
-    tchau: ['Vai com Deus e com capacete.', 'Falou. Qualquer coisa, eu tô aqui desde sempre.'],
+    tchau: [
+      'Vai com Deus e com capacete. O asfalto dessa cidade não ajuda.',
+      'Falou. Se chover, não diga que eu não avisei.',
+    ],
     ab: 'Qual foi o melhor show da sua vida, Anthrax?',
     papo: [
       [
-        'Tem dois: o que eu vi e o que eu conto. O que eu conto melhora todo ano.',
-        ['E o que você viu?', 'Chovia, o som falhou e eu perdi um sapato. Foi maravilhoso.'],
-        ['Conta o que você conta.', 'Senta. Começa em 1989 e ainda não acabou.'],
+        'Nenhum. Mas teve um, em 1989, que foi o menos ruim.',
+        ['O que teve de bom?', 'Chovia, o som falhou e eu perdi um sapato. De lá pra cá, só piorou.'],
+        ['E os shows daqui?', 'Barulho com boa vontade. Eu venho pra reclamar de perto.'],
       ],
       [
-        'Cabelo comprido dá trabalho, Téo. Mas careca dá mais: tem que passar protetor.',
-        ['Nunca pensou em cortar?', 'Pensei em 1997. Passou.'],
-        ['O grisalho ficou bom.', 'É mecha natural. Cada fio é um show que eu fui.'],
+        'Cabelo comprido dá trabalho, Téo. Careca dá mais. Não tem saída.',
+        ['Nunca pensou em cortar?', 'Pensei em 1997. Ia ficar ruim também.'],
+        ['O grisalho ficou bom.', 'Ficou velho. Bom é outra coisa, e acabou faz tempo.'],
+      ],
+      [
+        'Você é psicólogo. Me explica por que todo mundo aqui é tão animado.',
+        ['É ruim ser animado?', 'É suspeito. Gente animada vive convidando a gente pra alguma coisa.'],
+        ['Mas você vem toda noite.', 'Venho guardar o lugar. Alguém tem que desconfiar por todos.'],
       ],
     ],
   },
+  // a Maryjene namora o Kaikin e cuida dele como cuida dos gatos: com horário, casaco e paciência
   maryjene: {
     oi: [
-      'Téo! Fala baixo, que o Fuzz acabou de dormir.',
-      'Oi, Téo! Os três mandaram miau.',
-      'Chegou o doutor! Senta, mas não na cadeira do Riff.',
+      'Téo! Fala baixo, que o Fuzz acabou de dormir. E o Kaikin, quase.',
+      'Oi, Téo! Os três mandaram miau. O Kaikin mandou “eeeeeee”.',
+      'Chegou o doutor! Senta. Kaikin, dá lugar pro Téo e tira o cotovelo da mesa.',
     ],
     tchau: [
       'Tchau, Téo! Dá um beijo na Day e um biscoito na Pipoca.',
-      'Vai lá! Os gatos acenaram. Do jeito deles: nada.',
+      'Vai lá! Kaikin, dá tchau pro Téo. Com a mão, amor, não com o taco.',
     ],
-    ab: 'Como é que você entra num pub com três gatos?',
+    ab: 'Como é que você dá conta de três gatos e um Kaikin?',
     papo: [
       [
-        'A Cris deixa. Diz que eles são o único público que não pede música.',
-        [
-          'E eles gostam de rock?',
-          'O Riff dorme no bumbo. O Dó Maior some em solo de guitarra. O Fuzz julga todo mundo.',
-        ],
-        ['Nunca fugiram?', 'Fugir pra quê? Aqui tem colo, som e batata frita caindo no chão.'],
+        'Gato é fácil: come, dorme e some. O Kaikin é que precisa de horário.',
+        ['Horário de quê?', 'De comer, de dormir e de parar de gritar “eeeeeee” na janela.'],
+        ['E ele obedece?', 'Obedece. Reclama igual criança, mas obedece.'],
       ],
       [
-        'Gato só vem quando quer, Téo. A gente deixa a porta aberta, a tigela cheia e finge que não ligou.',
-        ['Funciona?', 'Com gato, sempre. Com gente, quase sempre.'],
-        ['Você daria uma boa terapeuta.', 'Eu cobraria em ração.'],
+        'A Cris deixa os gatos entrarem. Diz que são o único público que não pede música.',
+        ['E o Kaikin?', 'O Kaikin pede. Todas. Eu falo: amor, escolhe uma só.'],
+        [
+          'Eles gostam de rock?',
+          'O Riff dorme no bumbo. O Dó Maior some em solo de guitarra. O Fuzz julga todo mundo.',
+        ],
+      ],
+      [
+        'Com os quatro é igual: porta aberta, tigela cheia e fingir que não ligou.',
+        ['Funciona?', 'Com gato, sempre. Com o Kaikin, só se tiver sobremesa.'],
+        ['Você daria uma boa terapeuta.', 'Eu cobraria em ração. E em paciência.'],
       ],
     ],
   },
@@ -871,9 +892,11 @@ const CAMFALA = {
     caixote: ['Ô, doutor! Tô sentada, ó. Dez minutos, que nem a gente combinou.'],
     croche: ['Ô, doutor! Ó o ponto alto. Quer aprender?', 'Bão, doutor. A agulha hoje tá obediente.'],
     roda: ['Fala, Téo! Tô arrumando as coisas pra roda.'],
-    kaidisco: ['Fala, Téo! Olha esse aqui: prensagem de 82. Me empresta vinte?'],
-    anthcafe: ['Senta, Téo. Tô relendo um livro que eu não entendi em 1994. Continuo não entendendo.'],
-    marygatos: ['Oi, Téo! Tô levando os meninos pra tomar sol. Eles não andam: são artistas.'],
+    kaidisco: ['Fala, Téo! Olha esse aqui: prensagem de 82. Me empresta vinte? A Mary não precisa saber.'],
+    anthcafe: ['Senta, Téo. Tô relendo um livro ruim, pra confirmar que é ruim. É.'],
+    marygatos: [
+      'Oi, Téo! Tô levando os meninos pra tomar sol. O Kaikin ficou em casa, de castigo: comeu a sobremesa antes do almoço.',
+    ],
     regador: ['Ô, doutor. As mudas tão escutando melhor que muita gente.'],
     bola: ['Fala, doutor! Segura aí, que hoje a técnica é a minha filha.'],
     ler: ['Oi, Téo. Olha só: sem celular.'],
@@ -1034,10 +1057,12 @@ function chega(p, depois) {
     return depois();
   }
   if (Math.abs(d) < 30) {
+    // dá um passo para o lado para os dois não ficarem um em cima do outro, mas sem sair do alcance da conversa:
+    // assim dá para falar de novo sem precisar se ajeitar
     const w = SC[S.sc].w;
     let lado = d <= 0 ? 1 : -1;
-    if (px + lado * 38 > w - 18 || px + lado * 38 < 18) lado = -lado;
-    P.alvo = { x: px + lado * 38, auto: { f: depois }, t: T };
+    if (px + lado * 32 > w - 18 || px + lado * 32 < 18) lado = -lado;
+    P.alvo = { x: px + lado * 32, auto: { f: depois }, t: T };
     return;
   }
   depois();

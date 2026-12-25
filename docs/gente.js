@@ -508,6 +508,10 @@ const LOOK = {
     s: '#e2b48e',
     h: '#17120f',
     hs: 'meio',
+    // boné preto por cima do cabelo repartido e óculos escuros
+    bone: '#1b1b20',
+    g: '#111114',
+    gs: '#16161b',
     c: '#1d1c21',
     ct: 'tee',
     estampa: 1,
@@ -524,6 +528,9 @@ const LOOK = {
     s: '#e6bd9c',
     h: '#b9b6b1',
     hs: 'long',
+    // barba bem curta, um tom mais escura que o cabelo para aparecer no rosto
+    bd: 'curta',
+    bc: '#8f8b86',
     g: '#2a2a30',
     c: '#5b6b58',
     ct: 'camiseta',
@@ -1574,9 +1581,9 @@ function cabeca(g, L, o, x) {
   O(g, -5.2, 1.4, 1.2, sd, 1.9);
   if (L.bd != 'full') O(g, 7, 5.4, 2.4, '#e0604e2b');
   // barba
-  if (L.bd == 'full' || L.bd == 'ralo') {
-    g.globalAlpha = L.bd == 'ralo' ? 0.42 : 1;
-    Pt(g, h, [
+  if (L.bd == 'full' || L.bd == 'ralo' || L.bd == 'curta') {
+    g.globalAlpha = L.bd == 'ralo' ? 0.42 : L.bd == 'curta' ? 0.78 : 1;
+    Pt(g, L.bc || h, [
       'M',
       -6,
       -3.5,
@@ -1828,9 +1835,16 @@ function cabeca(g, L, o, x) {
     ]);
     Pt(g, hc, ['M', 2, -14.6, 'Q', -6, -15, -9, -6, 'Q', -5, -12, 2, -14.6, 'Z']);
   }
+  if (hs == 'meio' && L.bone) {
+    // boné por cima do cabelo comprido: copa, aba para a frente e o botão no alto
+    Pt(g, L.bone, ['M', -11.4, -6, 'C', -12.6, -20.6, 11.4, -20.6, 12.6, -7.6, 'Z']);
+    Pt(g, cla(L.bone, 0.1), ['M', 4.6, -9, 'L', 20, -7, 'Q', 21.6, -5.4, 18.4, -4.9, 'L', 4.6, -6, 'Z']);
+    Pt(g, 0, ['M', -9.6, -8.4, 'Q', 0, -11.4, 9, -9.6], cla(L.bone, 0.16), 1);
+    O(g, 0, -17.4, 1.2, cla(L.bone, 0.2));
+  }
   // olhos, sobrancelha e óculos
   const pisca = (T + Math.abs(x) * 0.13) % 3.9 < 0.12 || o.zz;
-  if (L.g) {
+  if (L.g && !L.gs) {
     Pt(g, '#ffffff9c', ['M', 1.2, -4, 'Q', 5, -5.2, 8.6, -4, 'Q', 9.2, 1.6, 5.4, 2.4, 'Q', 0.8, 2.4, 1.2, -4, 'Z']);
     Pt(g, '#ffffff9c', ['M', 10, -4, 'Q', 12.4, -4.8, 14.2, -4, 'Q', 14.6, 1.4, 12.4, 1.9, 'Q', 10, 1.6, 10, -4, 'Z']);
   }
@@ -1850,6 +1864,11 @@ function cabeca(g, L, o, x) {
   Ln(g, bw, bc, 10.8, -6.6 + br * 0.6, 13.4, -6.6 - br * 0.8);
   if (L.g) {
     const G = L.g;
+    if (L.gs) {
+      // óculos escuros: a lente cobre o olho
+      Pt(g, L.gs, ['M', 1, -4.2, 'Q', 5, -5.4, 8.7, -4.2, 'Q', 9.4, 1.8, 5.4, 2.6, 'Q', 0.6, 2.6, 1, -4.2, 'Z']);
+      Pt(g, L.gs, ['M', 10, -4.2, 'Q', 12.4, -5, 14.4, -4.2, 'Q', 14.8, 1.6, 12.4, 2.1, 'Q', 9.9, 1.8, 10, -4.2, 'Z']);
+    }
     Pt(g, 0, ['M', 1, -4.2, 'Q', 5, -5.4, 8.7, -4.2, 'Q', 9.4, 1.8, 5.4, 2.6, 'Q', 0.6, 2.6, 1, -4.2, 'Z'], G, 1.55);
     Pt(
       g,
@@ -2595,9 +2614,9 @@ function busto(g, k, m = 0, o = {}) {
     1.9,
   );
   O(g, -1.5, 112, 1.8, '#ffffff2b', 7);
-  if (L.bd == 'full' || L.bd == 'ralo') {
-    g.globalAlpha = L.bd == 'ralo' ? 0.17 : 1;
-    Pt(g, h, [
+  if (L.bd == 'full' || L.bd == 'ralo' || L.bd == 'curta') {
+    g.globalAlpha = L.bd == 'ralo' ? 0.17 : L.bd == 'curta' ? 0.5 : 1;
+    Pt(g, L.bc || h, [
       'M',
       -39,
       96,
@@ -3200,6 +3219,14 @@ function busto(g, k, m = 0, o = {}) {
       Pt(g, 0, ['M', 6 + i * 2, 56 - i * 3, 'Q', 18 + i * 3, 76 - i * 2, 38 + i, 88 - i * 4], hc, 1.4);
     }
   }
+  if (H == 'meio' && L.bone) {
+    const bn = L.bone,
+      bl = cla(bn, 0.12);
+    Pt(g, bn, ['M', -42, 83, 'C', -47, 23, 47, 23, 42, 83, 'Q', 0, 66, -42, 83, 'Z']);
+    Pt(g, 0, ['M', -14, 70, 'Q', -14, 42, 0, 34, 'Q', 14, 42, 14, 70], bl, 1.8);
+    O(g, 0, 34, 3.4, bl);
+    Pt(g, bl, ['M', -43, 82, 'Q', 0, 60, 43, 82, 'Q', 47, 92, 35, 90, 'Q', 0, 77, -35, 90, 'Q', -47, 92, -43, 82, 'Z']);
+  }
   if (L.touca) {
     Pt(g, '#ffffff', ['M', -40, 74, 'C', -58, 14, 58, 14, 40, 74, 'Q', 0, 50, -40, 74, 'Z']);
     for (let i = 0; i < 5; i++)
@@ -3231,7 +3258,7 @@ function busto(g, k, m = 0, o = {}) {
         99,
         'Z',
       ];
-      Pt(g, '#ffffff1c', l);
+      Pt(g, L.gs || '#ffffff1c', l);
       g.save();
       g.clip();
       Pt(g, '#ffffff40', [

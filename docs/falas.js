@@ -616,9 +616,9 @@ const SENTA = {
 // recados que chegam no celular ao longo do dia (12h20 e 16h10) e o que aparece no feed
 const REC = [
   ['Mãe', 'Almoçou? Quero foto do prato.'],
-  ['Kaikin', 'Quinta tem Queens. Leva o taco que você não tem.'],
-  ['Maryjene', 'Foto dos três dormindo em cima do amplificador. Não, não tem como tirar eles de lá.'],
-  ['Anthrax', 'Achei a fita daquele show de 89. Levo pro Queens no sábado.'],
+  ['Kaikin', 'Téo, tem festa? Se tiver festa: eeeeeee. Se não tiver, me avisa quando tiver.'],
+  ['Maryjene', 'Foto dos quatro dormindo no sofá: Riff, Fuzz, Dó Maior e Kaikin. Só um deles ronca.'],
+  ['Anthrax', 'Achei a fita daquele show de 89. Mofou. Eu sabia que ia mofar.'],
   ['Sil, da pousada', 'Hoje tem bolo de fubá no café. A Maya já está de plantão do lado da mesa.'],
   ['Lu, da Lado B', 'Separei um compacto raro. Não mostro para ninguém antes de você.'],
   [

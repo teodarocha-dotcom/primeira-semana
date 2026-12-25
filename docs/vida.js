@@ -378,8 +378,8 @@ const CAMT = {
   ler: 'Bia lê no parque, sem celular por perto.',
   carrinho: 'Dani passeia com o bebê, café quente na mão. Ela levanta o copo para você.',
   plateia: 'Rafael veio ver o palco aberto. Trouxe o pandeiro, por via das dúvidas.',
-  kaidisco: 'O Kaikin garimpa a caixa de usados da Lado B. Já separou três discos e não tem dinheiro para nenhum.',
-  anthcafe: 'O Anthrax lê no Café do Pedrinho, de óculos na ponta do nariz. O café já esfriou faz tempo.',
+  kaidisco: 'O Kaikin garimpa a caixa de usados da Lado B. Já separou três discos e a mesada só dá para meio.',
+  anthcafe: 'O Anthrax lê no Café do Pedrinho, de cara fechada. O café esfriou, e ele acha que foi de propósito.',
   marygatos: 'A Maryjene leva os gatos para tomar sol. Eles vão no colo; quem anda é ela.',
   pao: 'Seu Joaquim pede dois pães. “Um é para a conversa”, explica à Dona Neide.',
 };

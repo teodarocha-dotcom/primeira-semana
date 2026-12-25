@@ -5643,7 +5643,7 @@ const SC = {
             f: () =>
               balao(
                 pes('anthrax', 262, { y: -108 }),
-                'A turma desce de quinta a sábado. Eu venho todo dia, pra guardar o lugar.',
+                'A turma desce de quinta a sábado. Eu venho todo dia, que em casa é pior.',
               ),
           },
         ],
@@ -5673,7 +5673,7 @@ const SC = {
         l: 'Falar com o Kaikin',
         p: 'kaikin',
         if: () => turmaOn(),
-        ops: () => [{ t: 'Bora uma sinuca?', fala: 1, sub: 'ficha: R$ 4', f: () => sinuca() }],
+        ops: () => [{ t: 'Bora uma sinuca?', fala: 1, sub: 'ficha: R$ 4', f: () => sinuca() }, ...convitesTurma()],
       },
       { x: QUEENS.sinuca, l: 'Jogar sinuca', f: () => sinuca() },
       {

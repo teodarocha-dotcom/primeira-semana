@@ -1145,7 +1145,7 @@ async function show() {
         : caio
           ? ' O Caio abriu a noite. Andou os oito metros, errou um verso e seguiu tocando.'
           : ''
-    }</p><p><b>Ânimo +${an}</b>.</p>`,
+    }${turmaOn() ? ' Lá da mesa, entre uma música e outra, o Kaikin gritou “eeeeeee”. Todas as vezes.' : ''}</p><p><b>Ânimo +${an}</b>.</p>`,
   );
 }
 function snack() {
@@ -2440,39 +2440,40 @@ const turmaP = (k) =>
 // o que rola na mesa: [a cena, quem fecha o assunto, a fala]
 const TURMA = [
   [
-    'O Anthrax defende que disco bom tem chiado. A Maryjene diz que chiado bom é o do gato. O Kaikin só quer saber quem paga a próxima.',
+    'O Anthrax explica que disco bom tem chiado, e que nem chiado se faz mais como antigamente. A Maryjene limpa a boca do Kaikin com o guardanapo, sem parar de falar.',
     'anthrax',
-    'Vinil tem alma, Téo. Arquivo de celular tem no máximo boa vontade.',
+    'Vinil tem alma, Téo. O resto é arquivo. E a alma também tá acabando.',
   ],
   [
-    'A mesa vota a melhor banda de todos os tempos. Dá empate triplo, como toda semana, e ninguém muda de voto.',
+    'A mesa vota a melhor banda de todos os tempos. Dá empate, como toda semana. O Anthrax vota em branco, por protesto.',
     'kaikin',
-    'Democracia é isso: três pessoas, três bandas e nenhuma conclusão.',
+    'Eu voto em todas! Pode votar em todas, Mary?',
   ],
   [
-    'O Riff sobe na mesa, cheira o seu copo e decide que não é para ele. A Maryjene narra a cena como se fosse final de campeonato.',
+    'O Riff sobe na mesa, cheira o seu copo e decide que não é para ele. A Maryjene afasta o copo do Kaikin antes que ele derrube.',
     'maryjene',
-    'Ele te aprovou, Téo. Com ressalvas, mas aprovou.',
+    'O Riff te aprovou, Téo. Com ressalvas. Kaikin, senta direito, amor.',
   ],
   [
-    'O Kaikin conta que quase montou uma banda. Faltaram baterista, baixista, ensaio e música. O nome já estava pronto.',
+    'O Kaikin conta que quase montou uma banda. Faltaram baterista, baixista, ensaio e música. O nome já estava pronto. O Anthrax garante que ia dar errado de qualquer jeito.',
     'kaikin',
-    'Banda é igual terapia: o difícil é todo mundo aparecer no mesmo horário.',
+    'Banda é igual festa, Téo: o difícil é todo mundo aparecer no mesmo horário.',
   ],
   [
-    'O Anthrax tira do bolso um ingresso de 1989, dobrado em quatro. Passa de mão em mão com o cuidado de quem segura um documento.',
+    'O Anthrax tira do bolso um ingresso de 1989, dobrado em quatro. Passa de mão em mão. Quando chega no Kaikin, a Maryjene segura junto.',
     'anthrax',
-    'Isso aqui não é papel, não. É prova de que eu fui feliz numa quinta-feira.',
+    'Isso aqui é a prova de que já foi melhor. E olha que já era ruim.',
   ],
   [
-    'Vocês brindam a nada em especial. A Maryjene propõe brindar à semana que acabou; o Kaikin, à que ainda nem começou.',
-    'maryjene',
-    'Semana que vem a gente brinda de novo, Téo. É o único plano que nunca falhou.',
+    'Na mesa ao lado, alguém fala em aniversário no sábado. O Kaikin nem foi convidado e já levantou os dois braços. A Maryjene abaixa os braços dele com calma. O Anthrax avisa que vai chover.',
+    'kaikin',
+    'Eeeeeee!',
   ],
 ];
 // sentar com a turma: uma rodada, uma prosa e a noite rende
 async function mesaTurma() {
-  if (S.done.turma) return balao(turmaP('anthrax'), 'Já sentou com a gente hoje, uai. Amanhã tem mais.');
+  if (S.done.turma)
+    return balao(turmaP('anthrax'), 'Já sentou com a gente hoje. Amanhã tem mais. Infelizmente pra você.');
   const pg = S.m >= 14;
   S.done.turma = 1;
   S.tur = (S.tur || 0) + 1;
@@ -2480,9 +2481,15 @@ async function mesaTurma() {
   fato('turma');
   gasta(70, -6, 14, pg ? -14 : 0);
   good();
+  // primeiro a cena da mesa; depois, quem fecha o assunto fala no retrato (o Anthrax, de cara fechada)
   await say(
-    `<h2>Mesa da turma</h2><p>${q[0]}</p><p>${LOOK[q[1]].n}: “${q[2]}”</p><p>${pg ? 'Sua parte na rodada: R$ 14.' : 'Sem dinheiro para a rodada, a mesa decide: “Hoje é por nossa conta.”'} Ânimo +14.</p>`,
+    `<h2>Mesa da turma</h2><p>${q[0]}</p><p class="sm">${pg ? 'Sua parte na rodada: R$ 14.' : 'Sem dinheiro para a rodada, a mesa decide: “Hoje é por nossa conta.”'} Ânimo +14.</p>`,
+    0,
+    1,
+    'E aí?',
   );
+  local = '';
+  await say(q[2], q[1], q[1] == 'anthrax' ? -0.5 : 1);
 }
 function gatosMary() {
   const p = turmaP('maryjene');
@@ -2501,13 +2508,55 @@ function gatosMary() {
   balao(p, 'Pode. O laranja é o Riff, o preto é o Fuzz e o cinza é o Dó Maior. Só não acorda o Fuzz.');
   toast('Três ronrons de uma vez. Ânimo +8', 3200);
 }
+// convite de festa para a turma: o Kaikin só tem uma resposta, a Maryjene organiza e o Anthrax prevê o pior
+function conviteTurma(k) {
+  const ja = S.done['cv' + k],
+    a = balao(turmaP('kaikin'), ja ? 'Eeeeeee! Você já chamou, mas eu grito de novo!' : 'Eeeeeee!'),
+    b = balao(
+      turmaP('maryjene'),
+      k == 'festa'
+        ? 'A gente vai, Téo. Eu passo protetor nele antes de sair de casa.'
+        : k == 'show'
+          ? 'Ele vai. Eu levo o casaco dele e o protetor de ouvido.'
+          : 'Ele vai. Mas às dez eu levo ele embora, que amanhã ele não acorda.',
+      { t: a.d * 0.7 },
+    );
+  balao(
+    turmaP('anthrax'),
+    k == 'festa'
+      ? 'Festa em praça, de dia. Vai chover.'
+      : k == 'show'
+        ? 'Vai lotar, vai ter fila e o som vai estar alto. Eu vou, mas vou reclamando.'
+        : 'Bar cheio, cerveja quente. Eu vou, mas não vou gostar.',
+    { t: a.d * 0.7 + b.d * 0.75 },
+  );
+  P.f = 1;
+  snd(660, 0.5, 'triangle', 0.05, 990);
+  if (!calm) part('nota', 632, FL - 96, 4, { s: 0.8 });
+  if (ja) return;
+  S.done['cv' + k] = 1;
+  if (k == 'festa') S.fe.turmaF = 1;
+  gasta(3, 0, 5);
+  save();
+}
+// os convites que cabem hoje: a festa do CAPS, enquanto ela está sendo organizada; o show de sexta; e o Bar do Russo no sábado
+const convitesTurma = () => [
+  ...(S.mi.festa?.e == 1
+    ? [{ t: 'Sábado tem festa do CAPS na praça. Vocês vêm?', fala: 1, f: () => conviteTurma('festa') }]
+    : []),
+  wd() == 5
+    ? { t: 'Amanhã tem banda no coreto e depois Bar do Russo. Bora?', fala: 1, f: () => conviteTurma('russo') }
+    : showOn()
+      ? { t: 'Bora pra frente do palco?', fala: 1, f: () => conviteTurma('show') }
+      : { t: 'Sexta tem show da Fuzz da Serra. Bora?', fala: 1, f: () => conviteTurma('show') },
+];
 /* Sinuca do Queens: seis tacadas para encaçapar cinco bolas. Arrasta para trás da branca, mira e solta. */
 async function sinuca() {
   if ((S.done.sin || 0) >= 2) return toast('Duas partidas por noite. A mesa é disputada.');
   if (caro(4)) return;
   const kai = turmaOn();
   await ask(
-    `<h2>Sinuca</h2><p>${kai ? 'O Kaikin passa giz no taco: “Seis tacadas cada um. Quem encaçapar mais, ganha.”' : 'A mesa está livre e o giz está novo.'}</p><p>Arraste o dedo para trás da bola branca e solte: quanto mais longe, mais forte. No teclado, as setas giram a mira e Enter dá a tacada. Ficha: R$ 4.${S.rec2 ? ' Seu recorde: ' + S.rec2 + ' de 5.' : ''}</p>`,
+    `<h2>Sinuca</h2><p>${kai ? 'O Kaikin passa giz no taco: “Seis tacadas cada um! Quem encaçapar mais, ganha!” Da mesa, a Maryjene avisa: “Sem subir na sinuca, amor.”' : 'A mesa está livre e o giz está novo.'}</p><p>Arraste o dedo para trás da bola branca e solte: quanto mais longe, mais forte. No teclado, as setas giram a mira e Enter dá a tacada. Ficha: R$ 4.${S.rec2 ? ' Seu recorde: ' + S.rec2 + ' de 5.' : ''}</p>`,
     ['Dar a saída'],
   );
   S.done.sin = (S.done.sin || 0) + 1;
@@ -2746,7 +2795,7 @@ async function sinuca() {
           ? `O Kaikin fez ${kn}. “Deixei você ganhar. Mentira, mas vou falar isso pra todo mundo.”`
           : n == kn
             ? `O Kaikin também fez ${kn}. “Empate. Desempata na próxima ficha.”`
-            : `O Kaikin fez ${kn}. “Relaxa, Téo. Na sua área, quem perde sou eu.”`
+            : `O Kaikin fez ${kn} e saiu correndo para contar à Maryjene. Do balcão, o Anthrax: “Eu sabia que você ia perder.”`
         : rec
           ? 'Recorde novo na mesa do Queens.'
           : 'A mesa fica para o próximo.'

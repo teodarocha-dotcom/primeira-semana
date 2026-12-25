@@ -580,7 +580,7 @@ const MIS = [
     lugar: 'no Queens Pub, de quinta a sábado à noite',
     quando: () => turmaOn(),
     pre: () => S.day >= 3,
-    pede: 'Téo, o Fuzz sumiu. Saí de casa com três no colo e cheguei com dois. Ele é o preto, o emburrado. Você roda essa cidade inteira de motinha: pergunta por aí se alguém viu?',
+    pede: 'Téo, o Fuzz sumiu. Saí de casa com três no colo e cheguei com dois. Ele é o preto, o emburrado. O Kaikin já procurou debaixo da mesa, que é onde ele mesmo se esconde. Você roda essa cidade inteira de motinha: pergunta por aí se alguém viu?',
     passos: [
       {
         t: 'Perguntar à Dona Neide por um gato preto',
@@ -608,7 +608,7 @@ const MIS = [
         faz: () =>
           diz(
             'maryjene',
-            'Na pousada? Dormindo no sol com uma cachorra? Esse gato não tem vergonha. Deixa: eu busco. Ou ele volta sozinho, do jeito dele. Valeu, Téo.',
+            'Na pousada? Dormindo no sol com uma cachorra? Esse gato não tem vergonha. Deixa: eu busco. Ou ele volta sozinho, do jeito dele. Valeu, Téo. Kaikin, fala obrigado pro Téo.',
           ),
       },
     ],
@@ -946,6 +946,11 @@ async function festaPraca() {
     'O maestro deixou eu puxar o último dobrado. Puxei errado, e a praça bateu palma do mesmo jeito.',
   );
   await diz('russo', 'Cinquenta torresmos para cem pessoas. Fiz o milagre da multiplicação e ninguém anotou.');
+  if (S.fe.turmaF)
+    await diz(
+      'maryjene',
+      'O Kaikin gritou “eeeeeee” da esquina até o coreto. Eu vim atrás, com os gatos e o protetor solar. O Anthrax trouxe guarda-chuva e está ofendido com o sol.',
+    );
   await diz('day', 'Você reparou? Ninguém aqui sabe quem é paciente e quem não é. Era essa a ideia, né?');
   await diz(
     'iara',
