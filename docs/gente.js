@@ -1199,7 +1199,7 @@ function person(g, k, x, y, s, o = {}) {
     Ln(g, 3.2, xc, 7.4, b - 2.4, 5.6, b + 7.4);
     Ln(g, 3.2, xc, 8.2, b - 2.4, 10.4, b + 6.4);
   }
-  if (L.gatos) gatosNoColo(g, hy);
+  if (L.gatos) gatosNoColo(g, hy, typeof fuzzFora == 'function' && fuzzFora());
   if (o.badge || L.cra) {
     Ln(g, 1.2, '#f6b93b', -2, t + 1, 4.4, t + 15, 8.6, t + 1);
     R(g, 1.2, t + 14.5, 7, 9, 1.4, '#fff');
@@ -1387,16 +1387,17 @@ function person(g, k, x, y, s, o = {}) {
 
 // xícara verde de cerâmica do café, ou copo americano de média
 // três gatos enrolados no colo: cinza, preto e laranja, com uma cauda sobrando
-function gatosNoColo(g, hy) {
+// os três gatos da Maryjene: Dó Maior (cinza), Fuzz (preto) e Riff (laranja). Sem o Fuzz, sobram dois
+function gatosNoColo(g, hy, semFuzz) {
   const y = hy - 17;
   Pt(g, 0, ['M', 3, y + 4, 'Q', 0, y + 13, 4.6, y + 15.4], '#8d8f96', 2.6);
   O(g, 5, y, 6.2, '#8d8f96', 5.2);
-  O(g, 10.6, y + 1, 6.4, '#1f1d22', 5.4);
-  O(g, 15, y + 2.4, 5.6, '#e0872c', 4.8);
+  if (!semFuzz) O(g, 10.6, y + 1, 6.4, '#1f1d22', 5.4);
+  O(g, semFuzz ? 12.6 : 15, y + 2.4, 5.6, '#e0872c', 4.8);
   for (const [x, yy, cor, cl2] of [
     [3.4, y - 7.4, '#8d8f96', '#a8aab0'],
-    [9.6, y - 6.4, '#1f1d22', '#34313a'],
-    [15.4, y - 3.6, '#e0872c', '#f0a352'],
+    ...(semFuzz ? [] : [[9.6, y - 6.4, '#1f1d22', '#34313a']]),
+    [semFuzz ? 12.8 : 15.4, y - 3.6, '#e0872c', '#f0a352'],
   ]) {
     Pt(g, cor, ['M', x - 3.6, yy - 1.4, 'L', x - 2.8, yy - 6, 'L', x - 0.4, yy - 2.8, 'Z']);
     Pt(g, cor, ['M', x + 3.6, yy - 1.4, 'L', x + 2.8, yy - 6, 'L', x + 0.4, yy - 2.8, 'Z']);

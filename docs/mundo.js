@@ -841,6 +841,31 @@ function cadela(x, y, f = 1, o = {}) {
   }
   c.restore();
 }
+// Fuzz, o gato preto da Maryjene: enrolado no sol, abre um olho amarelo para quem chega perto
+function gatoPreto(x, y, olho) {
+  const p = '#1f1d22',
+    l = '#35323b';
+  O(c, x, y + 1, 15, '#00000030', 3);
+  c.strokeStyle = p;
+  c.lineWidth = 3.2;
+  c.lineCap = 'round';
+  c.beginPath();
+  c.moveTo(x - 11, y - 4.4);
+  c.quadraticCurveTo(x - 19, y + 1.6, x - 5 + Math.sin(T * 1.3) * 1.3, y - 0.4);
+  c.stroke();
+  O(c, x, y - 6.2, 12.6, p, 6.4);
+  O(c, x - 3, y - 8.8, 7.6, l, 2.8);
+  O(c, x + 10, y - 6.6, 5.7, p, 5.1);
+  Pt(c, p, ['M', x + 5.6, y - 9.4, 'L', x + 6.6, y - 15.4, 'L', x + 10, y - 10.8, 'Z']);
+  Pt(c, p, ['M', x + 14.4, y - 9.4, 'L', x + 13.6, y - 15.4, 'L', x + 10.2, y - 10.8, 'Z']);
+  if (olho) {
+    O(c, x + 8.2, y - 7.2, 1.35, '#f2d25a');
+    O(c, x + 8.2, y - 7.2, 0.55, '#111013');
+  } else Ln(c, 1, '#55525e', x + 7, y - 7, x + 9.4, y - 6.6);
+  Ln(c, 1, '#55525e', x + 11, y - 6.6, x + 13.4, y - 7);
+  O(c, x + 10.3, y - 4.7, 0.7, '#c9786c');
+  O(c, x + 14.6, y - 1.5, 2.7, p, 1.7);
+}
 // Pipoca: vira-lata peludinha, creme com caramelo no lombo, franja na cara, orelha caída e focinho preto.
 // pose: 'anda' (padrão), 'senta' ou 'deita'; w é a fase do passo; feliz abana mais e põe a língua de fora
 function pipoca(x, y, f = 1, o = {}) {
@@ -1917,7 +1942,9 @@ const RUA = {
   // dentro do pub: a mesa da turma, a sinuca e o palco
   QUEENS = { mesa: 540, sinuca: 710, palco: 1000 },
   // Pousada Bougainville, vista por dentro: portão, recepção, chalés, deck do café e a rede
-  POU = { volta: 46, vinci: 196, porta: 246, sil: 306, bufe: 858, mesa: 950, rede: 1104, fim: 1222 };
+  POU = { volta: 46, vinci: 196, porta: 246, sil: 306, bufe: 858, mesa: 950, rede: 1104, fim: 1222 },
+  // o canto de sol onde o Fuzz dorme, ao lado do lugar da sesta da Maya
+  FUZZX = 572;
 // Jogos salvos antes da planta nova: leva uma posição da rua antiga para o lugar equivalente
 function ruaAntiga(x) {
   for (const [ate, d] of [
@@ -5700,6 +5727,7 @@ const SC = {
       if (vis(silX(), 60))
         person(c, 'sil', silX(), FL - 6, 1, { f: S.t < 630 ? 1 : -1, mood: 1, arm: Math.sin(T * 0.6 + 2) > 0.93 });
       if (!P.sit) mesa2(POU.mesa, '#fbf7ee', 0);
+      if (fuzzNaPousada() && vis(FUZZX, 50)) gatoPreto(FUZZX, FL - 3, Math.abs(S.x - FUZZX) < 62);
       cadelaVive();
       if (cadelaFase() != 'rua' && vis(CAD.x, 60))
         cadela(CAD.x, FL - 3, CAD.f, {
@@ -5739,7 +5767,37 @@ const SC = {
                   f: () => balao(pes('sil', silX()), 'Para vizinho tem. Senta na mesa do deck, que eu levo.'),
                 },
               ]
-            : [],
+            : S.fe.fuzz
+              ? [
+                  {
+                    t: 'E o Fuzz, veio hoje?',
+                    fala: 1,
+                    f: () =>
+                      balao(
+                        pes('sil', silX()),
+                        fuzzNaPousada()
+                          ? 'Veio. Chega sozinho, deita no sol da Maya e some na quinta. Hóspede melhor não tem.'
+                          : 'Hoje não. De quinta a sábado ele tem compromisso no Queens.',
+                      ),
+                  },
+                ]
+              : [],
+      },
+      // o gato preto no sol: durante a procura, dá para achar antes mesmo de perguntar na padaria
+      {
+        x: FUZZX,
+        l: 'Olhar o gato preto',
+        h: -40,
+        if: () => S.mi.fuzz?.e == 1 && S.mi.fuzz.p == 0,
+        f: () => achaFuzz(1),
+      },
+      {
+        x: FUZZX,
+        l: 'Fazer carinho no Fuzz',
+        h: -40,
+        solto: 1,
+        if: () => fuzzNaPousada() && (S.fe.fuzz || S.mi.fuzz?.p == 2),
+        f: () => carinhoFuzz(),
       },
       {
         get x() {

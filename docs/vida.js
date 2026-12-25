@@ -287,6 +287,11 @@ const CAD = { x: 994, f: -1, w: 0, pose: 'senta', T: -9, par: 0 };
 const cadelaNaRua = () => S.t >= 930 && S.t < 1080 && !chuva();
 const cadelaFase = () =>
   S.t < 630 ? 'cafe' : S.t < 780 ? 'segue' : S.t < 930 ? 'sesta' : S.t < 1080 && !chuva() ? 'rua' : 'varanda';
+// o Fuzz, o gato preto da Maryjene: sumido, ele está dormindo no sol da pousada. Depois que a história se resolve,
+// fica no colo dela de quinta a sábado e, no resto da semana, vai sozinho visitar a Maya
+const fuzzNaPousada = () =>
+    S.mi?.fuzz?.e == 1 || (!!S.fe?.fuzz && (S.day == S.mi?.fuzz?.fim || ![3, 4, 5].includes(wd()))),
+  fuzzFora = fuzzNaPousada;
 // a Sil serve o café no deck até 10h30; depois fica na recepção, ao lado do Vinci
 const silX = () => (S.t < 630 ? POU.bufe : POU.sil);
 function cadelaVive() {
@@ -373,6 +378,9 @@ const CAMT = {
   ler: 'Bia lê no parque, sem celular por perto.',
   carrinho: 'Dani passeia com o bebê, café quente na mão. Ela levanta o copo para você.',
   plateia: 'Rafael veio ver o palco aberto. Trouxe o pandeiro, por via das dúvidas.',
+  kaidisco: 'O Kaikin garimpa a caixa de usados da Lado B. Já separou três discos e não tem dinheiro para nenhum.',
+  anthcafe: 'O Anthrax lê no Café do Pedrinho, de óculos na ponta do nariz. O café já esfriou faz tempo.',
+  marygatos: 'A Maryjene leva os gatos para tomar sol. Eles vão no colo; quem anda é ela.',
   pao: 'Seu Joaquim pede dois pães. “Um é para a conversa”, explica à Dona Neide.',
 };
 function cameos() {
@@ -403,6 +411,12 @@ function cameos() {
       l.push({ k: 'recruta', x: 500 + ((T * 64) % (RUA.parque - 300)), tp: 'esa' });
     if (w == 3 && t >= 930 && t < 1150) l.push({ k: 'musico', x: RUA.ponte - 80, tp: 'blues' });
   }
+  // a turma fora do Queens: o Kaikin na loja de discos, o Anthrax no café e a Maryjene passeando com os gatos
+  if (S.sc == 'discos' && ((w == 5 && t >= 600 && t < 780) || (w == 2 && t >= 960 && t < 1080)))
+    l.push({ k: 'kaikin', x: 322, tp: 'kaidisco' });
+  if (S.sc == 'cafe' && (w == 1 || w == 3) && t >= 900 && t < 1020) l.push({ k: 'anthrax', x: 490, tp: 'anthcafe' });
+  if (S.sc == 'street' && w == 6 && t >= 600 && t < 720 && !chuva())
+    l.push({ k: 'maryjene', x: RUA.padaria + 150 + Math.sin(T * 0.2) * 52, tp: 'marygatos' });
   if (S.sc == 'avenida' && w == 4 && t >= 1110 && t < 1260) l.push({ k: 'p3', x: AV.pub - 72, tp: 'fila' });
   // na feira de sábado, quem aparece depende do que ficou das conversas
   if (S.sc == 'feira' && w == 5) {
@@ -525,6 +539,16 @@ function drawCameos(dt) {
       person(c, 'nair', x, FL + 2, 0.98, { f: -1, mood: 1 });
       Pt(c, '#e8d3a6', ['M', x - 16, FL - 38, 'L', x - 4, FL - 38, 'L', x - 5, FL - 20, 'L', x - 15, FL - 20, 'Z']);
       for (const k of [-13, -8]) O(c, x + k, FL - 41, 3, '#d9a05c', 5);
+    } else if (q.tp == 'kaidisco') {
+      // um disco na mão, olhando a capa
+      person(c, 'kaikin', x, FL + 2, 0.98, { f: -1, arm: 1, mood: 1 });
+      R(c, x - 33, FL - 84 + b * 0.25, 18, 18, 2, '#26242a');
+      O(c, x - 24, FL - 75 + b * 0.25, 5.6, '#d8432f');
+      O(c, x - 24, FL - 75 + b * 0.25, 1.5, '#fff6e6');
+    } else if (q.tp == 'anthcafe') {
+      person(c, 'anthrax', x, FL + 2, 0.98, { f: -1, ler: 'livro', mood: 1 });
+    } else if (q.tp == 'marygatos') {
+      person(c, 'maryjene', x, FL + 4, 0.98, { f: Math.cos(T * 0.2) > 0 ? 1 : -1, mv: 1, walk: T * 3.2, mood: 1 });
     } else if (q.tp == 'pista') {
       person(c, 'iara', x, FL + 4, 0.98, { f: Math.cos(T * 0.3) > 0 ? 1 : -1, mv: 1, walk: T * 7, mood: 1 });
     } else if (q.tp == 'esa') {

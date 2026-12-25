@@ -2371,6 +2371,45 @@ function carinhoCadela() {
     rua ? -1 : 0,
   );
 }
+// o Fuzz, sumido, aparece dormindo no sol do quintal. Achado antes da pista da padaria, a procura pula direto para o fim
+async function achaFuzz(atalho) {
+  const maya = cadelaFase() == 'sesta' && !chuva();
+  await say(
+    `<h2>Achou</h2><p>No sol do quintal, ${maya ? 'encostado nas costas da Maya' : 'no canto onde a Maya faz a sesta'}, um gato preto dorme enrolado. Abre um olho amarelo, confere quem é e fecha de novo.</p><p>A Sil conta: “Esse aí chegou anteontem, deitou no sol da Maya e não saiu mais. Ela deixou. A gente achou que era hóspede.”</p>`,
+    0,
+    1,
+    'Avisar a dona',
+  );
+  gasta(5, 0, 5);
+  const st = S.mi.fuzz;
+  if (atalho && st?.e == 1 && st.p == 0) {
+    st.p = 2;
+    st.d0 = S.day;
+    save();
+    avisaMis('O Fuzz sumiu: contar para a Maryjene onde ele está.');
+  }
+}
+function carinhoFuzz() {
+  if (P.ato) return;
+  deFrente(FUZZX, 30, (lado) => {
+    const n = (S.done.fzc = (S.done.fzc || 0) + 1);
+    ato({
+      l: 'Fazendo carinho…',
+      x: FUZZX + 5 * lado,
+      y: 12,
+      ag: 1.3,
+      inc: 0.58,
+      d: 2.4,
+      mexe: 'afaga',
+      fim: () => {
+        if (n > 1) return toast('O Fuzz tolera. É o máximo que ele oferece.');
+        gasta(4, 0, 5);
+        toast('O Fuzz abre um olho amarelo, pensa no assunto e deixa. Ânimo +5');
+      },
+    });
+    setTimeout(() => snd(96, 0.9, 'sawtooth', 0.012, 88), 600);
+  });
+}
 // a rede do quintal: meia hora de balanço, uma vez por dia
 function rede() {
   if (P.ato) return;
@@ -2450,6 +2489,15 @@ function gatosMary() {
   if (S.done.gatm) return balao(p, 'Chega de mão por hoje. O Fuzz não gosta de fã grudento.');
   S.done.gatm = 1;
   gasta(8, 0, 8);
+  if (fuzzFora()) {
+    balao(
+      p,
+      S.fe.fuzz
+        ? 'Pode. Hoje são dois: o Riff e o Dó Maior. O Fuzz ficou na pousada, com a amiga dele.'
+        : 'Pode. Hoje são só dois: o Riff, o laranja, e o Dó Maior, o cinza. O Fuzz… nem me fala.',
+    );
+    return toast('Dois ronrons de uma vez. Ânimo +8', 3200);
+  }
   balao(p, 'Pode. O laranja é o Riff, o preto é o Fuzz e o cinza é o Dó Maior. Só não acorda o Fuzz.');
   toast('Três ronrons de uma vez. Ânimo +8', 3200);
 }
@@ -4946,7 +4994,7 @@ const marcaMis = (x, y) => {
     {
       cena: { sc: 'caps', x: 916, t: 600, d: 1, eu: -52, fn: () => marcaMis(936, FL - 134) },
       h: 'As missões',
-      t: '<p>Gente da cidade vai te fazer pedidos. Quem tem um aparece com um <b class="ex">!</b>.</p><p>Cada missão tem passos, rende experiência e muda alguma coisa na cidade. São onze, em três capítulos, e a última é uma festa na praça.</p>',
+      t: '<p>Gente da cidade vai te fazer pedidos. Quem tem um aparece com um <b class="ex">!</b>.</p><p>Cada missão tem passos, rende experiência e muda alguma coisa na cidade. São doze, em três capítulos, e a última é uma festa na praça.</p>',
     },
     {
       cena: { sc: 'street', x: RUA.padaria, t: 480, d: 1, eu: -62 },

@@ -572,6 +572,52 @@ const MIS = [
     premio: 'a turma nova da Day',
   },
   {
+    id: 'fuzz',
+    cap: 2,
+    de: 'maryjene',
+    nome: 'O Fuzz sumiu',
+    onde: { sc: 'bar', x: QUEENS.mesa + 35 },
+    lugar: 'no Queens Pub, de quinta a sábado à noite',
+    quando: () => turmaOn(),
+    pre: () => S.day >= 3,
+    pede: 'Téo, o Fuzz sumiu. Saí de casa com três no colo e cheguei com dois. Ele é o preto, o emburrado. Você roda essa cidade inteira de motinha: pergunta por aí se alguém viu?',
+    passos: [
+      {
+        t: 'Perguntar à Dona Neide por um gato preto',
+        em: { sc: 'padaria', x: 262, l: 'Perguntar do gato preto' },
+        quando: () => S.t >= 360 && S.t < 1200,
+        dica: 'perguntar na padaria se alguém viu um gato preto',
+        faz: () =>
+          diz(
+            'neide',
+            'Gato preto, emburrado? Passou aqui cedo. Comeu o miolo do pão que eu dei, não agradeceu e subiu a rua. Entrou no portão da pousada, igual hóspede.',
+          ),
+      },
+      {
+        t: 'Procurar o Fuzz na Pousada Bougainville',
+        em: { sc: 'pousada', x: FUZZX, l: 'Olhar o gato preto', h: -40 },
+        quando: () => S.t >= 420 && S.t < 1260,
+        dica: 'procurar o Fuzz na Pousada Bougainville',
+        faz: () => achaFuzz(),
+      },
+      {
+        t: 'Contar para a Maryjene onde o Fuzz está',
+        em: { sc: 'bar', x: QUEENS.mesa + 35, l: 'Contar onde o Fuzz está' },
+        quando: () => turmaOn(),
+        dica: 'contar para a Maryjene onde o Fuzz está: Queens, de quinta a sábado, depois das 19h',
+        faz: () =>
+          diz(
+            'maryjene',
+            'Na pousada? Dormindo no sol com uma cachorra? Esse gato não tem vergonha. Deixa: eu busco. Ou ele volta sozinho, do jeito dele. Valeu, Téo.',
+          ),
+      },
+    ],
+    fim: 'O Fuzz voltou para o colo da Maryjene, mas só de quinta a sábado. No resto da semana, ele atravessa o bairro sozinho para dormir no sol com a Maya.',
+    xp: 30,
+    premio: 'o Fuzz visita a pousada',
+    ganha: () => (S.fe.fuzz = 1),
+  },
+  {
     id: 'show',
     cap: 3,
     de: 'cris',
@@ -875,6 +921,11 @@ function curtoN(k) {
       cris: 'a Cris',
       russo: 'o Russo',
       joaquim: 'Seu Joaquim',
+      maryjene: 'a Maryjene',
+      kaikin: 'o Kaikin',
+      anthrax: 'o Anthrax',
+      vinci: 'o Vinci',
+      sil: 'a Sil',
     }[k] || LOOK[k].n.split(',')[0]
   );
 }
