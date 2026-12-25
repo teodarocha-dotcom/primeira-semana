@@ -432,6 +432,38 @@ const LOOK = {
     p: '#c2417a',
     sh: '#ffffff',
   },
+  // quem atende na Pousada Bougainville
+  vinci: {
+    s: '#e4b896',
+    h: '#b4b1ad',
+    hs: 'curto',
+    bd: 'ralo',
+    g: '#2a2a30',
+    c: '#7d9aa6',
+    ct: 'polo',
+    c2: '#7d9aa6',
+    p: '#5b5546',
+    sh: '#4a3a30',
+    n: 'Vinci, da pousada',
+    bg: '#e9c46a',
+    tom: 140,
+  },
+  sil: {
+    s: '#e9c5a6',
+    h: '#17120f',
+    hs: 'chanel',
+    c: '#c9622f',
+    ct: 'camiseta',
+    c2: '#c9622f',
+    p: '#3f4756',
+    sh: '#efe6d4',
+    brinco: '#e9c46a',
+    cheia: 1,
+    alt: 0.86,
+    n: 'Sil, da pousada',
+    bg: '#e9c46a',
+    tom: 300,
+  },
   // a turma do Téo, que se encontra no Queens Pub
   kaikin: {
     s: '#e2b48e',
@@ -739,7 +771,7 @@ function person(g, k, x, y, s, o = {}) {
     sk2 = esc2(L.s, 0.16),
     sent = o.sit,
     ct = L.ct,
-    mg = L.magro ? 0.84 : 1,
+    mg = L.magro ? 0.84 : L.cheia ? 1.15 : 1,
     // postura: o tronco inclina em torno do quadril (positivo = para a frente); sentado, inclina menos
     inc = o.ride ? 0 : ((L.inc || 0) + (o.inc || 0)) * (o.sit ? 0.5 : 1);
   g.save();
@@ -909,7 +941,7 @@ function person(g, k, x, y, s, o = {}) {
     // o cotovelo fica sempre do lado de trás (ou de baixo) da linha entre ombro e mão
     if (jx === undefined) [jx, jy] = junta(sx, sy, hx, hyy, 14.5, 14, 1);
     const curta = ct == 'tee' || ct == 'camiseta' || ct == 'polo' || ct == 'avental',
-      W = (ct == 'puf' ? 9.4 : ct == 'moletom' || ct == 'couro' ? 8.2 : 7.2) * (L.magro ? 0.88 : 1),
+      W = (ct == 'puf' ? 9.4 : ct == 'moletom' || ct == 'couro' ? 8.2 : 7.2) * (L.magro ? 0.88 : L.cheia ? 1.1 : 1),
       ul = Math.hypot(jx - sx, jy - sy) || 1,
       fl = Math.hypot(hx - jx, hyy - jy) || 1;
     if (curta) {
@@ -999,7 +1031,7 @@ function person(g, k, x, y, s, o = {}) {
   g.translate(0, ty);
   const b = hy + 3,
     t = hy - 34,
-    vo = ct == 'puf' ? 2 : L.magro ? -1.7 : 0;
+    vo = ct == 'puf' ? 2 : L.magro ? -1.7 : L.cheia ? 1.9 : 0;
   if (ct == 'puf')
     Pt(g, esc2(cor, 0.3), ['M', -14, t + 7, 'Q', -17, t - 5, -7, t - 6, 'L', 4, t - 3, 'L', 2, t + 8, 'Z']);
   if (ct == 'moletom') Pt(g, cs, ['M', -12, t + 7, 'Q', -14, t - 4, -5, t - 4, 'L', 3, t, 'Z']);

@@ -281,6 +281,62 @@ function ondeDay() {
   return 'cama';
 }
 // a Pipoca: na rua com alguém, dormindo na caminha ou solta pela casa
+/* a cadela da pousada: de manhã fica de olho na mesa do café, depois acompanha quem chega, faz a sesta no sol,
+   no fim da tarde vê o movimento da calçada e à noite deita na frente da recepção */
+const CAD = { x: 994, f: -1, w: 0, pose: 'senta', T: -9, par: 0 };
+const cadelaNaRua = () => S.t >= 930 && S.t < 1080 && !chuva();
+const cadelaFase = () =>
+  S.t < 630 ? 'cafe' : S.t < 780 ? 'segue' : S.t < 930 ? 'sesta' : S.t < 1080 && !chuva() ? 'rua' : 'varanda';
+// a Sil serve o café no deck até 10h30; depois fica na recepção, ao lado do Vinci
+const silX = () => (S.t < 630 ? POU.bufe : POU.sil);
+function cadelaVive() {
+  const fa = cadelaFase(),
+    d = CAD,
+    novo = T - d.T > 0.6 || T < d.T,
+    dt = novo ? 0 : Math.min(0.05, T - d.T),
+    car = d.car && T < d.car.t0 + d.car.d,
+    perto = Math.abs(S.x - d.x) < 74 && !P.r;
+  d.T = T;
+  if (fa == 'rua') return;
+  // onde ela quer estar agora, e como fica quando chega
+  let alvo = fa == 'cafe' ? POU.mesa + 44 : fa == 'sesta' && !chuva() ? 613 : 356,
+    pose = fa == 'cafe' ? 'senta' : 'deita',
+    olha = fa == 'cafe' ? -1 : fa == 'sesta' ? 1 : -1;
+  if (fa == 'segue') {
+    // acompanha o visitante, um passo atrás; parada, senta e espera
+    const q = cl(S.x - 46 * (P.f || 1), 112, POU.fim - 70);
+    alvo = Math.abs(q - d.x) > 38 || d.mv ? q : d.x;
+    pose = 'senta';
+    olha = S.x >= d.x ? 1 : -1;
+  }
+  if (novo && fa != 'segue') d.x = alvo;
+  if (novo && fa == 'segue') d.x = cl(S.x + 120, 112, POU.fim - 70);
+  d.zz = 0;
+  if (car || T < (d.fica || 0)) {
+    // ganhando carinho, ela para onde está
+    d.mv = 0;
+    d.feliz = car ? 1 : d.feliz;
+    if (d.pose == 'anda') d.pose = 'senta';
+    return;
+  }
+  if (Math.abs(alvo - d.x) > 3) {
+    const v = Math.sign(alvo - d.x);
+    d.x += v * Math.min(Math.abs(alvo - d.x), 66 * dt);
+    d.f = v;
+    d.w += dt * 9.5;
+    d.mv = 1;
+    d.pose = 'anda';
+    d.par = T;
+    d.feliz = fa == 'segue';
+    return;
+  }
+  d.mv = 0;
+  d.f = olha;
+  // recém-chegada, fica um instante em pé antes de sentar ou deitar
+  d.pose = T - d.par < 0.9 ? 'anda' : pose;
+  d.feliz = perto && fa != 'sesta';
+  d.zz = fa == 'sesta';
+}
 const ondePip = () =>
   S.pas || ondeDay() == 'passeio' || ondeDay() == 'banda' ? 'fora' : S.t >= 1350 || S.t < 400 ? 'cama' : 'casa';
 // o que já deu tempo de brotar de uma conversa, e os acontecimentos da semana

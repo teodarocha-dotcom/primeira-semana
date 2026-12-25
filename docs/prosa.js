@@ -174,6 +174,8 @@ const VOC = {
     marta: ['Marta', 'a Marta'],
     ze: ['Zé', 'o Zé'],
     cris: ['Cris', 'a Cris'],
+    vinci: ['Vinci', 'o Vinci'],
+    sil: ['Sil', 'a Sil'],
     kaikin: ['Kaikin', 'o Kaikin'],
     anthrax: ['Anthrax', 'o Anthrax'],
     maryjene: ['Maryjene', 'a Maryjene'],
@@ -613,6 +615,58 @@ const GENTE = {
         'Três acordes resolvem a vida, Téo. O resto é solo de quem quer aparecer.',
         ['E terapia resolve o quê?', 'Resolve o que os três acordes deixaram desafinado.'],
         ['Fala isso pro Anthrax.', 'Já falei. Ele respondeu com um solo de dez minutos.'],
+      ],
+    ],
+  },
+  vinci: {
+    oi: [
+      'Ô, vizinho! Chega mais, que o portão está aberto.',
+      'Bom dia, Téo! A casa é sua.',
+      'Olha o doutor aí. Veio pelo café ou pela cadela?',
+    ],
+    tchau: ['Vai pela sombra, vizinho. E volta.', 'Até mais, Téo. Um abraço na Day.'],
+    ab: 'Como anda a pousada, Vinci?',
+    papo: [
+      [
+        'Chalé cheio no fim de semana, sossego na terça. Pousada é igual maré, só que em Minas.',
+        ['E na terça, faz o quê?', 'Conserto o que o fim de semana pediu. Sempre tem uma torneira.'],
+        ['Vem gente de longe?', 'Vem. Chega pela estrada, pergunta do Rei e fica pelo café da Sil.'],
+      ],
+      [
+        'Quem recebe o hóspede aqui é a cadela. Eu só entrego a chave.',
+        ['Ela é magra assim mesmo?', 'Come bem e corre o quintal o dia inteiro. É magra de feliz.'],
+        ['E ela gosta de visita?', 'Gosta. Segue a pessoa até a porta do chalé e ainda confere se entrou.'],
+      ],
+      [
+        'A primavera branca dá o nome da casa. Quem cuida é a Sil; eu só levo a fama.',
+        ['Dá trabalho?', 'Dá flor o ano inteiro e folha no chão o ano inteiro. Vassoura aqui não descansa.'],
+        ['Ficou bonito o quintal.', 'Pedra São Tomé, telha de barro e sombra. O resto a gente inventa.'],
+      ],
+    ],
+  },
+  sil: {
+    oi: [
+      'Oi, Téo! Já tomou café hoje?',
+      'Entra, entra. A cadela já avisou que você estava chegando.',
+      'Olha quem veio! Fica um pouco.',
+    ],
+    tchau: ['Vai com Deus. Manda um beijo para a Day.', 'Tchau, meu bem. Aparece mais.'],
+    ab: 'Qual é o segredo do café da manhã, Sil?',
+    papo: [
+      [
+        'Segredo nenhum: bolo feito cedo, queijo de perto e café passado na hora. O resto é conversa.',
+        ['E o bolo de hoje?', 'Fubá. Amanhã eu ainda não sei, depende do que eu sonhar.'],
+        ['É por isso que elogiam tanto.', 'Elogiam o café e esquecem do chuveiro quente. Mas eu não reclamo.'],
+      ],
+      [
+        'Hóspede chega cansado da estrada e sai sabendo onde tem pão de queijo, onde tem rock e onde mora o psicólogo.',
+        ['Você me indica?', 'Indico. Falo que é o vizinho de óculos preto, o da motinha.'],
+        ['E onde tem rock?', 'No Queens, uai. Eu mando e depois pergunto se gostaram.'],
+      ],
+      [
+        'Pousada pequena é assim: a gente lembra do nome de todo mundo e de como cada um toma o café.',
+        ['E como eu tomo o meu?', 'Sentado, sem pressa e com um livro. Já reparei.'],
+        ['Isso é quase a minha profissão.', 'Então a gente é colega. Só que eu sirvo bolo junto.'],
       ],
     ],
   },

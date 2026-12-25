@@ -818,7 +818,7 @@ const MAO = {
   planta: { leva: 1, nm: 'Muda' },
   pao: { n: 4, som: 420, cor: '#e8c68a', nm: 'do pão' },
 };
-const AOARLIVRE = ['street', 'praca', 'feira', 'avenida'];
+const AOARLIVRE = ['street', 'praca', 'feira', 'avenida', 'pousada'];
 function come(k, depois) {
   const q = MAO[k];
   if (!q) return;
@@ -2012,6 +2012,11 @@ const CARD = {
     ['Café e bolo de milho: R$ 12', 12, 17, 'pao', 'media'],
     ['Só o café, passado na hora: R$ 5', 5, 7, '', 'media'],
   ],
+  pousada: [
+    ['Café da pousada, com bolo de fubá e queijo: R$ 16', 16, 20, 'queijo', 'media'],
+    ['Café coado e pão na chapa: R$ 10', 10, 14, 'pao', 'media'],
+    ['Só o café, passado na hora: R$ 5', 5, 7, '', 'media'],
+  ],
   cafe: [
     ['Espresso na xícara verde: R$ 9', 9, 10, '', 'verde'],
     ['Espresso e bolo de fubá: R$ 16', 16, 18, 'pao', 'verde'],
@@ -2037,6 +2042,15 @@ const MESA = {
     oi: ['Uai, bom dia! Xícara verde, mesa do canto?', 'Pode sentar, sô. O que vai ser?'],
   },
   boteco: { x: 486, cor: '#f2c230', xi: 'cerveja', q: 'russo', fecha: 1436, oi: [] },
+  // o café da pousada vai até 10h30; vizinho senta no deck, debaixo da primavera
+  pousada: {
+    x: POU.mesa,
+    cor: '#fbf7ee',
+    xi: 'media',
+    q: 'sil',
+    fecha: 632,
+    oi: ['Bom dia, vizinho! Senta no deck, que o bolo saiu agora. O que vai ser?', 'Senta, que ainda tem café.'],
+  },
   cafeserra: {
     x: 462,
     cor: '#fffaf0',
@@ -2106,11 +2120,19 @@ async function sentar() {
   const o = await ask(
     bar
       ? `<h2>Mesa de ferro</h2><p>${xi == 'cerveja' ? 'Garrafa na camisinha de isopor, copo americano.' : 'Guaraná no copo americano.'} O que ele faz enquanto a bebida não esquenta?</p>`
-      : '<h2>Mesa da janela</h2><p>Sem pressa. O que ele faz enquanto toma o café?</p>',
+      : S.sc == 'pousada'
+        ? '<h2>Mesa do deck</h2><p>Debaixo da primavera branca, sem pressa. O que ele faz enquanto toma o café?</p>'
+        : '<h2>Mesa da janela</h2><p>Sem pressa. O que ele faz enquanto toma o café?</p>',
     [
       `Ler “${livro()[0]}”${S.liv.p >= 1 ? ', da página ' + Math.floor(S.liv.p) : ''}`,
       'Mexer no celular',
-      bar ? 'Ver o jogo e o movimento' : S.sc == 'cafeserra' ? 'Olhar a serra pela janela' : 'Olhar o movimento',
+      bar
+        ? 'Ver o jogo e o movimento'
+        : S.sc == 'cafeserra'
+          ? 'Olhar a serra pela janela'
+          : S.sc == 'pousada'
+            ? 'Olhar o quintal'
+            : 'Olhar o movimento',
     ],
   );
   fecha();
@@ -2161,9 +2183,15 @@ function senta(dt) {
   }
   if (q.t > q.pr) {
     toast(
-      (q.o != 'olhar' ? SENTA[q.o] : S.sc == 'cafeserra' ? SENTA.serra : S.sc == 'boteco' ? SENTA.boteco : SENTA.olhar)[
-        q.n++ % 8
-      ],
+      (q.o != 'olhar'
+        ? SENTA[q.o]
+        : S.sc == 'cafeserra'
+          ? SENTA.serra
+          : S.sc == 'boteco'
+            ? SENTA.boteco
+            : S.sc == 'pousada'
+              ? SENTA.pousada
+              : SENTA.olhar)[q.n++ % 8],
       4300,
     );
     q.pr = q.t + 4.8;
@@ -2240,6 +2268,86 @@ let previa = '';
 function irAvenida() {
   if (comAco() || comPipoca()) return;
   go('avenida', AV.volta + 36);
+}
+/* Pousada Bougainville: meia quadra antes de casa. Café no deck até 10h30, rede no quintal e a cadela preta */
+function entraPousada() {
+  if (comAco()) return;
+  if (S.pas)
+    return toast(
+      'A pousada aceita bicho, mas a cadela da casa tem ciúme do quintal. A Pipoca fica para outro dia.',
+      4200,
+    );
+  if (S.t < 420 || S.t >= 1260) return toast('O portão da Pousada Bougainville abre às 7h e fecha às 21h.');
+  go('pousada', POU.volta + 30);
+}
+// carinho na cadela: sentada, ela oferece a cabeça; deitada, ele se agacha; dormindo, ela só bate o rabo
+function carinhoCadela() {
+  if (P.ato) return;
+  const rua = S.sc == 'street',
+    px = rua ? RUA.pousada + 58 : CAD.x,
+    baixo = !rua && CAD.pose == 'deita',
+    dorme = !rua && CAD.zz;
+  CAD.fica = T + 6;
+  deFrente(
+    px,
+    baixo ? 34 : 31,
+    (lado) => {
+      const d = 2.8,
+        n = (S.done.cad = (S.done.cad || 0) + 1);
+      CAD.car = { t0: T, d };
+      if (!rua && !dorme) CAD.f = lado;
+      ato({
+        l: 'Fazendo carinho…',
+        x: px + (dorme ? 4 : baixo ? 17 : 13) * lado,
+        y: dorme ? 15 : baixo ? 23 : 49,
+        ag: baixo ? 1.25 : 0.16,
+        inc: baixo ? 0.55 : 0.22,
+        d,
+        mexe: 'afaga',
+        cada: (u, dt) => {
+          if (u > 0.15 && Math.random() < dt * 2.4)
+            part('cor', px + lado * rnd(2, 16), FL - (baixo ? 30 : 60), 1, { s: 0.5, l: 0.9, w: 3 });
+        },
+        cancela: () => (CAD.car = null),
+        fim: () => {
+          CAD.car = null;
+          CAD.fica = T + 1.6;
+          if (n > 1) return save();
+          gasta(5, 0, 6);
+          toast(
+            dorme
+              ? 'Ela abre um olho, bate o rabo fino na pedra e volta a dormir. Ânimo +6'
+              : 'Ela encosta o corpo magro na sua perna e fecha os olhos. Ânimo +6',
+          );
+        },
+      });
+      if (!dorme) [0.4, 1.1, 1.8].forEach((t) => setTimeout(() => snd(560, 0.07, 'triangle', 0.03, 430), t * 1000));
+    },
+    rua ? -1 : 0,
+  );
+}
+// a rede do quintal: meia hora de balanço, uma vez por dia
+function rede() {
+  if (P.ato) return;
+  if (S.done.rede) return toast('Uma rede por dia. Duas, e ele não levanta mais.');
+  if (chuva()) return toast('A rede está encharcada. Hoje não.');
+  largaMao();
+  vaiAte(POU.rede, () => {
+    S.done.rede = 1;
+    P.f = 1;
+    ato({
+      l: 'Balançando na rede…',
+      d: 5.2,
+      some: 1,
+      rede: 1,
+      semMao: 1,
+      fim: () => {
+        gasta(35, 12, 5);
+        good();
+        toast('Meia hora de rede, com a primavera branca balançando lá em cima. Energia +12, ânimo +5', 4400);
+      },
+    });
+  });
 }
 const turmaP = (k) =>
   pes(k, k == 'anthrax' ? QUEENS.mesa - 35 : k == 'maryjene' ? QUEENS.mesa + 35 : 632, {
@@ -2632,6 +2740,7 @@ const PORTA = {
     discos: RUA.calcadao,
     bar: RUA.av,
     avenida: RUA.av,
+    pousada: RUA.pousada,
     feira: RUA.feira,
     boteco: RUA.boteco,
     praca: RUA.calcadao,
@@ -2646,6 +2755,7 @@ const PORTA = {
     discos: 46,
     bar: 46,
     avenida: 40,
+    pousada: POU.volta,
     feira: 40,
     boteco: 46,
     praca: 40,
@@ -2666,7 +2776,7 @@ function meta() {
   if (S.en < 16) return { t: 'Energia baixa: coma algo ou descanse' };
   const mm = misMeta();
   if (mm && mm.urg) return mm;
-  if (!d.rit && !d.pepadaria && t < 630 && S.m >= 4 && S.sc != 'caps')
+  if (!d.rit && !d.pepadaria && !d.pepousada && t < 630 && S.m >= 4 && S.sc != 'caps')
     return { sc: 'padaria', x: 432, t: 'Café da manhã na padaria' };
   // hora do almoço: quem ainda não comeu desde o café é chamado para o prato feito, ou para o fogão de casa
   if (t >= 720 && t < 870 && !d.alm && !d.eat && !d.sn && S.en < 78 && !S.aco && !S.pas) {
@@ -2862,6 +2972,7 @@ function ondeMoto() {
     [RUA.lurdes, 'na rua da Dona Lurdes'],
     [RUA.ponte, 'na Ponte dos Boiadeiros'],
     [RUA.av, 'na esquina da Av. Rei Pelé'],
+    [RUA.pousada, 'em frente à Pousada Bougainville'],
     [RUA.banco, 'no Parque Dondinho'],
     [RUA.estrada, 'na saída para a estrada'],
   ];
@@ -3029,6 +3140,7 @@ function celular() {
       ['Matriz', '6h30 às 19h30'],
       ['Casa da Cultura', 'seg. a sáb., 9h às 17h'],
       ['Padaria Aurora', '6h às 20h'],
+      ['Pousada Bougainville', '7h às 21h, café até 10h30'],
       ['Pastel do Seu Arnaldo', '7h30 às 20h'],
       ['Café do Pedrinho', '8h às 21h'],
       ['Discos Lado B', '10h às 20h'],
@@ -4432,6 +4544,12 @@ const LUG = [
     'Um porão comprido na Av. Rei Pelé: balcão de luz azul, sinuca e o palco de cortina vermelha.',
   ],
   [
+    'pousada',
+    'Pousada Bougainville',
+    () => S.sc == 'pousada',
+    'Chalés amarelos de telha de barro na Av. Guarani, a uma quadra da Av. Rei Pelé. Aceita bicho e é elogiada pelo café da manhã.',
+  ],
+  [
     'odilon',
     'Praça Odilon Rezende',
     () => S.sc == 'praca' && S.x > CALC.praca + 60,
@@ -5180,7 +5298,7 @@ function quadro(ts) {
       c.restore();
     } else {
       // parado há um tempo, ele ajeita os óculos, coça a barba, olha o celular ou se espreguiça
-      const fora = rua || S.sc == 'praca' || S.sc == 'avenida',
+      const fora = rua || S.sc == 'praca' || S.sc == 'avenida' || S.sc == 'pousada',
         m0 = maoAnda(),
         mao = P.gt > T || (fora && chuva()) ? 0 : m0,
         solto =
@@ -5243,7 +5361,7 @@ function quadro(ts) {
       part('nota', 432, FL - 70, 1, { s: 0.5, l: 1.3 });
     drawFx(dt);
     sc.frente?.();
-    if ((rua || S.sc == 'praca' || S.sc == 'avenida') && chuva()) rain();
+    if ((rua || S.sc == 'praca' || S.sc == 'avenida' || S.sc == 'pousada') && chuva()) rain();
     drawBaloes();
   }
   drawIris(d);

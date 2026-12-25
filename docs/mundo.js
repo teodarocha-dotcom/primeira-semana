@@ -606,6 +606,241 @@ function cadeiraBar(x, f = 1) {
   R(c, -17.5, FL - 70, 5, 18, 2, '#f2c230');
   c.restore();
 }
+// A cadela da pousada: vira-lata preta, grande e magra, de perna comprida, barriga funda e rabo fino.
+// pose: 'anda' (padrão, em pé), 'senta' ou 'deita'; w é a fase do passo; feliz abana o rabo e põe a língua de fora; zz dorme
+function cadela(x, y, f = 1, o = {}) {
+  const pr = '#1d1c22',
+    lz = '#383641',
+    tras = '#111015',
+    pose = o.pose || 'anda',
+    w = o.w || 0,
+    ab = Math.sin(T * (o.feliz ? 15 : 2.6)) * (o.feliz ? 0.55 : 0.12),
+    traco = (lw, cor, ...p) => {
+      c.strokeStyle = cor;
+      c.lineWidth = lw;
+      c.lineCap = 'round';
+      c.lineJoin = 'round';
+      c.beginPath();
+      c.moveTo(p[0], p[1]);
+      for (let i = 2; i < p.length; i += 4) c.quadraticCurveTo(p[i], p[i + 1], p[i + 2], p[i + 3]);
+      c.stroke();
+    },
+    // cabeça comprida, de focinho fino; orelha em pé com a ponta dobrada
+    cab = (hx, hy, rot) => {
+      c.save();
+      c.translate(hx, hy);
+      c.rotate(rot);
+      Pt(c, pr, [
+        'M',
+        -5,
+        -6,
+        'Q',
+        2,
+        -8.6,
+        7,
+        -4.4,
+        'L',
+        17.4,
+        -0.6,
+        'Q',
+        19.6,
+        1.2,
+        17.6,
+        3.2,
+        'L',
+        6,
+        5,
+        'Q',
+        -2,
+        7.4,
+        -6,
+        2,
+        'Z',
+      ]);
+      Pt(c, lz, ['M', 6.6, -3.6, 'L', 16.6, 0, 'L', 8, 0.4, 'Z']);
+      if (o.feliz && !o.zz) Pt(c, '#e0707a', ['M', 11, 4, 'Q', 12.6, 10.6, 15, 3.6, 'Z']);
+      O(c, 17.8, 0.9, 1.9, '#050506', 1.6);
+      o.zz
+        ? Ln(c, 1.2, '#4a4753', 3.6, -2.6, 6.6, -2.2)
+        : (O(c, 5.2, -3, 1.7, '#c98f3c'), O(c, 5.6, -3, 0.9, '#0b0a0d'), O(c, 5.9, -3.5, 0.4, '#ffffffaa'));
+      // orelha de trás e orelha da frente
+      Pt(c, tras, ['M', -4.6, -4.6, 'L', -7.4, -13.6, 'L', -0.6, -6.8, 'Z']);
+      Pt(c, pr, ['M', -3, -5.4, 'Q', -4.4, -12, -1.4, -15.4, 'Q', 2.6, -13, 3.6, -9.6, 'L', 1.2, -6.2, 'Z']);
+      Pt(c, lz, ['M', -1.4, -15.4, 'Q', 2.6, -13, 3.6, -9.6, 'L', 0.6, -11.4, 'Z']);
+      c.restore();
+    },
+    coleira = (x0, y0, x1, y1) => Ln(c, 2.2, '#e0a52a', x0, y0, x1, y1),
+    pata = (cor, x0, y0, x1, y1, x2, y2) => {
+      traco(3.7, cor, x0, y0, x1, y1, x1, y1);
+      traco(3.1, cor, x1, y1, x2, y2, x2, y2);
+      O(c, x2 + 1.6, y2 + 0.4, 2.7, cor, 1.7);
+    };
+  c.save();
+  c.translate(x, y);
+  c.scale(f, 1);
+  O(c, pose == 'deita' ? 2 : 0, 1, pose == 'deita' ? 30 : 23, '#00000030', 3.8);
+  if (pose == 'deita') {
+    // de lado, patas da frente esticadas, a anca fazendo morro
+    traco(2.8, pr, -24, -7, -34, -6 + ab * 3, -37, -1.6);
+    Pt(c, tras, ['M', -20, -2, 'Q', -12, -7, -4, -2, 'Z']);
+    Pt(c, pr, [
+      'M',
+      -26,
+      -3,
+      'Q',
+      -27,
+      -15,
+      -15,
+      -15.6,
+      'Q',
+      2,
+      -15,
+      13,
+      -13.4,
+      'Q',
+      20,
+      -11.6,
+      20,
+      -5,
+      'Q',
+      16,
+      -0.6,
+      6,
+      -1,
+      'L',
+      -20,
+      -0.8,
+      'Q',
+      -26,
+      -0.6,
+      -26,
+      -3,
+      'Z',
+    ]);
+    Pt(c, lz, ['M', -22, -12.6, 'Q', -12, -16.8, 6, -14.6, 'Q', -8, -13.6, -22, -12.6, 'Z']);
+    for (let i = 0; i < 3; i++) traco(0.8, '#ffffff12', 1 + i * 4.2, -12.4, 2.6 + i * 4.2, -8, 1.6 + i * 4.2, -4.4);
+    Pt(c, pr, ['M', -24, -4, 'Q', -20, -13, -11, -9, 'Q', -6, -3, -10, -0.6, 'L', -22, -0.6, 'Z']);
+    pata(pr, -12, -2.4, -4, -1.6, 3, -1.4);
+    pata(tras, 13, -4, 22, -2.2, 30, -1.6);
+    pata(pr, 12, -3, 21, -1.4, 34, -1.2);
+    Pt(c, '#dcd6cc', ['M', 17, -9, 'Q', 20.6, -6.6, 18.4, -3.4, 'Q', 15.6, -5.6, 17, -9, 'Z']);
+    if (o.zz) {
+      // dormindo: o queixo em cima das patas
+      coleira(16.4, -12.4, 19.6, -6.4);
+      cab(22, -5.6, 0.16);
+    } else {
+      Ln(c, 7.4, pr, 15, -9.6, 20.6, -17.4);
+      coleira(15.2, -15, 21.4, -11.4);
+      cab(22.4, -21, -0.08 + ab * 0.12);
+    }
+  } else if (pose == 'senta') {
+    traco(2.8, pr, -15, -4, -26, -3 + ab * 4, -30, -8 + ab * 7);
+    // anca no chão e perna de trás dobrada
+    Pt(c, pr, ['M', -17, -1, 'Q', -20, -15, -9, -18, 'Q', 0, -15, 0, -5, 'L', 3, -0.8, 'L', -14, -0.6, 'Z']);
+    O(c, 3.4, -1.2, 3, pr, 1.8);
+    // tronco em pé, peito fundo e barriga funda
+    Pt(c, pr, [
+      'M',
+      -13,
+      -14,
+      'Q',
+      -8,
+      -30,
+      4,
+      -40,
+      'Q',
+      13,
+      -41,
+      14.6,
+      -32,
+      'Q',
+      15,
+      -22,
+      9,
+      -17,
+      'Q',
+      4,
+      -12,
+      0,
+      -6,
+      'Q',
+      -8,
+      -8,
+      -13,
+      -14,
+      'Z',
+    ]);
+    Pt(c, lz, ['M', -11, -17, 'Q', -6, -30, 4, -39, 'Q', -3, -29, -7, -17, 'Z']);
+    for (let i = 0; i < 3; i++)
+      traco(0.8, '#ffffff12', 2 + i * 2.6, -30 + i * 3, 5.4 + i * 2.6, -26 + i * 3, 6 + i * 2.2, -21 + i * 3);
+    Pt(c, '#dcd6cc', ['M', 11.6, -33, 'Q', 15.4, -29, 12.6, -23.6, 'Q', 9.4, -28, 11.6, -33, 'Z']);
+    pata(tras, 8, -22, 11, -10, 12, -1.2);
+    pata(pr, 10, -24, 15, -11, 16.4, -1.2);
+    Ln(c, 7.6, pr, 8.4, -36.6, 13, -46);
+    coleira(6.6, -42.4, 14.6, -38.6);
+    cab(15, -49.6, -0.1 + ab * 0.14);
+  } else {
+    const p = Math.sin(w),
+      q = Math.cos(w),
+      anda = o.w !== undefined;
+    traco(2.8, pr, -21, -32, -31, -31 + ab * 9, -33, -17 + ab * 14);
+    // pernas de trás (do lado de lá primeiro), com o jarrete dobrado para trás
+    pata(tras, -15, -27, -21 + (anda ? -q * 3 : 0), -13, -17 + (anda ? -p * 7 : 2), -1.2);
+    pata(tras, 14, -22, 15 + (anda ? -p * 3 : 0), -11, 14 + (anda ? -p * 8 : -2), -1.2);
+    Pt(c, pr, [
+      'M',
+      -22,
+      -30,
+      'Q',
+      -22,
+      -36.4,
+      -14,
+      -36,
+      'Q',
+      0,
+      -37.4,
+      12,
+      -36,
+      'Q',
+      20.4,
+      -34.6,
+      21,
+      -26.4,
+      'Q',
+      19,
+      -16.6,
+      9,
+      -17,
+      'Q',
+      -4,
+      -19.6,
+      -13,
+      -24,
+      'Q',
+      -21,
+      -25,
+      -22,
+      -30,
+      'Z',
+    ]);
+    Pt(c, lz, ['M', -19, -34.4, 'Q', -4, -37.4, 12, -35, 'Q', -4, -34, -19, -32.4, 'Z']);
+    for (let i = 0; i < 3; i++) traco(0.8, '#ffffff12', 2 + i * 4, -32.4, 3.6 + i * 4, -26, 2.6 + i * 4, -20.4);
+    Pt(c, '#dcd6cc', ['M', 18.4, -28, 'Q', 21.4, -24, 18, -19.4, 'Q', 15.4, -23.6, 18.4, -28, 'Z']);
+    pata(pr, -18, -27, -24 + (anda ? q * 3 : 0), -13, -20 + (anda ? p * 7 : 0), -1.2);
+    pata(pr, 16, -22, 17 + (anda ? p * 3 : 0), -11, 17 + (anda ? p * 8 : 0), -1.2);
+    // pescoço comprido e cabeça; cheirando o chão, ela baixa o focinho
+    if (o.cheira) {
+      Ln(c, 7.6, pr, 15, -30, 25, -23);
+      coleira(17.4, -33, 22, -26);
+      cab(28, -17, 0.62);
+    } else {
+      Ln(c, 7.6, pr, 15, -31, 22.4, -42);
+      coleira(14.4, -37.4, 22.4, -34);
+      cab(24.4, -45.6, -0.06 + ab * 0.12);
+    }
+  }
+  c.restore();
+}
 // Pipoca: vira-lata peludinha, creme com caramelo no lombo, franja na cara, orelha caída e focinho preto.
 // pose: 'anda' (padrão), 'senta' ou 'deita'; w é a fase do passo; feliz abana mais e põe a língua de fora
 function pipoca(x, y, f = 1, o = {}) {
@@ -1650,6 +1885,7 @@ function vinil(x, y, r, col, sp = 0) {
 // frente ao Comercial Iabrudi) e termina na Praça Odilon Rezende, a do coreto.
 const RUA = {
     casa: 82,
+    pousada: 365,
     av: 546,
     padaria: 700,
     gato: 905,
@@ -1679,7 +1915,9 @@ const RUA = {
   // Av. Rei Pelé, que sai da rua de casa rumo ao Peró: a volta para a rua, a porta do Queens Pub e o fim do trecho
   AV = { volta: 40, pub: 560, fim: 1180 },
   // dentro do pub: a mesa da turma, a sinuca e o palco
-  QUEENS = { mesa: 540, sinuca: 710, palco: 1000 };
+  QUEENS = { mesa: 540, sinuca: 710, palco: 1000 },
+  // Pousada Bougainville, vista por dentro: portão, recepção, chalés, deck do café e a rede
+  POU = { volta: 46, vinci: 196, porta: 246, sil: 306, bufe: 858, mesa: 950, rede: 1104, fim: 1222 };
 // Jogos salvos antes da planta nova: leva uma posição da rua antiga para o lugar equivalente
 function ruaAntiga(x) {
   for (const [ate, d] of [
@@ -1833,6 +2071,443 @@ function chaoRua(n, L, V) {
     for (let i = Math.floor(L / 170); i * 170 < L + V; i++)
       O(c, i * 170 + 50, FL + 44 + (i % 3) * 12, 34, '#cfe6ec33', 5);
 }
+/* Pousada Bougainville: chalés amarelos de telha de barro, varanda de madeira, quintal de pedra São Tomé e primavera branca */
+// telhado de barro visto de frente: as fiadas de telha, os canais e a cumeeira
+function telhado(x, w, y, h, n, beiral = 12) {
+  const t1 = mix('#bb5a3b', '#3a2c34', n * 0.6),
+    t2 = mix('#9a452f', '#2f242c', n * 0.6),
+    r = w * 0.15;
+  Pt(c, t1, ['M', x - beiral, y, 'L', x + w + beiral, y, 'L', x + w - r, y - h, 'L', x + r, y - h, 'Z']);
+  for (let i = 1; i < 4; i++) {
+    const u = i / 4;
+    Ln(c, 1.1, t2, x - beiral + (r + beiral) * u, y - h * u, x + w + beiral - (r + beiral) * u, y - h * u);
+  }
+  const k = Math.max(3, Math.round(w / 12));
+  for (let i = 0; i <= k; i++) {
+    const u = i / k;
+    Ln(c, 0.9, '#0000001c', x - beiral + (w + 2 * beiral) * u, y, x + r + (w - 2 * r) * u, y - h);
+  }
+  R(c, x + r - 3, y - h - 3, w - 2 * r + 6, 5, 2, t2);
+  R(c, x - beiral - 2, y - 2.5, w + 2 * beiral + 4, 5, 2, t2);
+}
+// primavera branca (a bougainville que dá nome à casa): maciço verde salpicado de flor
+function primaveraBranca(x, y, w, h, n, sd = 0) {
+  for (let i = 0; i < Math.ceil(w / 18); i++)
+    O(
+      c,
+      x + 9 + i * 18,
+      y + (((i + sd) * 7) % 3) * 4 - 3,
+      15,
+      mix((i + sd) % 2 ? '#3f9a6b' : '#4fae78', '#14504a', n),
+      h,
+    );
+  for (let i = 0; i < Math.ceil(w / 6.5); i++) {
+    const fx = x + 3 + i * 6.5 + ((i * 5 + sd) % 4),
+      fy = y - h * 0.62 + (((i * 11 + sd * 3) % 9) / 9) * h * 1.2;
+    O(c, fx, fy, 2.4 + (i % 3) * 0.5, mix('#fdf9f0', '#93adb3', n * 0.75));
+    if (i % 3 == 0) O(c, fx + 0.6, fy + 0.3, 0.9, mix('#f2d98a', '#6a7a6a', n * 0.7));
+  }
+}
+function bananeira(x, s, n) {
+  if (!vis(x, 90)) return;
+  const v1 = mix('#55b47c', '#14504a', n),
+    v2 = mix('#3f9a6b', '#103f3c', n),
+    y = FL - 8 - 66 * s,
+    folha = (a, l, cor) => {
+      c.save();
+      c.translate(x, y);
+      c.rotate(a + Math.sin(T * 0.8 + x + a * 3) * 0.025);
+      Pt(c, cor, ['M', 0, 0, 'Q', l * 0.45 * s, -13 * s, l * s, -1 * s, 'Q', l * 0.5 * s, 11 * s, 0, 0, 'Z']);
+      Ln(c, 1, '#ffffff26', 2, 0, l * s * 0.94, -0.8 * s);
+      c.restore();
+    };
+  R(c, x - 4.4 * s, y, 8.8 * s, 66 * s, 3, mix('#93a561', '#2c4a44', n));
+  R(c, x - 4.4 * s, y + 30 * s, 8.8 * s, 3, 0, '#00000014');
+  folha(-2.62, 50, v2);
+  folha(-0.5, 52, v2);
+  folha(-2.05, 60, v1);
+  folha(-1.1, 60, v1);
+  folha(-3.05, 42, v1);
+  folha(-0.08, 44, v1);
+  folha(-1.56, 52, v2);
+}
+function lanternaJardim(x, n) {
+  if (!vis(x, 90)) return;
+  R(c, x - 1.7, FL - 80, 3.4, 74, 1, '#2b2320');
+  R(c, x - 5.5, FL - 11, 11, 4.4, 1, '#2b2320');
+  R(c, x - 6.5, FL - 96, 13, 17, 2, n > 0.3 ? '#ffe6ac' : '#f3ead8');
+  Ln(c, 1, '#2b2320', x, FL - 96, x, FL - 79);
+  R(c, x - 7.5, FL - 80.5, 15, 2.6, 1, '#2b2320');
+  Pt(c, '#2b2320', ['M', x - 10, FL - 95, 'L', x + 10, FL - 95, 'L', x, FL - 105, 'Z']);
+  glow(x, FL - 88, 72, '#ffcf7a77', n);
+}
+// o piso do quintal: lajes irregulares de pedra São Tomé, amareladas, com a junta mais escura
+function saoTome(n, L, V) {
+  const tons = ['#e8d9b0', '#dcc896', '#d2c095', '#ecdfbf', '#cdb986', '#dfcda0'].map((q) => mix(q, '#2c535b', n)),
+    h = (a, b, k) => {
+      const v = Math.sin(a * 127.1 + b * 311.7 + k * 74.7) * 43758.5453;
+      return v - Math.floor(v);
+    },
+    cw = 46;
+  c.fillStyle = mix('#a9966c', '#1f3f47', n);
+  c.fillRect(L, FL - 8, V, 900);
+  for (let j = 0, y0 = FL - 8; j < 7; j++) {
+    const ah = 17 + j * 5.5,
+      y1 = y0 + ah,
+      off = (j % 2) * cw * 0.5;
+    for (let i = Math.floor((L - off) / cw) - 1; i * cw + off < L + V + cw; i++) {
+      const x0 = i * cw + off,
+        r = (k) => h(i, j, k) - 0.5;
+      Pt(c, tons[Math.floor(h(i, j, 9) * 6)], [
+        'M',
+        x0 + 2.5 + r(1) * 5,
+        y0 + 1.6,
+        'L',
+        x0 + cw * 0.56 + r(2) * 12,
+        y0 + 1.2 + (r(3) + 0.5) * 3,
+        'L',
+        x0 + cw - 2.4 + r(4) * 4,
+        y0 + 2 + (r(5) + 0.5) * 3,
+        'L',
+        x0 + cw - 2 + r(6) * 5,
+        y1 - 1.6,
+        'L',
+        x0 + cw * 0.42 + r(7) * 12,
+        y1 - 1 - (r(8) + 0.5) * 3,
+        'L',
+        x0 + 2 + r(10) * 4,
+        y1 - 2,
+        'Z',
+      ]);
+    }
+    y0 = y1;
+  }
+  if (chuva())
+    for (let i = Math.floor(L / 190); i * 190 < L + V; i++)
+      O(c, i * 190 + 70, FL + 30 + (i % 3) * 16, 36, '#cfe6ec33', 5);
+}
+// fundo do quintal: copas de árvore e a cerca de bambu
+function cercaBambu(n, L, V) {
+  for (let i = Math.floor(L / 110) - 1; i * 110 < L + V + 110; i++)
+    O(c, i * 110 + 55, FL - 122 - (((i % 3) + 3) % 3) * 9, 78, mix(i % 2 ? '#3f9a6b' : '#368c62', '#14504a', n), 50);
+  c.fillStyle = mix('#cdb372', '#3a4c4a', n * 0.85);
+  c.fillRect(L, FL - 88, V, 82);
+  for (let i = Math.floor(L / 8) - 1; i * 8 < L + V; i++) {
+    Ln(c, 1, '#0000001f', i * 8, FL - 88, i * 8, FL - 8);
+    if (((i % 7) + 7) % 7 == 3) R(c, i * 8 - 3, FL - 92, 6, 5, 2, mix('#cdb372', '#3a4c4a', n * 0.85));
+  }
+  for (const y of [72, 34]) R(c, L, FL - y, V, 3, 0, mix('#8f7a45', '#2c3c3c', n * 0.85));
+}
+// chalé: parede ocre, porta e janela de madeira escura, varanda com guarda-corpo e o telhado de barro
+function chale(x, w, n, o = {}) {
+  if (!vis(x + w / 2, w / 2 + 50)) return;
+  const pa = mix('#e4aa3d', '#5a5340', n * 0.75),
+    pa2 = mix('#cf9431', '#4a4536', n * 0.75),
+    md = mix('#5a3a26', '#231c1e', n * 0.6),
+    md2 = mix('#7d5437', '#2c2426', n * 0.6),
+    h = o.h || 104,
+    px = x + o.porta,
+    acesa = o.luz && n > 0.4;
+  R(c, x, FL - 8 - h, w, h, 2, pa);
+  R(c, x, FL - 30, w, 22, 0, pa2);
+  // porta de almofadas
+  R(c, px - 18, FL - 88, 36, 74, [3, 3, 0, 0], md);
+  R(c, px - 13.5, FL - 83, 27, 29, 2, md2);
+  R(c, px - 13.5, FL - 49, 27, 31, 2, md2);
+  O(c, px + 11, FL - 51, 1.9, '#e0a52a');
+  for (const jx of o.jan) {
+    const X = x + jx;
+    R(c, X - 22, FL - 98, 44, 46, 2, md);
+    R(c, X - 18, FL - 94, 36, 38, 1, acesa ? '#ffd98a' : mix('#cfe6e2', '#24414b', n));
+    if (!acesa) {
+      Pt(c, '#ffffffb0', ['M', X - 18, FL - 94, 'L', X - 5, FL - 94, 'Q', X - 8, FL - 74, X - 18, FL - 62, 'Z']);
+      Pt(c, '#ffffffb0', ['M', X + 18, FL - 94, 'L', X + 5, FL - 94, 'Q', X + 8, FL - 74, X + 18, FL - 62, 'Z']);
+    }
+    Ln(c, 1.7, md, X, FL - 94, X, FL - 56);
+    Ln(c, 1.7, md, X - 18, FL - 75, X + 18, FL - 75);
+    R(c, X - 24, FL - 53, 48, 4, 1, md2);
+    if (acesa) glow(X, FL - 75, 46, '#ffcf7a55', n);
+  }
+  if (o.recep) {
+    R(c, px - 31, FL - 106, 62, 14, 3, md);
+    txt('Recepção', px, FL - 95.6, 9, '#fff6e6');
+    // samambaia pendurada na varanda
+    Ln(c, 1, '#2b2320', x + w - 26, FL - 8 - h + 4, x + w - 26, FL - 96);
+    R(c, x + w - 32, FL - 96, 12, 7, 2, md2);
+    for (let i = 0; i < 6; i++)
+      Pt(c, mix(i % 2 ? '#3f9a6b' : '#4fae78', '#14504a', n), [
+        'M',
+        x + w - 26,
+        FL - 94,
+        'Q',
+        x + w - 26 + (i - 2.5) * 6,
+        FL - 92,
+        x + w - 26 + (i - 2.5) * 8 + Math.sin(T + i) * 0.6,
+        FL - 78,
+        'Q',
+        x + w - 26 + (i - 2.5) * 4,
+        FL - 86,
+        x + w - 26,
+        FL - 94,
+        'Z',
+      ]);
+  }
+  if (o.num) {
+    R(c, px + 23, FL - 86, 15, 15, 3, md);
+    txt(o.num, px + 30.5, FL - 74.6, 10, '#fff6e6');
+  }
+  telhado(x, w, FL - 8 - h + 5, o.th || 40, n);
+  o.meio?.();
+  // varanda: assoalho, pilares e guarda-corpo, com o vão da porta
+  for (const q of [x - 6, x + w + 1]) R(c, q, FL - 8 - h + 7, 5, h - 9, 1, md);
+  R(c, x - 9, FL - 15, w + 18, 7, 1, md2);
+  const gc = (a, b) => {
+    for (let i = a + 5; i < b - 3; i += 7) R(c, i, FL - 40, 2.3, 25, 0, md2);
+    R(c, a, FL - 43, b - a, 3.6, 1, md);
+    R(c, a, FL - 22, b - a, 2.6, 1, md);
+    R(c, a - 1, FL - 45, 3.8, 31, 1, md);
+    R(c, b - 2.8, FL - 45, 3.8, 31, 1, md);
+  };
+  gc(x - 5, px - 25);
+  gc(px + 25, x + w + 5);
+  R(c, px - 23, FL - 11, 46, 4.4, 1, mix('#b9a783', '#3a4a4e', n * 0.7));
+}
+// o portal da pousada: pilares caiados, telhadinho de barro, a tábua com o nome e o portão branco de ripas.
+// de fora, pelo vão se vê o caminho de pedra e um chalé; de dentro, a calçada e o asfalto da avenida
+function portalPousada(x, n, dentro) {
+  const br = mix('#f7f0e1', '#3d5d66', n * 0.8),
+    br2 = mix('#dcd2bc', '#2f4c55', n * 0.8),
+    md = mix('#5a3a26', '#231c1e', n * 0.6),
+    ab = S.t >= 420 && S.t < 1260;
+  if (dentro) {
+    R(c, x - 33, FL - 124, 66, 118, 0, mix('#bfe0e6', '#16323c', n));
+    O(c, x + 8, FL - 104, 30, mix('#4fae78', '#14504a', n), 20);
+    R(c, x - 33, FL - 82, 66, 40, 0, mix('#e98b6d', '#7a4540', n));
+    R(c, x - 33, FL - 44, 66, 16, 0, mix('#5d6470', '#12343c', n));
+    R(c, x - 33, FL - 28, 66, 22, 0, mix('#d9c3a3', '#2f5a60', n));
+  } else {
+    R(c, x - 33, FL - 124, 66, 118, 0, mix('#7fb88a', '#173f3c', n));
+    R(c, x - 23, FL - 98, 46, 64, 1, mix('#e4aa3d', '#5a5340', n * 0.75));
+    telhado(x - 23, 46, FL - 96, 15, n, 5);
+    R(c, x - 7, FL - 76, 14, 42, 1, md);
+    Pt(c, mix('#e8d9b0', '#2c535b', n), [
+      'M',
+      x - 31,
+      FL - 6,
+      'L',
+      x + 31,
+      FL - 6,
+      'L',
+      x + 9,
+      FL - 34,
+      'L',
+      x - 9,
+      FL - 34,
+      'Z',
+    ]);
+    if (n > 0.3) glow(x, FL - 60, 44, '#ffcf7a55', n);
+  }
+  if (ab)
+    for (const q of [-1, 1]) {
+      R(c, x + q * 33 - (q > 0 ? 9 : 0), FL - 86, 9, 80, 1, br2);
+      Ln(c, 1, '#00000026', x + q * 28.5, FL - 84, x + q * 28.5, FL - 8);
+    }
+  else {
+    R(c, x - 33, FL - 86, 66, 80, [3, 3, 0, 0], br);
+    for (let i = 0; i < 8; i++) Ln(c, 1.3, '#0000001f', x - 29 + i * 8.3, FL - 84, x - 29 + i * 8.3, FL - 8);
+    R(c, x - 33, FL - 70, 66, 3, 0, br2);
+    R(c, x - 33, FL - 26, 66, 3, 0, br2);
+    Ln(c, 1.6, '#00000035', x, FL - 86, x, FL - 6);
+  }
+  for (const q of [-1, 1]) {
+    R(c, x + q * 40 - 7, FL - 152, 14, 146, 2, br);
+    R(c, x + q * 40 - 8.5, FL - 14, 17, 8, 1, br2);
+  }
+  telhado(x - 52, 104, FL - 150, 19, n, 6);
+  R(c, x - 47, FL - 150, 94, 28, 3, md);
+  txt(dentro ? 'Volte sempre' : 'Pousada', x, FL - 139, 8.4, '#f2d9a0');
+  txt(dentro ? 'Av. Guarani' : 'Bougainville', x, FL - 127, 12, '#fff6e6');
+}
+// a frente da pousada na rua de casa: muro caiado com a primavera branca, o portal e os chalés lá dentro
+function pousadaFachada(n) {
+  const x = RUA.pousada;
+  if (!vis(x, 200)) return;
+  const pa = mix('#e4aa3d', '#5a5340', n * 0.75),
+    md = mix('#5a3a26', '#231c1e', n * 0.6);
+  for (const [a, w] of [
+    [246, 76],
+    [416, 72],
+  ]) {
+    R(c, a, FL - 122, w, 70, 2, pa);
+    R(c, a + w / 2 - 14, FL - 108, 28, 30, 2, md);
+    R(c, a + w / 2 - 11, FL - 105, 22, 24, 1, n > 0.4 ? '#ffd98a' : mix('#cfe6e2', '#24414b', n));
+    Ln(c, 1.4, md, a + w / 2, FL - 105, a + w / 2, FL - 81);
+    telhado(a, w, FL - 120, 28, n, 8);
+  }
+  bananeira(334, 0.92, n);
+  bananeira(400, 0.8, n);
+  muro(238, 254, n, '');
+  primaveraBranca(242, FL - 64, 78, 10, n, 1);
+  primaveraBranca(412, FL - 64, 78, 10, n, 4);
+  portalPousada(x, n, 0);
+  // no fim da tarde, a cadela deita na calçada para ver o movimento
+  if (cadelaNaRua()) {
+    const dx = x + 58,
+      car = CAD.car && T < CAD.car.t0 + CAD.car.d;
+    if (S.pas && !S.done.cadpip && Math.abs(PIP.x - dx) < 36 && !P.ato) {
+      S.done.cadpip = 1;
+      CAD.car = { t0: T, d: 3.4 };
+      S.an = cl(S.an + 4, 0, 100);
+      pop('an', 4);
+      toast('A Pipoca e a cadela da pousada se cheiram, de rabo abanando. Ânimo +4', 3800);
+    }
+    cadela(dx, FL - 4, -1, car ? { pose: 'senta', feliz: 1 } : { pose: 'deita' });
+  }
+}
+// deck do café: assoalho de tábua, pergolado com a primavera por cima, fio de luz e o aparador
+function deckPousada(n) {
+  const x0 = 816,
+    x1 = 1046;
+  if (!vis((x0 + x1) / 2, 170)) return;
+  const md = mix('#5a3a26', '#231c1e', n * 0.6),
+    tb = mix('#a06f47', '#2c3c3e', n * 0.75),
+    tb2 = mix('#84583a', '#243032', n * 0.75);
+  c.fillStyle = tb;
+  c.fillRect(x0, FL - 11, x1 - x0, 900);
+  for (let j = 0, y = FL - 11; j < 9; j++) {
+    const a = 10 + j * 2.6;
+    Ln(c, 1, '#00000030', x0, y, x1, y);
+    for (let i = 0; i < 4; i++)
+      Ln(c, 1, '#0000001f', x0 + 34 + i * 58 + (j % 2) * 26, y, x0 + 34 + i * 58 + (j % 2) * 26, y + a);
+    y += a;
+  }
+  R(c, x0 - 2, FL - 14, x1 - x0 + 4, 4.4, 1, tb2);
+  for (const q of [x0 + 8, (x0 + x1) / 2, x1 - 8]) R(c, q - 3.6, FL - 158, 7.2, 148, 1, md);
+  R(c, x0 - 8, FL - 163, x1 - x0 + 16, 7, 2, md);
+  for (let i = 0; i < 10; i++) R(c, x0 + 2 + i * 25, FL - 169, 5, 8, 1, md);
+  primaveraBranca(x0 - 6, FL - 172, x1 - x0 + 12, 12, n, 2);
+  c.strokeStyle = '#2b2320';
+  c.lineWidth = 0.9;
+  c.beginPath();
+  c.moveTo(x0 + 8, FL - 150);
+  c.quadraticCurveTo((x0 + x1) / 2, FL - 136, x1 - 8, FL - 150);
+  c.stroke();
+  for (let i = 1; i < 9; i++) {
+    const u = i / 9,
+      lx = x0 + 8 + (x1 - x0 - 16) * u,
+      ly = FL - 150 + 28 * u * (1 - u) + 2.4;
+    O(c, lx, ly, 2.7, n > 0.3 ? '#ffe6ac' : '#f3ead8');
+    if (n > 0.3) glow(lx, ly, 17, '#ffcf7a66', n);
+  }
+  // aparador: de manhã, garrafa térmica, bolo de fubá e fruta; depois, só o vaso
+  const ap = x0 + 26;
+  R(c, ap + 3, FL - 50, 4, 40, 1, md);
+  R(c, ap + 57, FL - 50, 4, 40, 1, md);
+  R(c, ap, FL - 54, 64, 6, 2, tb2);
+  R(c, ap - 2, FL - 57, 68, 4, 1, '#fbf7ee');
+  for (let i = 0; i < 6; i++)
+    Pt(c, '#fbf7ee', [
+      'M',
+      ap - 2 + i * 11.4,
+      FL - 53,
+      'L',
+      ap + 9.4 + i * 11.4,
+      FL - 53,
+      'L',
+      ap + 3.7 + i * 11.4,
+      FL - 47,
+      'Z',
+    ]);
+  if (S.t < 630) {
+    R(c, ap + 5, FL - 79, 10, 22, 3, '#c9ced4');
+    R(c, ap + 6.6, FL - 83, 6.8, 5, 2, '#2b2320');
+    R(c, ap + 15, FL - 73, 4, 2.4, 1, '#2b2320');
+    R(c, ap + 28.6, FL - 62, 2.6, 5, 0, '#fbf7ee');
+    R(c, ap + 20, FL - 64, 20, 2.4, 1, '#fbf7ee');
+    Pt(c, '#e9b949', ['M', ap + 22, FL - 64, 'Q', ap + 30, FL - 78, ap + 38, FL - 64, 'Z']);
+    Pt(c, '#c98a2a', ['M', ap + 30, FL - 64, 'L', ap + 38, FL - 64, 'Q', ap + 36, FL - 70, ap + 32, FL - 72.4, 'Z']);
+    O(c, ap + 52, FL - 60, 9.5, '#8a5a3a', 4.6);
+    O(c, ap + 48, FL - 65, 4, '#f0921e');
+    O(c, ap + 55, FL - 65.6, 3.8, '#d8432f');
+    Pt(c, '#f2c230', ['M', ap + 45, FL - 68, 'Q', ap + 52, FL - 76, ap + 60, FL - 69, 'Q', ap + 52, FL - 71, 'Z'], 0);
+  } else {
+    R(c, ap + 28, FL - 68, 9, 11, 2, '#7fb2c9');
+    for (const [a, b] of [
+      [-4, -7],
+      [3, -10],
+      [9, -6],
+    ]) {
+      Ln(c, 1, '#3f9a6b', ap + 32.5, FL - 68, ap + 32.5 + a, FL - 68 + b);
+      O(c, ap + 32.5 + a, FL - 68 + b, 2.6, '#fdf9f0');
+    }
+  }
+}
+// rede do quintal, entre o pergolado e a árvore. Com ele dentro, a barriga da rede desce:
+// sobra a cabeça de um lado, a ponta dos pés do outro e um ronco baixinho
+function redeQuintal(n) {
+  const com = P.ato && P.ato.rede,
+    a = [1041, FL - 99],
+    b = [1170, FL - 97],
+    p0 = [a[0] + 14, a[1] + 10],
+    p1 = [b[0] - 14, b[1] + 10],
+    mx = (p0[0] + p1[0]) / 2,
+    my = (p0[1] + p1[1]) / 2,
+    bob = com ? Math.sin(T * 1.7) * 1.5 : Math.sin(T * 0.9) * 0.5,
+    fundo = FL - (com ? 37 : 55) + bob,
+    borda = fundo - (com ? 23 : 6),
+    pano = mix('#f3e9d2', '#44606a', n * 0.7),
+    pano2 = mix('#dccfb1', '#3a545e', n * 0.7),
+    lista = mix('#e0a52a', '#5a5a44', n * 0.7),
+    cy = (y) => 2 * y - my,
+    // altura de uma curva da rede no ponto u (0 = pergolado, 1 = árvore)
+    em = (y, u) => (1 - u) * (1 - u) * p0[1] + 2 * u * (1 - u) * cy(y) + u * u * p1[1],
+    curva = (lw, cor, y) => {
+      c.strokeStyle = cor;
+      c.lineWidth = lw;
+      c.lineCap = 'round';
+      c.beginPath();
+      c.moveTo(p0[0], p0[1]);
+      c.quadraticCurveTo(mx, cy(y), p1[0], p1[1]);
+      c.stroke();
+    };
+  if (!vis(mx, 110)) return;
+  Ln(c, 1.3, '#8a7a5a', a[0], a[1], p0[0], p0[1] - 3);
+  Ln(c, 1.3, '#8a7a5a', a[0], a[1], p0[0], p0[1] + 2);
+  Ln(c, 1.3, '#8a7a5a', b[0], b[1], p1[0], p1[1] - 3);
+  Ln(c, 1.3, '#8a7a5a', b[0], b[1], p1[0], p1[1] + 2);
+  // a borda de lá
+  curva(3.4, pano2, borda - (com ? 5 : 3));
+  if (com) {
+    const L = LOOK.teo,
+      hx = p0[0] + (p1[0] - p0[0]) * 0.2,
+      fx = p0[0] + (p1[0] - p0[0]) * 0.82;
+    // ombro do casaco, cabeça no encosto do pano e a ponta dos tênis
+    O(c, hx + 17, em(borda, 0.34) - 1, 17, mix(L.c, '#1d3a44', n * 0.5), 10);
+    c.save();
+    c.translate(hx, em(borda, 0.2) - 9);
+    c.rotate(-0.42);
+    cabeca(c, L, { zz: 1, mood: 1 }, 0);
+    c.restore();
+    for (const q of [0, 9]) {
+      c.save();
+      c.translate(fx + q, em(borda, 0.82) - 3 + q * 0.2);
+      c.rotate(0.22);
+      R(c, -4.6, -9, 9.2, 15, [4, 4, 1, 1], mix(L.sh || '#26262b', '#101a20', n * 0.5));
+      R(c, -4.6, -9, 9.2, 3, [4, 4, 0, 0], '#ffffff2e');
+      c.restore();
+    }
+    for (let i = 0; i < 2; i++) {
+      const u = (T * 0.45 + i * 0.5) % 1;
+      c.globalAlpha = 0.75 * Math.sin(u * Math.PI);
+      txt('z', hx - 4 - u * 12 + i * 3, em(borda, 0.2) - 30 - u * 24, 9 + u * 5, '#fff6e6');
+    }
+    c.globalAlpha = 1;
+  }
+  Pt(c, pano, ['M', p0[0], p0[1], 'Q', mx, cy(fundo), p1[0], p1[1], 'Q', mx, cy(borda), p0[0], p0[1], 'Z']);
+  curva(1.7, lista, fundo - (com ? 6 : 1.6));
+  curva(1.7, lista, fundo - (com ? 14 : 3.8));
+  curva(1.2, pano2, borda);
+}
 // esquina: a rua transversal some em perspectiva, com faixa de pedestre e as placas no poste
 function esquinaRua(x, n, nome, tur) {
   const as = mix('#6b727c', '#16383f', n),
@@ -1965,7 +2640,7 @@ function mesaPub(x) {
   R(c, x - 28, FL - 52, 56, 2.2, 1, '#a34a36');
 }
 function ruaVaos(n) {
-  muro(238, 254, n, '#c2417a', 98);
+  pousadaFachada(n);
   muro(826, 196, n, '#f0921e');
   orelhao(1002, n);
   if (vis(1382, 90)) tree(1382, 1.05, n);
@@ -3206,7 +3881,7 @@ const SC = {
           placaAzul(1452, FL - 104, 72, 'Rio Verde', 11);
         }
       });
-      for (const x of [330, 850, 1385, 2250, 2790, 3196, 3708, 4020, 4430, 4830]) if (vis(x)) poste(x, n);
+      for (const x of [476, 850, 1385, 2250, 2790, 3196, 3708, 4020, 4430, 4830]) if (vis(x)) poste(x, n);
       trecho(RUA.feira - 1352, () => {
         // sábado e domingo de manhã: bandeirinhas e um cavalete apontam a rua da feira
         if (feiraOn() && vis(1352, 160)) {
@@ -3410,6 +4085,15 @@ const SC = {
     },
     spots: [
       { x: RUA.casa, l: 'Entrar em casa', h: -166, f: () => (S.pas ? fimPasseio() : go('home', 60)) },
+      { x: RUA.pousada, l: 'Entrar na Pousada Bougainville', h: -176, f: () => entraPousada() },
+      {
+        x: RUA.pousada + 58,
+        l: 'Fazer carinho na cadela da pousada',
+        h: -52,
+        solto: 1,
+        if: () => cadelaNaRua(),
+        f: () => carinhoCadela(),
+      },
       { x: RUA.av, l: 'Ir para a Av. Rei Pelé', h: -150, f: () => irAvenida() },
       {
         x: RUA.padaria,
@@ -4941,6 +5625,99 @@ const SC = {
         },
         f: () => palco(),
       },
+    ],
+  },
+  // Pousada Bougainville: na rua do Téo, meia quadra antes da casa. Quem atende são o Vinci e a Sil;
+  // quem manda é a cadela preta, grande e magra.
+  pousada: {
+    w: POU.fim,
+    mus: 'parque',
+    draw() {
+      const [n, L, V] = fundoCidade(1);
+      cercaBambu(n, L, V);
+      saoTome(n, L, V);
+      if (vis(50, 170)) {
+        muro(-14, 128, n, '');
+        primaveraBranca(-10, FL - 64, 20, 10, n, 3);
+        primaveraBranca(92, FL - 64, 22, 10, n, 5);
+        portalPousada(POU.volta, n, 1);
+      }
+      chale(130, 236, n, { h: 114, th: 44, porta: 116, jan: [48, 188], luz: 1, recep: 1 });
+      bananeira(398, 1.06, n);
+      lanternaJardim(424, n);
+      chale(448, 150, n, { porta: 60, jan: [112], num: '1', luz: S.day % 2 });
+      chale(632, 150, n, {
+        porta: 60,
+        jan: [112],
+        num: '2',
+        luz: 1,
+        // um hóspede lendo na varanda, de manhã e no fim da tarde
+        meio: () =>
+          (S.t < 660 || (S.t >= 960 && S.t < 1140)) &&
+          person(c, 'p4', 742, FL - 16, 0.96, { sit: 1, f: -1, ler: 'livro', mood: 1, air: 1 }),
+      });
+      bananeira(800, 0.9, n);
+      deckPousada(n);
+      if (vis(1174, 110)) tree(1174, 1.1, n);
+      lanternaJardim(1204, n);
+      redeQuintal(n);
+      if (vis(POU.vinci, 60)) person(c, 'vinci', POU.vinci, FL - 6, 1, { mood: 1, arm: Math.sin(T * 0.5) > 0.93 });
+      if (vis(silX(), 60))
+        person(c, 'sil', silX(), FL - 6, 1, { f: S.t < 630 ? 1 : -1, mood: 1, arm: Math.sin(T * 0.6 + 2) > 0.93 });
+      if (!P.sit) mesa2(POU.mesa, '#fbf7ee', 0);
+      cadelaVive();
+      if (cadelaFase() != 'rua' && vis(CAD.x, 60))
+        cadela(CAD.x, FL - 3, CAD.f, {
+          pose: CAD.pose,
+          w: CAD.pose == 'anda' && CAD.mv ? CAD.w : undefined,
+          feliz: CAD.feliz,
+          zz: CAD.zz,
+        });
+    },
+    spots: [
+      { x: POU.volta, l: 'Sair para a rua', h: -168, f: () => go('street', RUA.pousada) },
+      {
+        x: POU.vinci,
+        l: 'Falar com o Vinci',
+        p: 'vinci',
+        ops: () => [
+          {
+            t: 'Posso deitar na rede do quintal?',
+            fala: 1,
+            f: () =>
+              balao(pes('vinci', POU.vinci), 'A rede é da casa, e vizinho é de casa. Só não ronca, que tem hóspede.'),
+          },
+        ],
+      },
+      {
+        get x() {
+          return silX();
+        },
+        l: 'Falar com a Sil',
+        p: 'sil',
+        ops: () =>
+          S.t < 630
+            ? [
+                {
+                  t: 'Tem café para quem não é hóspede?',
+                  fala: 1,
+                  f: () => balao(pes('sil', silX()), 'Para vizinho tem. Senta na mesa do deck, que eu levo.'),
+                },
+              ]
+            : [],
+      },
+      {
+        get x() {
+          return CAD.x;
+        },
+        l: 'Fazer carinho na cadela',
+        h: -62,
+        solto: 1,
+        if: () => cadelaFase() != 'rua',
+        f: () => carinhoCadela(),
+      },
+      { x: POU.mesa - 22, l: 'Sentar', if: () => S.t < 615, f: () => sentar() },
+      { x: POU.rede, l: 'Deitar na rede', h: -96, f: () => rede() },
     ],
   },
   // Av. Rei Pelé: sai da rua de casa rumo ao Peró. No porão de um sobrado fica o Queens Pub.
