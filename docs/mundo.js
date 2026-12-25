@@ -2806,6 +2806,7 @@ const SC = {
         get l() {
           return ondePip() == 'cama' ? 'Fazer carinho na Pipoca' : 'Chamar a Pipoca';
         },
+        so: 1,
         ops: () => pipOps(),
         f: () => pipocaMenu(),
         if: () => ondePip() != 'fora',
@@ -3334,9 +3335,13 @@ const SC = {
       relogio(182, 56);
       door(50, '#d8432f', 'Saída');
       win(100, 96, 60, 58);
-      R(c, 226, 72, 48, 60, 3, '#fff6e6');
-      txt('Hoje', 250, 86, 11, '#d8432f');
-      ['arte', 'música', 'horta', 'roda'].forEach((k, i) => txt(k, 250, 97 + i * 9.6, 8.4, '#0f6b68'));
+      R(c, 216, 70, 68, 64, 3, '#fff6e6');
+      txt('Grade da semana', 250, 81, 7.6, '#d8432f');
+      ['seg  arte', 'ter  música', 'qua  assembleia', 'qui  horta', 'sex  arte'].forEach((k, i) => {
+        const hoje = S.day % 7 == i;
+        if (hoje) R(c, 219, 85.5 + i * 9.2, 62, 9, 2, '#f6b93b');
+        txt(k, 250, 92.4 + i * 9.2, 7.6, hoje ? '#2b2320' : '#0f6b68');
+      });
       person(c, 'nair', 196, FL - 6, 1, { f: -1 });
       R(c, 160, FL - 46, 78, 46, 5, '#fff6e6');
       R(c, 155, FL - 52, 88, 9, 3, '#5b3a2e');
@@ -3433,11 +3438,21 @@ const SC = {
         },
         f: () => session('caps'),
       },
-      { x: 530, l: 'Entrar na oficina de arte', f: () => art() },
+      {
+        x: 530,
+        get l() {
+          return ofPode('art') ? 'Entrar na oficina de arte' : 'Ver a sala de arte';
+        },
+        f: () => art(),
+      },
       {
         x: 708,
         get l() {
-          return S.day % 7 == 2 ? 'Participar da assembleia' : 'Entrar na roda de música';
+          return !ofPode('mus')
+            ? 'Ver a sala de música'
+            : S.day % 7 == 2
+              ? 'Participar da assembleia'
+              : 'Entrar na roda de música';
         },
         f: () => (S.day % 7 == 2 ? assem() : music()),
       },
@@ -3449,7 +3464,13 @@ const SC = {
         p: 'iara',
         ops: () => [{ t: 'Tem um minuto pra supervisão?', fala: 1, f: () => superv() }],
       },
-      { x: 1120, l: 'Cuidar da horta', f: () => horta() },
+      {
+        x: 1120,
+        get l() {
+          return ofPode('hor') ? 'Cuidar da horta' : 'Ver a horta';
+        },
+        f: () => horta(),
+      },
     ],
   },
 

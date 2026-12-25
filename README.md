@@ -4,6 +4,8 @@ Jogo 2D para celular sobre a rotina de um psicólogo recém-formado em Três Cor
 
 Tem a história de duas semanas e um modo livre, sem final, com estrada aberta para viajar de moto até o mar.
 
+**A semana do CAPS.** Cada manhã tem um atendimento e uma atividade de grupo, pela grade que fica no quadro da recepção: segunda arte, terça roda de música, quarta assembleia, quinta horta, sexta arte. A atividade do dia toma a manhã e termina na hora do almoço. Quando um pedido da cidade depende de uma oficina (os quadros para a Casa da Cultura, as mudas do canteiro), a turma abre uma sessão extra, mais curta, em qualquer dia útil. No primeiro dia o jogo ensina menos coisas de uma vez: o prontuário só entra no segundo, e o aviso dourado dá o recado dos passos de missão sem bilhete repetido.
+
 **Missões.** Gente da cidade faz pedidos, cada um com motivo, passos e uma mudança visível no mundo: conhecer o território, acompanhar a Dona Lurdes até o armarinho, levar a oficina de arte para a Casa da Cultura, pôr o pandeiro do Rafael na banda do coreto, plantar o canteiro da praça. São onze, em três capítulos, e levam à festa do CAPS na praça. Cumprir missões dá experiência e sobe o nível de carreira, de “Recém-formado” a “Gente daqui”.
 
 No modo livre, as histórias dos pacientes continuam: novos capítulos, altas e gente nova chegando. Nas sessões, dá para ficar em silêncio ou devolver a pergunta, e certas respostas voltam dias depois, em recados e na própria cidade. Sexta tem show de rock no Porão; sábado e domingo de manhã, feira livre.

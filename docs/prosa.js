@@ -252,8 +252,9 @@ function pontoGente(p) {
 }
 // todas as ações ativas no mesmo ponto (pedido de missão, convite, o balcão): viram escolhas do mesmo menu
 function juntoDe(s) {
-  if (s.solto || s.m || s.x == null) return [];
-  return SC[S.sc].spots.filter((q) => q != s && (!q.if || q.if()) && Math.abs(q.x - s.x) < 22);
+  // quem anda pela casa (a Pipoca) não entra no menu dos outros: com ela, ganha quem está mais perto
+  if (s.solto || s.m || s.x == null || s.so) return [];
+  return SC[S.sc].spots.filter((q) => q != s && !q.so && (!q.if || q.if()) && Math.abs(q.x - s.x) < 22);
 }
 const pessoaDoPonto = (s) => {
   const k =
@@ -1059,7 +1060,7 @@ function falar(s, p = s.p, mais = [], jaAndou) {
   }
   const ops = [],
     alvo = typeof meta == 'function' ? meta() : null,
-    guiado = (q) => alvo && alvo.sc == S.sc && Math.abs(alvo.x - q.x) < 24;
+    guiado = (q) => alvo && alvo.sc == S.sc && Math.abs(alvo.x - q.x) < 10;
   // pedidos e passos de missão vêm primeiro: é o que a pessoa tem para ele hoje
   const acoes = [s, ...mais].filter((q) => !q.solto);
   for (const q of acoes.filter((q) => q.mis))
@@ -1078,7 +1079,9 @@ function falar(s, p = s.p, mais = [], jaAndou) {
   }
   for (const q of acoes.filter((q) => !q.mis)) {
     const L = q.ops ? q.ops() : q.f && !q.soGente ? [{ t: q.la || q.l, f: q.f }] : [];
-    for (const o of L) ops.push({ ...o, go: o.go || (guiado(q) && !ops.some((z) => z.go)) });
+    // um destaque só por menu: o que a própria ação marca, ou a primeira do ponto que o aviso dourado indica
+    const tem = L.some((o) => o.go);
+    L.forEach((o, i) => ops.push({ ...o, go: !ops.some((z) => z.go) && (o.go || (!tem && !i && guiado(q))) }));
   }
   if (!ops.length) return;
   // uma opção só, e é fala: diz logo (um aceno não precisa de menu)

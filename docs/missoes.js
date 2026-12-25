@@ -305,6 +305,9 @@ const MIS = [
       {
         t: 'Fazer duas oficinas de arte no CAPS',
         ok: (st) => desde(st, 'art') >= 2,
+        // a turma topa uma sessão extra em qualquer dia útil, enquanto o pedido estiver de pé
+        pede: 'art',
+        quando: () => S.day % 7 < 5 && !S.done.art,
         ir: { sc: 'caps', x: 530 },
         dica: (st) => `oficina de arte no CAPS (${Math.min(2, desde(st, 'art'))} de 2)`,
       },
@@ -424,6 +427,8 @@ const MIS = [
       {
         t: 'Cuidar da horta do CAPS e separar as mudas',
         ok: (st) => desde(st, 'hor') >= 1,
+        pede: 'hor',
+        quando: () => S.day % 7 < 5 && !S.done.hor,
         ir: { sc: 'caps', x: 1120 },
       },
       {
@@ -680,12 +685,21 @@ const CONV = [
 
 /* motor: oferta, passos, conclusão */
 let misFila = 0;
+// o aviso dourado está ligado e, neste momento, aponta para um passo de missão
+const guiaNaMissao = () => {
+  if (!S.dica || mode != 'walk' || typeof meta != 'function') return false;
+  const g = meta();
+  return !!g && /^Missão: /.test(g.t);
+};
 // aviso de missão, sem atropelar o que já está na tela
 function avisaMis(s) {
   const d = Math.max(0, misFila - performance.now()) + 1500;
   misFila = performance.now() + d + 3600;
   setTimeout(() => {
-    if (mode != 'title') toast(s, 4200, 'mis');
+    if (mode == 'title') return;
+    // se o aviso dourado já está mostrando o passo novo, ele mesmo dá o recado: um toque de som e pronto
+    if (guiaNaMissao()) return snd(659, 0.1, 'triangle', 0.06, 880);
+    toast(s, 4200, 'mis');
   }, d);
 }
 // alguma coisa aconteceu no mundo: conta e vê se algum passo andou
@@ -720,9 +734,10 @@ async function oferta(m) {
   S.mi[m.id] = { e: 1, p: 0, b: { ...S.fa }, d: S.day, d0: S.day };
   S.mseg = m.id;
   save();
-  toast('Missão nova: ' + m.nome, 4200, 'mis');
   snd(523, 0.14, 'triangle', 0.08, 784);
   misTick();
+  // aceito o pedido, o aviso dourado já passa a mostrar o primeiro passo; o bilhete só vem se ele não mostrar
+  if (!guiaNaMissao()) toast('Missão nova: ' + m.nome, 4200, 'mis');
 }
 async function cumpre(m, i) {
   const st = S.mi[m.id],

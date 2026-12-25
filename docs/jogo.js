@@ -549,7 +549,8 @@ async function session(w) {
     );
     setTimeout(festa, 350);
   }
-  if (w == 'caps' && EVO[S.day]) {
+  // o prontuário entra no segundo dia: no primeiro, o acolhimento já é novidade bastante
+  if (w == 'caps' && EVO[S.day] && S.day > 0) {
     local = 'caps';
     const o = shuf(EVO[S.day]),
       i = await ask(
@@ -641,11 +642,11 @@ async function assem() {
     ['Sentar na roda'],
   );
   const p = await conversa(ASS[Math.floor(S.day / 7) % ASS.length], 'nair');
-  S.b.grupo += p;
+  S.b.grupo += p * 3;
   S.done.mus = 1;
-  S.rec += 40;
-  pratica(2);
-  gasta(60, -10, p * 2 - 7);
+  S.rec += 120;
+  pratica(6);
+  gasta(170, -20, p * 2 - 7);
   const v = veredito(p);
   await say(
     `<h2>Ata assinada</h2><p>${p >= 3 ? 'Todo mundo falou, e as decisões foram do grupo.' : 'Decidiu-se alguma coisa. Da próxima, dá para abrir mais a roda.'}</p><p><b>Vínculo com o grupo +${p}</b>. R$ 40 a receber.</p>`,
@@ -1532,7 +1533,7 @@ async function enterCaps() {
     S.vis.caps = 1;
     local = 'caps';
     await say(
-      'Primeiro dia, doutor! Aqui a porta fica aberta: quem precisa de cuidado em saúde mental chega, fica e participa. Tem atendimento, oficina, roda de música e horta. A Dona Lurdes já está esperando na poltrona.',
+      'Primeiro dia, doutor! Aqui a porta fica aberta: quem precisa de cuidado em saúde mental chega, fica e participa. Tem atendimento todo dia e uma atividade de grupo por manhã: a grade da semana está aqui no quadro. Hoje é oficina de arte. A Dona Lurdes já está esperando na poltrona.',
       'nair',
     );
   }
@@ -2288,9 +2289,7 @@ function nair() {
   const f = [];
   const qm = LOOK[quem('caps')];
   if (!S.done.acolh && qm) f.push('atendimento com ' + qm.n.split(',')[0]);
-  if (!S.done.art) f.push('oficina de arte');
-  if (!S.done.mus) f.push(wd() == 2 ? 'assembleia' : 'roda de música');
-  if (!S.done.hor) f.push('horta');
+  if (ofHoje() && !S.done[ofHoje()]) f.push(nomeOf().toLowerCase());
   if (wd() == 3 && !S.done.vis) f.push('visita na casa da Dona Lurdes, depois da Matriz');
   const p = pes('nair', 196),
     b = balao('eu', 'O que tem pra hoje, Nair?');
@@ -2357,9 +2356,14 @@ function meta() {
     const k = quem('caps');
     if (!d.acolh && LOOK[k]) return { sc: 'caps', x: 345, t: tipoAt(k) + LOOK[k].n.split(',')[0] + ' no CAPS' };
     if (wd() == 3 && !d.vis && t >= 480) return { sc: 'street', x: RUA.lurdes, t: 'Visita na casa da Dona Lurdes' };
-    if (!d.art) return { sc: 'caps', x: 530, t: 'Oficina de arte no CAPS' };
-    if (!d.mus) return { sc: 'caps', x: 708, t: wd() == 2 ? 'Assembleia no CAPS' : 'Roda de música no CAPS' };
-    if (!d.hor) return { sc: 'caps', x: 1120, t: 'Horta do CAPS' };
+    // a atividade do dia, pela grade
+    const of = ofHoje();
+    if (of && !d[of])
+      return {
+        sc: 'caps',
+        x: { art: 530, mus: 708, hor: 1120 }[of],
+        t: of == 'hor' ? 'Horta do CAPS' : nomeOf() + ' no CAPS',
+      };
   }
   if (u && !d.on && t < 1320)
     return t < 1050
@@ -2631,7 +2635,7 @@ function celular() {
   let h = '';
   if (aba == 'mis') h = misTela();
   if (aba == 'hoje') {
-    h = `<h2>${DAYS[wd()]}, ${hm(S.t)}</h2><ul class="ag">${li('rit', 'até 11h', 'Café da manhã sentado')}${util() ? li('acolh', 'CAPS', S.done.facolh ? curto(quem('caps')) + ' não veio hoje' : tipoAt(quem('caps')) + LOOK[quem('caps')].n) + li('art', 'CAPS', 'Oficina de arte') + li('mus', 'CAPS', wd() == 2 ? 'Assembleia' : 'Roda de música') + li('hor', 'CAPS', 'Horta') + (wd() == 3 ? li('vis', 'até 18h', 'Visitar a casa da Dona Lurdes') : '') + li('on', '18h às 22h', S.done.fon ? LOOK[quem('on')].n + ' desmarcou' : LOOK[quem('on')].n + ', online') : ''}${[3, 5, 6].includes(wd()) ? li('pal', 'após 18h', 'Palco aberto no Porão') : ''}${wd() == 4 ? li('show', '20h', 'Show no Porão: Fuzz da Serra') : ''}${util() ? '' : li('feira', 'até 13h', 'Feira livre')}${util() ? '' : li('tri', 'de dia', 'Trilha do mirante') + li('ped', 'R$ 12', 'Pedalinho')}${!util() || S.livre ? li('est', 'de moto', 'Pegar a estrada') : ''}</ul><div class="din"><p><b>R$ ${Math.round(S.m)}</b>na conta</p><p><b>R$ ${S.rec}</b>do CAPS, cai na sexta</p><p><b>R$ ${conta()[0] || 0}</b>${conta()[0] ? conta()[2] : 'contas em dia'}</p></div>${S.livre ? `<p class="sm">Modo livre · semana ${Math.floor(S.day / 7) + 1} · ${Math.round(S.km || 0)} km de estrada</p>` : ''}<div class="cfg"><button id="bdica">Dica dourada: ${S.dica ? 'ligada' : 'desligada'}</button><button id="binicio">Tela inicial</button></div>`;
+    h = `<h2>${DAYS[wd()]}, ${hm(S.t)}</h2><ul class="ag">${li('rit', 'até 11h', 'Café da manhã sentado')}${util() ? li('acolh', 'CAPS', S.done.facolh ? curto(quem('caps')) + ' não veio hoje' : tipoAt(quem('caps')) + LOOK[quem('caps')].n) + li(ofHoje(), 'CAPS', nomeOf()) + (wd() == 3 ? li('vis', 'até 18h', 'Visitar a casa da Dona Lurdes') : '') + li('on', '18h às 22h', S.done.fon ? LOOK[quem('on')].n + ' desmarcou' : LOOK[quem('on')].n + ', online') : ''}${[3, 5, 6].includes(wd()) ? li('pal', 'após 18h', 'Palco aberto no Porão') : ''}${wd() == 4 ? li('show', '20h', 'Show no Porão: Fuzz da Serra') : ''}${util() ? '' : li('feira', 'até 13h', 'Feira livre')}${util() ? '' : li('tri', 'de dia', 'Trilha do mirante') + li('ped', 'R$ 12', 'Pedalinho')}${!util() || S.livre ? li('est', 'de moto', 'Pegar a estrada') : ''}</ul><div class="din"><p><b>R$ ${Math.round(S.m)}</b>na conta</p><p><b>R$ ${S.rec}</b>do CAPS, cai na sexta</p><p><b>R$ ${conta()[0] || 0}</b>${conta()[0] ? conta()[2] : 'contas em dia'}</p></div>${S.livre ? `<p class="sm">Modo livre · semana ${Math.floor(S.day / 7) + 1} · ${Math.round(S.km || 0)} km de estrada</p>` : ''}<div class="cfg"><button id="bdica">Dica dourada: ${S.dica ? 'ligada' : 'desligada'}</button><button id="binicio">Tela inicial</button></div>`;
   }
   if (aba == 'rec') {
     const n = recados(),
@@ -2990,19 +2994,46 @@ function laco(m, f) {
   };
   requestAnimationFrame(r);
 }
+/* A grade do CAPS: uma atividade de grupo por manhã, como num serviço de verdade.
+   Segunda arte, terça música, quarta assembleia (no lugar da roda), quinta horta, sexta arte.
+   A atividade do dia toma a manhã e vale por três das antigas (vínculo, pagamento e experiência).
+   Quando um pedido da cidade depende de uma oficina, a turma abre uma sessão extra, mais curta, em qualquer dia útil. */
+const GRADE = ['art', 'mus', 'mus', 'hor', 'art'],
+  ofHoje = (d = S.day) => (d % 7 < 5 ? GRADE[d % 7] : null),
+  nomeOf = (d = S.day) =>
+    d % 7 == 2 ? 'Assembleia' : { art: 'Oficina de arte', mus: 'Roda de música', hor: 'Horta' }[ofHoje(d)],
+  // um pedido em andamento que precisa desta oficina agora
+  misPede = (k) =>
+    typeof MIS != 'undefined' &&
+    MIS.some((m) => {
+      const st = S.mi && S.mi[m.id],
+        p = st && st.e == 1 && m.passos[st.p];
+      return p && p.pede == k;
+    }),
+  ofPode = (k) => S.day % 7 < 5 && (ofHoje() == k || misPede(k)),
+  QUANDO = {
+    art: 'Oficina de arte: segunda e sexta. Hoje a sala descansa, com os quadros secando.',
+    mus: 'Roda de música: terça. Quarta é dia de assembleia.',
+    hor: 'A horta é na quinta. Hoje ela só precisa de sol.',
+  };
 function fimJogo(key, sc, en, min, txt) {
   P.jogo = 0;
   S.done[key] = 1;
   if (key == 'hor' && sc) S.hv = (S.hv || 0) + 1;
   if (sc == 2) setTimeout(festa, 350);
-  S.b.grupo += sc * 2;
-  S.rec += 40;
-  pratica(2);
+  // a atividade do dia vale a manhã inteira; a sessão extra, pedida por alguém, é curta
+  const k = ofHoje() == key ? 3 : 1;
+  S.b.grupo += sc * 2 * k;
+  S.rec += 40 * k;
+  pratica(2 * k);
   fato(key);
-  gasta(min, -en, sc * 3 - 7);
-  return say(`<h2>${txt[sc]}</h2><p><b>Vínculo com o grupo +${sc * 2}</b>. R$ 40 a receber na sexta.</p>`);
+  gasta(k == 3 ? 170 : min, k == 3 ? -22 : -en, sc * 3 - 7);
+  return say(
+    `<h2>${txt[sc]}</h2><p><b>Vínculo com o grupo +${sc * 2 * k}</b>. R$ ${40 * k} a receber na sexta.${k == 1 ? ' Foi uma sessão extra, mais curta.' : ''}</p>`,
+  );
 }
 async function art() {
+  if (!ofPode('art')) return toast(QUANDO.art, 3800);
   if (S.done.art) return toast('A tinta de hoje está secando.');
   if (cansado(12)) return;
   await ask(
@@ -3084,6 +3115,7 @@ async function art() {
   ]);
 }
 async function horta() {
+  if (!ofPode('hor')) return toast(QUANDO.hor, 3800);
   if (S.done.hor) return toast('Horta cuidada. Agora é com o sol.');
   if (cansado(12)) return;
   await ask(
@@ -3406,6 +3438,7 @@ async function ritmo({ lanes, pat, bt, back, hit, cor, ppl }) {
   return ok / N.length;
 }
 async function music() {
+  if (!ofPode('mus')) return toast(QUANDO.mus, 3800);
   if (S.done.mus) return toast('Os instrumentos já foram guardados.');
   if (cansado(12)) return;
   await ask('<h2>Roda de música</h2><p>Toque no tambor (ou aperte espaço) quando cada nota chegar ao círculo.</p>', [
@@ -4131,7 +4164,7 @@ async function wake(got, end, out) {
     feitos = ['acolh', 'art', 'mus', 'hor', 'on', 'vis'].filter((k) => S.done[k]).length,
     resumo = !S.d0
       ? ''
-      : `<div class="res"><b>${feitos >= 4 ? 'Ontem: dia cheio' : feitos >= 2 ? 'Ontem: dia bom' : 'Ontem: dia leve'}</b>${rB > 0 ? `<span>vínculo +${rB}</span>` : ''}<span>R$ ${rM < 0 ? '−' : '+'}${Math.abs(rM)}</span>${rX > 0 ? `<span>+${rX} de experiência</span>` : ''}</div>`;
+      : `<div class="res"><b>${feitos >= 3 ? 'Ontem: dia cheio' : feitos >= 2 ? 'Ontem: dia bom' : 'Ontem: dia leve'}</b>${rB > 0 ? `<span>vínculo +${rB}</span>` : ''}<span>R$ ${rM < 0 ? '−' : '+'}${Math.abs(rM)}</span>${rX > 0 ? `<span>+${rX} de experiência</span>` : ''}</div>`;
   const e0 = Math.round(S.en),
     late = S.t > 1380,
     ress = (S.done.bebe || 0) >= 3,
@@ -4368,7 +4401,7 @@ const marcaMis = (x, y) => {
     {
       cena: { sc: 'caps', x: 340, t: 560, d: 0, eu: -52 },
       h: 'O trabalho',
-      t: '<p>De dia, o CAPS: acolher quem chega, oficina de arte, roda de música e horta. À noite, um paciente online.</p><p>Em cada conversa você escolhe o que dizer, e a escolha aproxima ou afasta.</p>',
+      t: '<p>De dia, o CAPS: acolher quem chega e uma atividade de grupo por manhã, conforme o dia (arte, música, assembleia ou horta). À noite, um paciente online.</p><p>Em cada conversa você escolhe o que dizer, e a escolha aproxima ou afasta.</p>',
     },
     {
       cena: {
@@ -4606,7 +4639,18 @@ function quadro(ts) {
         snd(1180, 0.09, 'sine', 0.07);
         setTimeout(() => snd(1570, 0.14, 'sine', 0.07), 110);
         vib(40);
-        toast('O celular vibrou: recado novo.');
+        // sem bilhete na tela: o botão do celular treme e ganha a bolinha vermelha
+        if (!calm)
+          $('ag').animate(
+            [
+              { transform: 'rotate(0)' },
+              { transform: 'rotate(-9deg)' },
+              { transform: 'rotate(8deg)' },
+              { transform: 'rotate(-5deg)' },
+              { transform: 'none' },
+            ],
+            { duration: 560 },
+          );
       }
     }
     if (S.aco && S.t >= 1085) {
