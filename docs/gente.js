@@ -698,7 +698,7 @@ function person(g, k, x, y, s, o = {}) {
   g.scale(s * (o.f || 1) * 0.97, s * al * 0.97);
   if (!o.air && !o.ride) O(g, 0, 1, 19, '#00000030', 4.2);
   const bob = mv ? Math.abs(Math.sin(w)) * 1.6 - 0.6 : Math.sin(T * 1.8 + x) * 0.45,
-    hy = (sent ? -26 : mv ? -40.4 : -41.6) - (mv ? bob : 0),
+    hy = (sent ? -26 : mv ? -40.4 : -41.6) - (mv ? bob : 0) + (o.ag || 0) * 17,
     dy = hy + 41,
     ty = -(mv ? 0 : bob * 0.6);
   const pe = (ph) =>
@@ -753,11 +753,27 @@ function person(g, k, x, y, s, o = {}) {
     R(g, -4.8, 1.8, 15.6, 1.9, 1, '#f3ece0');
     g.restore();
   };
+  // um ponto do cenário, medido a partir dos pés dele, visto de dentro do tronco inclinado
+  const noTronco = (dx, yy) => {
+    const ca = Math.cos(inc),
+      sa = Math.sin(inc),
+      d = yy - hy;
+    return [dx * ca + d * sa, hy - dx * sa + d * ca];
+  };
   const braco = (far) => {
     const sx = far ? 6 : -3.5,
       sy = hy - 28 + ty,
       c = far ? cs : cor,
       ph = far ? w : w + Math.PI;
+    // a mão não vai além do braço: o alvo é trazido para dentro do alcance
+    const alcanca = (tx, tyy, k2 = 1) => {
+      const r = solto(-0.08, 0.22),
+        d = Math.hypot(tx - sx, tyy - sy) || 1,
+        q = Math.min(1, 27.6 / d);
+      tx = sx + (tx - sx) * q;
+      tyy = sy + (tyy - sy) * q;
+      return [r[2] + (tx - r[2]) * k2, r[3] + (tyy - r[3]) * k2];
+    };
     // braço solto: a é o ângulo do ombro (0 = caído, positivo = para a frente) e d a dobra do cotovelo,
     // que só fecha para a frente, como num braço de verdade
     const solto = (a, d) => {
@@ -788,6 +804,14 @@ function person(g, k, x, y, s, o = {}) {
         hx = sx + 17 - 1.5 * o.mao[1];
         hyy = hy - 21 - 16 * o.mao[1];
       }
+    } else if (o.mira && !far) {
+      // gesto de ação: a mão vai até a coisa (o bicho, a planta, a panela) e fica ali enquanto ele age
+      [hx, hyy] = alcanca(...noTronco(o.mira[0], o.mira[1]), o.mira[2] ?? 1);
+      pega = 0;
+    } else if (o.ag > 0.4 && far && !mv) {
+      // agachado, a outra mão apoia no joelho
+      [hx, hyy] = alcanca(...noTronco(12, -13), Math.min(1, o.ag));
+      pega = 0;
     } else if (o.chuva && !far) {
       hx = sx + 21;
       hyy = sy + 11;

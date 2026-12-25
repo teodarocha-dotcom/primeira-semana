@@ -280,8 +280,10 @@ function door(x, col, sign) {
     txt(sign, x, FL - 127, 13, '#fff');
   }
 }
-function cat(x, y = FL, zz) {
+function cat(x, y = FL, zz, mimo) {
   O(c, x, y, 20, '#0003', 4);
+  // ganhando carinho, ele se espicha contra a mão
+  if (mimo) y -= Math.abs(Math.sin(T * 4.5)) * 1.6;
   O(c, x, y - 11 + (zz ? 2 : 0), 16, '#e08a3c', zz ? 9 : 11);
   for (const q of [-6, 0, 6]) Ln(c, 2, '#b9661f', x + q, y - 20 + (zz ? 3 : 0), x + q - 1, y - 14);
   const hy = zz ? 6 : 0;
@@ -294,9 +296,23 @@ function cat(x, y = FL, zz) {
     c.lineTo(x + q + 7, y - 28 + hy);
     c.fill();
   }
-  Ln(c, 5, '#e08a3c', x - 13, y - 9, x - 23, y - 12, x - 24 + Math.sin(T * 2) * 4, y - (zz ? 14 : 30));
+  Ln(
+    c,
+    5,
+    '#e08a3c',
+    x - 13,
+    y - 9,
+    x - 23,
+    y - 12,
+    x - 24 + Math.sin(T * (mimo ? 7 : 2)) * 4,
+    y - (zz ? 14 : mimo ? 36 : 30),
+  );
   for (const q of [11, 17])
-    zz ? Ln(c, 1.4, '#2b2320', x + q - 1.5, y - 18, x + q + 1.5, y - 18) : O(c, x + q, y - 24, 1.4, '#2b2320', 2);
+    zz
+      ? Ln(c, 1.4, '#2b2320', x + q - 1.5, y - 18, x + q + 1.5, y - 18)
+      : mimo
+        ? Ln(c, 1.4, '#2b2320', x + q - 1.6, y - 24.6, x + q, y - 23.4, x + q + 1.6, y - 24.6)
+        : O(c, x + q, y - 24, 1.4, '#2b2320', 2);
   O(c, x + 14.5, y - 20 + hy, 1.1, '#d8432f');
 }
 // barraca de feira: varas, quem vende atrás do balcão, a mercadoria e o toldo listrado com a plaquinha
@@ -599,7 +615,7 @@ function pipoca(x, y, f = 1, o = {}) {
     ce = '#c08a4c',
     pose = o.pose || 'anda',
     w = o.w || 0,
-    ab = Math.sin(T * (o.feliz ? 17 : 4)) * (o.feliz ? 0.5 : 0.14),
+    ab = Math.sin(T * (o.feliz || o.bate ? 17 : 4)) * (o.feliz || o.bate ? 0.5 : 0.14),
     // pelo fofo: uma fileira de bolinhas na borda
     fofo = (l, r, q) => l.forEach((p) => O(c, p[0], p[1], r * (p[2] || 1), q));
   c.save();
@@ -688,6 +704,46 @@ function pipoca(x, y, f = 1, o = {}) {
     );
     Ln(c, 4.4, cla2, 8, -2.6, 17, -2);
     cabeca(11.5, -9, 0.34);
+    c.restore();
+    return;
+  }
+  if (pose == 'barriga') {
+    // de barriga para cima: o rabo varre o chão, as patas pedalam no ar e a língua fica de fora
+    const pd = Math.sin(T * 10);
+    fofo(
+      [
+        [-15, -3.4],
+        [-18.6 + ab * 5, -4.4, 0.9],
+        [-21.6 + ab * 9, -5.6, 0.75],
+      ],
+      3.3,
+      cr,
+    );
+    O(c, -1, -6.6, 14.5, cm, 6.4);
+    O(c, 0, -9.4, 12.6, cla2, 5.2);
+    fofo(
+      [
+        [-9.5, -12.4],
+        [-4.5, -13.8],
+        [0.5, -14.2],
+        [5.5, -13.4],
+      ],
+      2.8,
+      cla2,
+    );
+    // as quatro patas no ar
+    [
+      [-8.5, 1, cr],
+      [-4, -1, ce],
+      [4.5, 1, cr],
+      [8.5, -1, ce],
+    ].forEach(([px, k, q]) => {
+      const tx = px + k * pd * 1.6 + 1.2,
+        ty = -20.5 - (k > 0 ? Math.max(0, pd) : Math.max(0, -pd)) * 1.8;
+      Ln(c, 3.8, q, px, -12, tx, ty);
+      O(c, tx + 0.5, ty - 0.8, 2.5, cla2, 2.1);
+    });
+    cabeca(14, -8.6, -0.62);
     c.restore();
     return;
   }
@@ -805,7 +861,8 @@ function pipCasa() {
   if (onde == 'fora') return;
   if (onde == 'cama') {
     PIP.x = 735;
-    return pipoca(735, FL - 6, -1, { pose: 'deita', zz: 1 });
+    // dormindo, o carinho só faz o rabo bater na caminha
+    return pipoca(735, FL - 6, -1, { pose: 'deita', zz: 1, bate: PIP.car ? 1 : 0 });
   }
   if (chegou) {
     // quem entra pela porta ganha festa; quem acorda encontra a Pipoca na caminha
@@ -821,11 +878,22 @@ function pipCasa() {
     }
   }
   const lado = S.x > PIP.x ? 1 : -1;
+  if (PIP.car) {
+    const u = (T - PIP.car.t0) / PIP.car.d;
+    // de barriga para cima, ou sentada de olho fechado, empurrando a cabeça contra a mão
+    if (PIP.car.b) return pipoca(PIP.x, FL + 6, lado, { pose: 'barriga', feliz: 1, zz: u > 0.25 });
+    return pipoca(PIP.x, FL + 6, lado, {
+      pose: 'senta',
+      feliz: 1,
+      zz: u > 0.12 && u < 0.94,
+      pulo: Math.max(0, Math.sin(T * 7.5)) * 1.2,
+    });
+  }
   if (PIP.festa > T)
     return pipoca(PIP.x, FL + 6, lado, { feliz: 1, torce: 1, pulo: Math.abs(Math.sin((PIP.festa - T) * 9)) * 8 });
   // só anda quando ele se afasta, e para a um passo de distância: assim dá para chegar perto e fazer carinho
   const d = S.x - PIP.x;
-  if (Math.abs(d) > (PIP.mv ? 44 : 84) && mode != 'ui') {
+  if (Math.abs(d) > (PIP.mv ? 44 : 84) && mode != 'ui' && !(PIP.fica > T)) {
     PIP.mv = 1;
     PIP.x += Math.sign(d) * Math.min(Math.abs(d), 118 * dt);
     PIP.f = Math.sign(d);
@@ -848,7 +916,8 @@ function pipSegue(dt) {
   if (P.sit) return pipoca(MESA[S.sc].x - 6, FL + 5, 1, { pose: 'deita' });
   const alvo = S.x + 32 * P.f,
     d = alvo - PIP.x,
-    mv = Math.abs(d) > 6;
+    // recebendo carinho (ou esperando ele chegar), ela não sai do lugar
+    mv = Math.abs(d) > 6 && !PIP.car && !(PIP.fica > T);
   if (mv) {
     PIP.x += Math.sign(d) * Math.min(Math.abs(d), (P.mv ? 170 : 110) * dt);
     PIP.w += dt * 17;
@@ -862,7 +931,17 @@ function pipSegue(dt) {
   c.moveTo(mx, FL - 30);
   c.quadraticCurveTo((mx + px) / 2, FL - 6, px, FL - (mv ? 16 : 20));
   c.stroke();
-  pipoca(PIP.x, FL + 6, f, mv ? { mv: 1, w: PIP.w, feliz: 1 } : { pose: 'senta', feliz: 1, torce: 1 });
+  const car = PIP.car;
+  pipoca(
+    PIP.x,
+    FL + 6,
+    car || PIP.fica > T ? Math.sign(S.x - PIP.x) || 1 : f,
+    car
+      ? { pose: car.b ? 'barriga' : 'senta', feliz: 1, zz: 1, pulo: car.b ? 0 : Math.max(0, Math.sin(T * 7.5)) * 1.2 }
+      : mv
+        ? { mv: 1, w: PIP.w, feliz: 1 }
+        : { pose: 'senta', feliz: 1, torce: 1 },
+  );
   // o que ela encontra pelo caminho
   if (mode != 'walk') return;
   const viu = (k, s) => {
@@ -2724,7 +2803,10 @@ const SC = {
         get x() {
           return PIP.x;
         },
-        l: 'Chamar a Pipoca',
+        get l() {
+          return ondePip() == 'cama' ? 'Fazer carinho na Pipoca' : 'Chamar a Pipoca';
+        },
+        ops: () => pipOps(),
         f: () => pipocaMenu(),
         if: () => ondePip() != 'fora',
       },
@@ -2811,7 +2893,7 @@ const SC = {
           );
       });
       trecho(RUA.gato - 800, () => {
-        if (S.gato < 3 && vis(800)) cat(800);
+        if (S.gato < 3 && vis(800)) cat(800, FL, 0, P.gato > T);
       });
       trecho(RUA.caps - 940, () => {
         const X = 940;
@@ -3099,11 +3181,27 @@ const SC = {
               glow(bx, by + 12, 9 + Math.sin(T * 3 + i * 2) * 4, '#e8ff8acc', 0.5 + 0.5 * Math.sin(T * 2.3 + i * 1.7));
           }
           // pedalinho
-          const px = 3650 + Math.sin(T * 0.5) * 5;
-          R(c, px - 20, FL - 34, 42, 12, [2, 2, 9, 9], '#f6b93b');
-          Ln(c, 5, '#fff', px + 16, FL - 34, px + 18, FL - 54, px + 22, FL - 56);
-          O(c, px + 20, FL - 57, 5, '#fff');
-          Ln(c, 3, '#f0921e', px + 24, FL - 57, px + 29, FL - 56);
+          {
+            // com ele a bordo, o cisne sai do cais, dá a volta no lago e volta
+            const pa = P.ato && P.ato.ped ? Math.min(1, (T - P.ato.t0) / P.ato.d) : -1,
+              vai = pa >= 0 ? Math.sin(pa * Math.PI) : 0,
+              px = 3650 + Math.sin(T * 0.5) * 5 * (1 - vai) - vai * 80,
+              py = pa >= 0 ? Math.sin(T * 5) * 0.8 - vai * 9 : 0;
+            c.save();
+            c.translate(px, py);
+            c.scale(pa >= 0 && pa < 0.5 ? -1 : 1, 1);
+            if (pa >= 0) {
+              // a esteira na água
+              for (let i = 1; i < 4; i++)
+                Ln(c, 1.4, '#ffffff66', -22 - i * 9, FL - 23 + Math.sin(T * 6 + i) * 0.8, -28 - i * 9, FL - 23);
+              person(c, 'teo', -5, FL - 28, 0.44, { sit: 1, f: 1, mood: 1, air: 1 });
+            }
+            R(c, -20, FL - 34, 42, 12, [2, 2, 9, 9], '#f6b93b');
+            Ln(c, 5, '#fff', 16, FL - 34, 18, FL - 54, 22, FL - 56);
+            O(c, 20, FL - 57, 5, '#fff');
+            Ln(c, 3, '#f0921e', 24, FL - 57, 29, FL - 56);
+            c.restore();
+          }
           R(c, 3630, FL - 16, 60, 5, 1, '#7b4a2f');
           // placa de divisa, com os três corações
           R(c, 3960, FL - 100, 4, 96, 1, mix('#6b727c', '#1d3a44', n));
@@ -3219,7 +3317,7 @@ const SC = {
       { x: RUA.bar, l: 'Entrar no Porão', f: () => entra('bar', 1080, 1440, 'O Porão abre às 18h.') },
       { x: RUA.corrida, l: 'Correr', f: () => correr() },
       { x: RUA.banco, l: 'Sentar no banco', f: () => banco() },
-      { x: RUA.patos, l: 'Ver os patos', f: () => patos() },
+      { x: RUA.patos, l: 'Dar couve aos patos', f: () => patos() },
       { x: RUA.pedal, l: 'Andar de pedalinho', f: () => pedal() },
       { x: RUA.mirante, l: 'Subir a trilha do mirante', f: () => trilhaMoto() },
       { x: RUA.estrada, l: 'Pegar a estrada', f: () => pegaEstrada() },

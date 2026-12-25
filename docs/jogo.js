@@ -389,6 +389,11 @@ async function go(sc, x) {
   P.alvo = null;
   fechaMenu();
   P.papo = null;
+  if (P.ato) {
+    const a = P.ato;
+    P.ato = null;
+    a.cancela?.();
+  }
   snd(200, 0.12, 'triangle', 0.08, 120);
   await fade(() => {
     if (P.r) S.moto.x = vagaMoto(S.moto.x);
@@ -670,27 +675,74 @@ async function visita() {
 /* casa */
 function cook() {
   if ((S.done.eat || 0) >= 2) return toast('Já comeu bem hoje.');
-  if (caro(8)) return;
+  if (S.m < 8) return caro(8);
+  if (P.ato) return;
   largaMao();
-  // com a Day em casa e fora da aula, o jantar é a dois
-  const dois = ['cafe', 'estudo', 'cama'].includes(ondeDay());
-  S.done.eat = (S.done.eat || 0) + 1;
-  gasta(30, 18, dois ? 7 : 3, -8);
-  good();
-  toast(
-    dois
-      ? 'Arroz, feijão e ovo para dois. A Day faz a salada e escolhe a música. Energia +18'
-      : 'Arroz, feijão e ovo. Energia +18',
+  // ele vai para o fogão e mexe a panela; a comida só existe depois disso
+  deFrente(
+    186,
+    26,
+    () => {
+      let ch = 0;
+      ato({
+        l: 'Cozinhando…',
+        x: 186,
+        y: 72,
+        inc: 0.08,
+        d: 3.2,
+        mexe: 'gira',
+        item: 'colher',
+        cada: (u, dt) => {
+          if (Math.random() < dt * 7)
+            part('vapor', 190 + rnd(-5, 5), FL - 76, 1, { c: '#ffffffaa', vy: -34, s: 0.45, l: 1 });
+          if ((ch -= dt) < 0) {
+            ch = 0.5;
+            snd(2400 + Math.random() * 900, 0.09, 'sawtooth', 0.012, 1800);
+          }
+        },
+        fim: () => {
+          if (caro(8)) return;
+          // com a Day em casa e fora da aula, o jantar é a dois
+          const dois = ['cafe', 'estudo', 'cama'].includes(ondeDay());
+          S.done.eat = (S.done.eat || 0) + 1;
+          gasta(30, 18, dois ? 7 : 3, -8);
+          good();
+          toast(
+            dois
+              ? 'Arroz, feijão e ovo para dois. A Day faz a salada e escolhe a música. Energia +18'
+              : 'Arroz, feijão e ovo. Energia +18',
+          );
+          come('prato');
+        },
+      });
+    },
+    -1,
   );
-  come('prato');
 }
 function regar() {
-  if (!once('pl', 'Terra úmida. Agora é esperar.')) return;
-  part('gota', 364, FL - 46, 9, { vy: -20, s: 0.7 });
-  S.pl++;
-  gasta(5, 0, 4);
-  snd(700, 0.3, 'sine', 0.06, 500);
-  toast(S.pl > 4 ? 'Está enorme! Ânimo +4' : 'Folha nova a caminho. Ânimo +4');
+  if (S.done.pl) return toast('Terra úmida. Agora é esperar.');
+  if (P.ato) return;
+  deFrente(364, 28, (lado) => {
+    snd(700, 0.3, 'sine', 0.06, 500);
+    ato({
+      l: 'Regando…',
+      x: 364 + lado * 12,
+      y: 62,
+      inc: 0.1,
+      d: 2.3,
+      item: 'regador',
+      cada: (u, dt) => {
+        if (u > 0.2 && u < 0.88 && Math.random() < dt * 16)
+          part('gota', 364 + lado * 1, FL - 62, 1, { w: 2, vy: 30, s: 1, l: 0.45 });
+      },
+      fim: () => {
+        S.done.pl = 1;
+        S.pl++;
+        gasta(5, 0, 4);
+        toast(S.pl > 4 ? 'Está enorme! Ânimo +4' : 'Folha nova a caminho. Ânimo +4');
+      },
+    });
+  });
 }
 function guitar() {
   if (!once('gui', 'Os vizinhos pediram uma pausa.')) return;
@@ -794,6 +846,100 @@ function maoNaPorta(de, para) {
     largaMao();
 }
 // uma mordida de cada vez: a mão sobe, faz barulho de comida, caem uns farelos, e o saquinho vai esvaziando
+/* Atos: o que o botão diz, o corpo faz. Enquanto dura, ele fica ali; no fim, vem o efeito.
+   x: onde está a coisa; y: altura da mão acima do chão; ag: quanto ele se agacha; inc: quanto se inclina para ela;
+   d: duração; mexe: como a mão se move ('afaga', 'gira', 'joga', 'corre'); item: o que ele segura;
+   cada(u, dt): o que acontece durante; fim(): o efeito; cancela(): se a cena mudar no meio */
+function ato(o) {
+  if (P.ato) return;
+  fechaMenu();
+  keys = {};
+  P.alvo = null;
+  if (o.x != null && Math.abs(o.x - S.x) > 2) P.f = Math.sign(o.x - S.x);
+  P.ato = { t0: T, d: 2, x: S.x + 22 * P.f, y: 40, ag: 0, inc: 0, ...o };
+}
+// quanto do gesto está armado: entra e sai macio
+const atoEnv = () => {
+  const a = P.ato;
+  if (!a) return 0;
+  const u = T - a.t0,
+    e = cl(Math.min(u / 0.34, (a.d - u) / 0.3), 0, 1);
+  return e * e * (3 - 2 * e);
+};
+function atoTick(dt) {
+  const a = P.ato;
+  if (!a) return;
+  if (mode != 'walk' || P.r) {
+    P.ato = null;
+    a.cancela?.();
+    return;
+  }
+  const u = (T - a.t0) / a.d;
+  a.cada?.(Math.min(1, u), dt);
+  if (u >= 1) {
+    P.ato = null;
+    a.fim?.();
+  }
+}
+// onde a mão está agora, medido a partir dos pés dele: [para a frente, altura (para cima é negativo), peso]
+function atoMira(a, e) {
+  const t = T - a.t0;
+  let dx = (a.x - S.x) * P.f,
+    y = -a.y - 9;
+  if (a.mexe == 'afaga') {
+    dx += Math.sin(t * 7.5) * 4.2;
+    y += Math.cos(t * 15) * 1.1;
+  } else if (a.mexe == 'gira') {
+    dx += Math.cos(t * 8) * 3.2;
+    y += Math.sin(t * 8) * 1.6;
+  } else if (a.mexe == 'joga') {
+    // o braço arma atrás e solta para a frente e para cima
+    const p = (t * 1.2) % 1,
+      k = p < 0.62 ? p / 0.62 : 1 - (p - 0.62) / 0.38,
+      s = k * k * (3 - 2 * k);
+    dx = 3 + 21 * s;
+    y = -40 - 34 * s;
+  }
+  return [dx, y, e];
+}
+// o que ele segura durante o gesto, desenhado na mão
+function atoItem(a, e) {
+  if (e < 0.45) return;
+  const [dx, y] = atoMira(a, e);
+  c.save();
+  c.globalAlpha = cl((e - 0.45) * 5, 0, 1);
+  c.translate(S.x + P.f * dx, FL + 9 + y);
+  c.scale(P.f, 1);
+  if (a.item == 'regador') {
+    c.rotate(0.3);
+    R(c, -8, -7, 16, 13, 3, '#3c6fb0');
+    Ln(c, 3.2, '#3c6fb0', 8, -1, 20, -7);
+    O(c, 20.5, -7.4, 2.4, '#2f5a94');
+    Ln(c, 2.2, '#2f5a94', -7, -5, -12, 2, -7, 5);
+  } else if (a.item == 'colher') {
+    Ln(c, 2.4, '#c9a36a', 1, 1, 4, 13);
+  } else if (a.item == 'fosforo') {
+    Ln(c, 1.7, '#c9a36a', 0, 2, 8, -2);
+    O(c, 9, -3.2, 1.9, '#ffcf5a', 2.8);
+    O(c, 9, -2.8, 0.9, '#fff6d8', 1.5);
+  } else if (a.item == 'copinho') {
+    R(c, 1, -4, 6, 8, [1, 1, 2, 2], '#fffaf0');
+  }
+  c.restore();
+}
+// para agir sobre uma coisa, ele fica a um passo dela, de frente
+function deFrente(x, dist, f, forca) {
+  const w = SC[S.sc].w;
+  let lado = forca || (S.x <= x ? -1 : 1);
+  if (x + lado * dist < 18 || x + lado * dist > w - 18) lado = -lado;
+  const px = x + lado * dist,
+    vai = () => {
+      P.f = -lado;
+      f(lado);
+    };
+  if (Math.abs(S.x - px) < 3) return vai();
+  P.alvo = { x: px, auto: { f: vai }, t: T };
+}
 // no trabalho, no bar ou no café, a sacola fica guardada: só aparece na mão ao ar livre e na loja onde foi comprada
 const levaVis = () =>
   P.leva && (AOARLIVRE.includes(S.sc) || S.sc == P.levaSc) ? [P.leva, 0, MAO[P.leva].baixo ? 1 : 0] : 0;
@@ -992,13 +1138,40 @@ function snack() {
   come('pastel');
 }
 function petcat() {
-  if (!once('cat', 'O gato já está satisfeito. Mais ou menos.')) return;
-  part('cor', 812, FL - 40, 7, { s: 0.8 });
-  S.gato++;
-  if (S.gato == 3) festa();
-  gasta(5, 2, 8);
-  snd(90, 0.7, 'sawtooth', 0.05, 70);
-  toast(S.gato >= 3 ? 'O gato foi atrás de você. Agora ele mora na sua cama.' : 'Prrrrr. Ânimo +8');
+  if (P.ato) return;
+  const gx = RUA.gato,
+    primeira = !S.done.cat;
+  deFrente(gx + 4, 27, (lado) => {
+    P.gato = T + 2.7;
+    let rr = 0;
+    ato({
+      l: 'Fazendo carinho…',
+      x: gx + (lado > 0 ? 12 : -2),
+      y: 27,
+      ag: 1,
+      inc: 0.44,
+      d: 2.6,
+      mexe: 'afaga',
+      cada: (u, dt) => {
+        // ronronar: um motorzinho grave, de pouco em pouco
+        if ((rr -= dt) < 0) {
+          rr = 0.55;
+          snd(90, 0.5, 'sawtooth', 0.04, 72);
+        }
+        if (u > 0.2 && Math.random() < dt * 2.4)
+          part('cor', gx + 6 - lado * rnd(0, 12), FL - 44, 1, { s: 0.5, l: 0.9, w: 3 });
+      },
+      cancela: () => (P.gato = 0),
+      fim: () => {
+        if (!primeira) return toast('O gato já está satisfeito. Mais ou menos.');
+        S.done.cat = 1;
+        S.gato++;
+        if (S.gato == 3) festa();
+        gasta(5, 2, 8);
+        toast(S.gato >= 3 ? 'O gato foi atrás de você. Agora ele mora na sua cama.' : 'Prrrrr. Ânimo +8');
+      },
+    });
+  });
 }
 function rio() {
   const n = !S.done.rio;
@@ -1054,10 +1227,33 @@ async function matrizBanco() {
 }
 function matrizVela() {
   if (S.done.vela) return toast('A sua vela de hoje ainda está acesa.');
-  if (caro(2)) return;
-  S.done.vela = 1;
-  gasta(5, 0, 5, -2);
-  toast('Você acende uma vela. Não é pedido nem promessa: é um jeito de pensar em alguém com calma. Ânimo +5', 4400);
+  if (S.m < 2) return caro(2);
+  if (P.ato) return;
+  // a chama só aparece quando a mão dele chega no pavio
+  deFrente(261, 25, () =>
+    ato({
+      l: 'Acendendo a vela…',
+      x: 261,
+      y: 54,
+      inc: 0.1,
+      d: 2.2,
+      item: 'fosforo',
+      cada: (u) => {
+        if (u > 0.55 && !S.done.vela) {
+          S.done.vela = 1;
+          snd(1400, 0.25, 'sine', 0.02, 900);
+        }
+      },
+      fim: () => {
+        S.done.vela = 1;
+        gasta(5, 0, 5, -2);
+        toast(
+          'Você acende uma vela. Não é pedido nem promessa: é um jeito de pensar em alguém com calma. Ânimo +5',
+          4400,
+        );
+      },
+    }),
+  );
 }
 function matrizVitral() {
   const n = !S.done.vit;
@@ -1279,11 +1475,43 @@ async function enterCaps() {
 function correr() {
   if (S.done.run) return toast('As pernas pedem descanso.');
   if (cansado(20)) return;
-  S.done.run = 1;
+  if (P.ato) return;
   largaMao();
-  gasta(30, -8, 16);
-  good();
-  toast('Três voltas no lago. Energia −8, ânimo +16');
+  // ele corre de verdade: vai, volta e passa de novo, antes de o cansaço bom chegar
+  const x0 = S.x,
+    w = SC[S.sc].w,
+    A = Math.min(150, x0 - 30, w - 30 - x0);
+  let xa = x0,
+    pp = 0;
+  ato({
+    l: 'Correndo…',
+    d: 6,
+    inc: 0.14,
+    mexe: 'corre',
+    cada: (u) => {
+      const e = Math.min(1, u * 8, (1 - u) * 8);
+      S.x = x0 + Math.sin(u * Math.PI * 3) * A;
+      const dx = S.x - xa;
+      xa = S.x;
+      if (Math.abs(dx) > 0.05) P.f = Math.sign(dx);
+      P.mv = e > 0.1;
+      P.w += Math.abs(dx) * 0.085;
+      const p = Math.floor(P.w / Math.PI);
+      if (p != pp) {
+        pp = p;
+        snd(170, 0.04, 'triangle', 0.02);
+        part('poeira', S.x - P.f * 6, FL + 11, 1, { s: 0.3, l: 0.5, w: 2 });
+      }
+    },
+    cancela: () => (S.x = x0),
+    fim: () => {
+      S.x = x0;
+      S.done.run = 1;
+      gasta(30, -8, 16);
+      good();
+      toast('Três voltas no lago. Energia −8, ânimo +16');
+    },
+  });
 }
 async function banco() {
   if (!once('ban', 'Já descansou aqui hoje. O banco agradece.')) return;
@@ -1296,20 +1524,61 @@ async function banco() {
   toast('Ânimo +12, energia +5');
 }
 function patos() {
-  if (!once('pat', 'Os patos já estão satisfeitos.')) return;
-  gasta(10, 0, 7);
-  [620, 560, 640].forEach((f, i) => setTimeout(() => snd(f, 0.12, 'square', 0.05, f * 0.7), i * 170));
-  toast('Folhinhas de couve para os patos. Ânimo +7');
+  if (S.done.pat) return toast('Os patos já estão satisfeitos.');
+  if (P.ato) return;
+  let j = -1;
+  P.f = 1;
+  ato({
+    l: 'Jogando couve…',
+    d: 2.5,
+    mexe: 'joga',
+    inc: 0.06,
+    cada: (u) => {
+      // a cada arremesso, as folhinhas voam para a água
+      const k = Math.floor((T - P.ato.t0) * 1.2 + 0.38);
+      if (k > j) {
+        j = k;
+        if (k > 0) {
+          for (let i = 0; i < 4; i++)
+            part('farelo', S.x + 24, FL - 78, 1, { c: '#5aa457', vy: -90, s: 1.6, l: 0.9, r: 2.2, w: 3 });
+          setTimeout(() => snd(600 + Math.random() * 80, 0.12, 'square', 0.045, 430), 420);
+        }
+      }
+    },
+    fim: () => {
+      S.done.pat = 1;
+      gasta(10, 0, 7);
+      toast('Folhinhas de couve para os patos. Ânimo +7');
+    },
+  });
 }
 function pedal() {
   if (S.t < 480 || S.t > 1110) return toast('O pedalinho funciona de dia.');
   if (S.done.ped) return toast('Uma volta por dia, avisa a placa.');
-  if (caro(12)) return;
-  S.done.ped = 1;
+  if (S.m < 12) return caro(12);
+  if (P.ato) return;
   largaMao();
-  gasta(30, -4, 15, -12);
-  good();
-  toast('Um cisne amarelo e você. Ânimo +15');
+  // ele some da calçada e aparece no cisne, que dá a volta no lago
+  let rr = 0;
+  ato({
+    l: 'Pedalando…',
+    d: 7,
+    mexe: 'corre',
+    ped: 1,
+    some: 1,
+    cada: (u, dt) => {
+      if ((rr -= dt) < 0) {
+        rr = 0.42;
+        snd(300 + Math.random() * 60, 0.1, 'sine', 0.02, 220);
+      }
+    },
+    fim: () => {
+      S.done.ped = 1;
+      gasta(30, -4, 15, -12);
+      good();
+      toast('Um cisne amarelo e você. Ânimo +15');
+    },
+  });
 }
 function espresso() {
   if ((S.done.esp || 0) >= 2) return toast('“Mais um e você sai voando”, diz o Pedrinho.');
@@ -1329,9 +1598,50 @@ const DAYX = { cafe: 240, aula: 838, estudo: 838, cama: 556 },
   simulado = () => cl(52 + (S.dq || 0) * 2 + Math.floor(S.day / 7), 52, 97);
 // além do oi e da prosa, o que ele pode propor à Day
 const dayP = () => pes('day', DAYPX[ondeDay()] || 206, { y: ondeDay() == 'cafe' ? -118 : -104 });
+// um beijo: ele chega perto, se inclina, e ela responde
+function beijoDay() {
+  if (P.ato) return;
+  const od = ondeDay(),
+    dx = DAYPX[od] || 206,
+    emPe = od == 'cafe';
+  deFrente(dx, emPe ? 21 : 25, (lado) => {
+    let deu = 0;
+    ato({
+      l: 'Um beijo…',
+      x: dx + lado * 4,
+      y: emPe ? 64 : 46,
+      inc: emPe ? 0.16 : 0.36,
+      ag: emPe ? 0 : 0.35,
+      d: 1.7,
+      cada: (u) => {
+        if (u > 0.45 && !deu) {
+          deu = 1;
+          snd(880, 0.08, 'sine', 0.05, 1320);
+          part('cor', dx + lado * 9, FL - (emPe ? 86 : 66), 3, { c: '#d8432f', s: 0.6, l: 1, w: 4 });
+        }
+      },
+      fim: () => {
+        const n = (S.done.bj = (S.done.bj || 0) + 1);
+        balao(
+          dayP(),
+          [
+            'Hmm. Agora sim, bom dia.',
+            'One more, love.',
+            'Assim eu não estudo. Mas não para.',
+            'Esse valeu por dois.',
+            'Anotado. Cobro juros à noite.',
+          ][(S.day + n) % 5],
+        );
+        n == 1 ? setTimeout(() => gasta(0, 0, 4), 500) : save();
+      },
+    });
+  });
+}
 function dayOps() {
-  if (ondeDay() == 'cama') return [];
+  const bj = { t: 'Dar um beijo', f: () => beijoDay() };
+  if (ondeDay() == 'cama') return [bj];
   return [
+    bj,
     {
       t: 'Bora estudar um pouco?',
       fala: 1,
@@ -1391,21 +1701,61 @@ async function quizDay() {
   gasta(30, -4, 4 + ok * 3);
   toast(`${ok} de 3. No quadro branco, o simulado da Day foi para ${simulado()}%.`, 3800);
 }
-async function pipocaMenu() {
-  if (ondePip() == 'cama') return toast('A Pipoca abre um olho, bate o rabo duas vezes na caminha e volta a dormir.');
-  const i = await ask('<h2>Pipoca</h2><p>Ela senta, torce a cabeça e espera. O rabo não espera.</p>', [
-    'Fazer carinho',
-    { t: 'Passear com a Pipoca', go: 1 },
-    'Agora não',
-  ]);
-  fecha();
-  if (i == 0) {
-    if (!once('pcar', 'Ela vira de barriga para cima. De novo.')) return;
-    gasta(5, 0, 6);
-    part('cor', PIP.x, FL - 30, 5, { s: 0.7 });
-    toast('Carinho atrás da orelha peluda. Ânimo +6');
-  }
-  if (i == 1) passear();
+// o que dá para fazer com ela: dormindo, só um afago de leve
+const pipOps = () =>
+  ondePip() == 'cama'
+    ? [{ t: 'Fazer um carinho de leve na Pipoca', f: () => carinhoPip(0) }]
+    : [
+        { t: 'Fazer carinho na Pipoca', f: () => carinhoPip(0) },
+        { t: 'Coçar a barriga da Pipoca', f: () => carinhoPip(1) },
+        { t: 'Passear com a Pipoca', go: 1, f: () => passear() },
+      ];
+function pipocaMenu() {
+  if (ondePip() == 'cama') return carinhoPip(0);
+  menu(pipOps());
+}
+// ele se agacha, a mão vai até ela, e ela responde: fecha os olhos, abana o rabo, vira de barriga para cima
+function carinhoPip(barriga) {
+  if (P.ato) return;
+  const dorme = !S.pas && ondePip() == 'cama';
+  if (dorme) barriga = 0;
+  const px = dorme ? 735 : PIP.x;
+  // ela espera no lugar enquanto ele chega
+  PIP.fica = T + 5;
+  deFrente(px, barriga ? 30 : 34, (lado) => {
+    const d = barriga ? 3 : 2.6,
+      n = (S.done.pcar = (S.done.pcar || 0) + 1);
+    PIP.car = { t0: T, d, b: barriga ? 1 : 0 };
+    ato({
+      l: barriga ? 'Coçando a barriga…' : 'Fazendo carinho…',
+      x: dorme ? px + 4 * lado : barriga ? px + 4 * lado : px + 9 * lado,
+      y: dorme ? 17 : barriga ? 17 : 30,
+      ag: barriga || dorme ? 1.35 : 1,
+      inc: barriga || dorme ? 0.6 : 0.44,
+      d,
+      mexe: 'afaga',
+      cada: (u, dt) => {
+        if (u > 0.15 && Math.random() < dt * 2.6)
+          part('cor', px - lado * rnd(2, 14), FL - 34, 1, { s: 0.5, l: 0.9, w: 3 });
+      },
+      cancela: () => (PIP.car = null),
+      fim: () => {
+        PIP.car = null;
+        if (dorme) return toast('Ela abre um olho, bate o rabo duas vezes na caminha e volta a dormir.');
+        // depois do carinho, ela dá uns pulinhos de alegria
+        if (!S.pas) PIP.festa = T + 0.9;
+        if (n > 1) return save();
+        gasta(5, 0, 6);
+        toast(
+          barriga
+            ? 'Ela vira de barriga para cima e não devolve mais a sua mão. Ânimo +6'
+            : 'Carinho atrás da orelha peluda. Ânimo +6',
+        );
+      },
+    });
+    // ofegar feliz
+    if (!dorme) [0.3, 0.9, 1.5, 2.1].forEach((t) => setTimeout(() => snd(1180, 0.05, 'triangle', 0.03, 940), t * 1000));
+  });
 }
 function passear() {
   if (S.done.pas) return toast('A Pipoca já passeou hoje. Ela discorda, mas já passeou.');
@@ -1834,11 +2184,27 @@ async function petisco() {
   good();
 }
 function coffee() {
-  if (!once('cof', 'Mais um café e ' + S.nm + ' não dorme.')) return;
-  gasta(10, 10, 2);
-  good();
-  toast('Café da copa. Energia +10');
-  come('copinho');
+  if (S.done.cof) return toast('Mais um café e ' + S.nm + ' não dorme.');
+  if (P.ato) return;
+  // ele vai até a garrafa, serve o copinho e só então toma
+  deFrente(818, 25, () => {
+    snd(520, 0.5, 'sine', 0.03, 300);
+    ato({
+      l: 'Servindo o café…',
+      x: 818,
+      y: 60,
+      inc: 0.08,
+      d: 1.7,
+      item: 'copinho',
+      fim: () => {
+        S.done.cof = 1;
+        gasta(10, 10, 2);
+        good();
+        toast('Café da copa. Energia +10');
+        come('copinho');
+      },
+    });
+  });
 }
 const DICAS = TIPS.filter(Boolean);
 async function superv() {
@@ -2023,6 +2389,7 @@ cv.addEventListener('pointerdown', (e) => {
   if (mode == 'road') return desviaEstrada();
   if (mode != 'walk') return;
   if (MENU) return fechaMenu();
+  if (P.ato) return;
   const r = cv.getBoundingClientRect(),
     wx = cam + (e.clientX - r.left) / KZ,
     wy = (e.clientY - r.top - KY) / KZ,
@@ -4066,8 +4433,8 @@ function quadro(ts) {
   trilha();
   ambiente();
   if (mode == 'walk') {
-    let v = (keys.r ? 1 : 0) - (keys.l ? 1 : 0);
-    if (v) P.alvo = null;
+    let v = P.ato ? 0 : (keys.r ? 1 : 0) - (keys.l ? 1 : 0);
+    if (v || P.ato) P.alvo = null;
     else if (P.alvo) {
       const d = P.alvo.x - S.x,
         lim = P.r ? Math.max(24, Math.abs(P.v) * 0.3) : 4;
@@ -4114,6 +4481,7 @@ function quadro(ts) {
         }
       }
     }
+    atoTick(dt);
     S.t += dt * 0.8;
     lugares(dt);
     near = null;
@@ -4141,12 +4509,16 @@ function quadro(ts) {
       }
       if (S.sc == 'street' && Math.abs(S.moto.x - S.x) <= bd)
         near = { x: S.moto.x, l: 'Subir na moto', f: sobe, h: -96 };
+      // no passeio, com nada mais por perto, dá para fazer carinho nela ali mesmo
+      if (!near && S.pas && S.sc != 'home' && Math.abs(PIP.x - S.x) < 50)
+        near = { x: PIP.x, l: 'Fazer carinho na Pipoca', f: () => carinhoPip(0), h: -62, solto: 1 };
     }
+    if (P.ato) near = null;
     menuTick();
     papoTick();
     chamaTick();
     const A = $('A'),
-      l = MENU ? 'Fechar' : near ? rotulo(near) : 'Ação';
+      l = P.ato ? P.ato.l || 'Ação' : MENU ? 'Fechar' : near ? rotulo(near) : 'Ação';
     if (A.textContent != l) {
       A.textContent = l;
       if (near && !calm)
@@ -4346,6 +4718,7 @@ function quadro(ts) {
         mao = P.gt > T || (fora && chuva()) ? 0 : maoAnda(),
         solto =
           mode == 'walk' &&
+          !P.ato &&
           !P.mv &&
           !calm &&
           !(P.festa > T) &&
@@ -4373,21 +4746,27 @@ function quadro(ts) {
         gu = ge ? (T - ge.t) / ge.d : 0,
         e0 = ge ? cl(Math.min(gu, 1 - gu) * 5, 0, 1) : 0,
         env = e0 * e0 * (3 - 2 * e0);
-      person(c, k, S.x, FL + 9 - (P.festa > T && !P.mv ? Math.abs(Math.sin((P.festa - T) * 8.2)) * 8 : 0), 1, {
-        guit: P.gt > T && !P.mv && k == 'casa',
-        arm: (P.festa > T || P.aceno > T) && !P.mv ? 1 : 0,
-        f: P.f,
-        walk: P.w,
-        mv: P.mv,
-        mood: hum,
-        badge: S.sc == 'caps',
-        chuva: fora && chuva(),
-        mao,
-        idle: ge && ge.k != 'cel' ? [ge.k, env] : 0,
-        ler: ge && ge.k == 'cel' && e0 > 0.4 ? 'cel' : 0,
-        // cansado, o corpo pende um pouco
-        inc: S.en < 25 ? 0.07 : 0,
-      });
+      const at = P.ato,
+        ae = atoEnv();
+      if (!(at && at.some))
+        person(c, k, S.x, FL + 9 - (P.festa > T && !P.mv ? Math.abs(Math.sin((P.festa - T) * 8.2)) * 8 : 0), 1, {
+          guit: P.gt > T && !P.mv && k == 'casa',
+          arm: (P.festa > T || P.aceno > T) && !P.mv ? 1 : 0,
+          f: P.f,
+          walk: P.w,
+          mv: P.mv,
+          mood: hum,
+          badge: S.sc == 'caps',
+          chuva: fora && chuva(),
+          mao: at ? 0 : mao,
+          idle: ge && ge.k != 'cel' ? [ge.k, env] : 0,
+          ler: ge && ge.k == 'cel' && e0 > 0.4 ? 'cel' : 0,
+          // cansado, o corpo pende um pouco; agindo, ele se inclina para a coisa
+          inc: (S.en < 25 ? 0.07 : 0) + (at ? at.inc * ae : 0),
+          ag: at ? at.ag * ae : 0,
+          mira: at && at.mexe != 'corre' ? atoMira(at, ae) : 0,
+        });
+      if (at && at.item) atoItem(at, ae);
     }
     if (rua && !P.r) moto(c, S.moto.x, FL + 38, S.moto.f || 1);
     if (P.gt > T && Math.random() < dt * 7) part('nota', S.x + 20, FL - 56, 1, { s: 0.7 });
@@ -4491,6 +4870,9 @@ function start() {
   P.mao = null;
   TFILA.length = 0;
   tForte = 0;
+  P.ato = null;
+  PIP.car = null;
+  PIP.fica = 0;
   P.leva = null;
   E = null;
   D = null;
