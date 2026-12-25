@@ -768,7 +768,7 @@ function dayOi(p) {
   if (od == 'daybar')
     return [
       'Guardou a mesa, amor?',
-      ['Guardei. Sábado é dia de torresmo e de não falar de edital.'],
+      ['Guardei. Sábado é dia de torresmo e de não falar de verbo irregular.'],
       'Já volto, amor.',
       ['Volta logo, que o torresmo num espera.'],
     ];
@@ -793,25 +793,28 @@ function dayOi(p) {
   if (od == 'cafe')
     return [
       'Oi, amor. Pausa?',
-      ['Lunch break! Quinze minutos e eu volto pra Constituição.', 'Pausa. Se eu ler mais um inciso, eu viro um.'],
+      [
+        'Lunch break! Quinze minutos e eu volto pras redações.',
+        'Pausa. Se eu corrigir mais um “I have 20 years”, eu viro um.',
+      ],
       'Vou lá, amor.',
-      ['Vai. Eu e os incisos ficamos.'],
+      ['Vai. Eu e as redações ficamos.'],
     ];
-  if (od == 'estudo')
+  if (od == 'plano')
     return [
       'Tudo certo aí, amor?',
       [
-        'Tudo. Tô no meio de um artigo, mas pra você eu marco a página.',
-        'Tudo. Só não me pergunta o que é “ato vinculado”.',
+        'Tudo. Tô montando a aula de amanhã, mas pra você eu paro.',
+        'Tudo. Só não me pergunta a diferença de “make” e “do”.',
       ],
-      'Vou te deixar estudar.',
-      ['Thanks, love. Mais duas páginas e eu sou sua.'],
+      'Vou te deixar trabalhar.',
+      ['Thanks, love. Mais duas redações e eu sou sua.'],
     ];
   return [
     'Cheguei, amor.',
     ['Fechei os livros por hoje. Senta aqui um pouco.', 'Hi, love. A Pipoca guardou seu lugar. Eu deixei.'],
     'Vou deitar, amor.',
-    ['Já vou. Só mais uma questão. Tá, duas.'],
+    ['Já vou. Só mais uma redação. Tá, duas.'],
   ];
 }
 // prosa com a Day: de manhã ela pergunta do sono; de noite, do dia. E a resposta dele sai do dia que ele teve
@@ -838,7 +841,7 @@ function dayPapo() {
         ? ['Passei no Russo.', 'Deu pra sentir, love. Amanhã o torresmo é por minha conta.']
         : S.en < 40
           ? ['Cansativo. Mas bom.', 'Cansaço bom eu conheço. Vem cá, que hoje o café é por minha conta.']
-          : ['Foi bom. E o seu?', 'Três aulas, quarenta questões e uma Pipoca no colo. Sobrevivi.'],
+          : ['Foi bom. E o seu?', 'Cinco aulas, uma pilha de redação e uma Pipoca no colo. Sobrevivi.'],
     ];
   return DAYP[n % DAYP.length];
 }
@@ -849,9 +852,9 @@ const DAYP = [
     ['E você corrigiu?', 'Com carinho. Ele agradeceu e disse “thanks very muchly”.'],
   ],
   [
-    'Faltam quarenta questões de Direito Administrativo e uma de paciência.',
-    ['A de paciência eu te ajudo.', 'Ajuda mesmo. Toma a matéria comigo depois?'],
-    ['Você vai passar.', 'Vou. Mas fala de novo, que eu gosto de ouvir.'],
+    'Amanhã eu dou “present perfect” pra uma turma que ainda briga com o verbo “to be”.',
+    ['Ensaia comigo. Eu faço o aluno.', 'Faz mesmo? Então depois a gente ensaia. Mas aluno meu não cola.'],
+    ['Você dá conta.', 'Dou. Mas fala de novo, que eu gosto de ouvir.'],
   ],
   [
     'A Pipoca latiu no meio da aula. O aluno perguntou se era exercício de “listening”.',
@@ -859,9 +862,9 @@ const DAYP = [
     ['Ela quer ser monitora.', 'Já é. Recebe em biscoito.'],
   ],
   [
-    'Li que concurseira boa dorme oito horas. Quem escreveu isso não tem edital aberto.',
-    ['Hoje você dorme cedo. Eu fecho a casa.', 'Deal. Mas só depois de mais um capítulo.'],
-    ['Quem escreveu já passou.', 'Exato. Depois que passa, todo mundo vira professor de sono.'],
+    'Li que professora boa dorme oito horas. Quem escreveu isso nunca corrigiu redação no domingo.',
+    ['Hoje você dorme cedo. Eu fecho a casa.', 'Deal. Mas só depois de mais uma redação.'],
+    ['Quem escreveu já se aposentou.', 'Exato. Depois que aposenta, todo mundo vira professor de sono.'],
   ],
   [
     'Você escuta os outros o dia inteiro. Quer que eu escute você um pouco? Em qualquer idioma.',
@@ -874,14 +877,14 @@ const DAYP = [
     ['E você, é vintage?', 'Eu sou edição limitada, love.'],
   ],
   [
-    'Se eu passar nesse concurso, a primeira coisa que eu compro é uma cadeira que não range.',
+    'Quando eu fechar mais uma turma, a primeira coisa que eu compro é uma cadeira que não range.',
     ['E a segunda?', 'Um amplificador novo pra você. Pra ranger a casa inteira.'],
-    ['Eu gosto do rangido. Sei que você tá estudando.', 'Awn. Então eu compro e deixo a velha de enfeite.'],
+    ['Eu gosto do rangido. Sei que você tá dando aula.', 'Awn. Então eu compro e deixo a velha de enfeite.'],
   ],
   [
-    'Hoje caiu crase no simulado. Eu conheço a crase. A crase é que não me conhece.',
-    ['Apresenta, que eu faço a mediação.', 'Terapia de casal: eu e a crase. Topo.'],
-    ['Amanhã ela lembra de você.', 'Tomara. Senão eu vou pra prova sem ela.'],
+    'Hoje um aluno perguntou por que “though”, “through” e “tough” não rimam. Eu falei a verdade: ninguém sabe.',
+    ['O inglês precisa de terapia.', 'Precisa. Manda ele marcar horário com você.'],
+    ['E ele aceitou?', 'Aceitou. E pediu desconto pelo susto.'],
   ],
   [
     'Sábado tem Bar do Russo? Eu pago o torresmo. Você paga o resto.',

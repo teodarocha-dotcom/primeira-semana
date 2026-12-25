@@ -263,8 +263,8 @@ async function falta(w) {
   else await say(`<h2>${g == 3 ? 'Mensagem enviada' : g ? 'Ok' : 'Mensagem enviada'}</h2><p>${fim}</p>`);
 }
 
-// A Day mora com ele: dá aula de inglês em casa, estuda para concurso e, no sábado à noite, vai ao Bar do Russo.
-// Devolve onde ela está agora: 'dorme', 'cafe' (na bancada), 'aula', 'estudo', 'cama' (lendo), 'passeio', 'banda' ou 'boteco'
+// A Day mora com ele: dá aula de inglês em casa, prepara as aulas na mesma mesa e, no sábado à noite, vai ao Bar do Russo.
+// Devolve onde ela está agora: 'dorme', 'cafe' (na bancada), 'aula', 'plano' (preparando aula), 'cama' (lendo), 'passeio', 'banda' ou 'boteco'
 function ondeDay() {
   const t = S.t,
     w = wd();
@@ -274,9 +274,9 @@ function ondeDay() {
   if (w == 6 && t >= 570 && t < 720) return 'banda';
   if (w < 5 && t >= 1035 && t < 1080 && !S.done.pas && !S.pas) return 'passeio';
   if (t < 465) return 'cafe';
-  if (t < 720) return w < 5 ? 'aula' : 'estudo';
+  if (t < 720) return w < 5 ? 'aula' : 'plano';
   if (t < 800) return 'cafe';
-  if (t < 1080) return 'estudo';
+  if (t < 1080) return 'plano';
   if (w < 5 && t < 1200) return 'aula';
   return 'cama';
 }
@@ -297,7 +297,7 @@ const brotou = (se, d) => S.sem[se] != null && S.day - S.sem[se] >= d,
 const CAMT = {
   daypip: 'A Day passeia com a Pipoca. A Pipoca te vê primeiro e quase arranca a coleira.',
   daybanda: 'A Day guardou lugar na frente do coreto. A Pipoca late no contratempo, e ninguém reclama.',
-  daybar: 'A Day guardou a mesa de ferro. “Sábado é dia de torresmo e de não falar de edital.”',
+  daybar: 'A Day guardou a mesa de ferro. “Sábado é dia de torresmo e de não falar de verbo irregular.”',
   arnaldo: 'Seu Arnaldo fechou o carrinho e veio tomar a dele. “Pastel eu não como, doutor. Sei como é feito.”',
   lucafe: 'Lu toma um coado antes de abrir a loja. “Chegou uma caixa de rock nacional dos anos 80. Passa lá depois.”',
   nairpao: 'Nair compra pão para a recepção. “Tem bolo de fubá na copa hoje, doutor. Chega cedo.”',

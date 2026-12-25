@@ -289,8 +289,8 @@ function gasta(min, en = 0, an = 0, m = 0) {
   save();
 }
 function abre(html, mid) {
-  // fala de alguém no meio de um texto também ganha o sotaque (as questões de concurso, não)
-  if (!/Matéria de concurso/.test(html)) html = aspas(html);
+  // fala de alguém no meio de um texto também ganha o sotaque (as frases em inglês do ensaio da aula, não)
+  if (!/Ensaio da aula/.test(html)) html = aspas(html);
   if ($('ov').hidden && !calm)
     $('box').animate(
       [
@@ -704,7 +704,7 @@ function cook() {
         fim: () => {
           if (caro(8)) return;
           // com a Day em casa e fora da aula, o jantar é a dois
-          const dois = ['cafe', 'estudo', 'cama'].includes(ondeDay());
+          const dois = ['cafe', 'plano', 'cama'].includes(ondeDay());
           S.done.eat = (S.done.eat || 0) + 1;
           gasta(30, 18, dois ? 7 : 3, -8);
           good();
@@ -1389,7 +1389,7 @@ function prosaCafe() {
         '“Plantaram cravo no canteiro da praça.” “A prefeitura?” “Que prefeitura! O pessoal da horta do CAPS.”',
       S.fe.festa && '“Festa boa, a do CAPS.” “Fui pelo torresmo.” “Todo mundo foi pelo torresmo. Ficou pelo resto.”',
       S.fe.aprov &&
-        '“A professora de inglês passou no concurso.” “A namorada do doutor?” “Essa. Agora ele é que é o namorado da concursada.”',
+        '“A professora de inglês abriu turma nova.” “A namorada do doutor?” “Essa. Agora ele é que é o namorado da teacher.”',
       S.fe.bola && '“O doutor fez três gols no Dudu.” “No Dudu? O menino pega tudo!” “Pegava.”',
     ].filter(Boolean),
     l = [...eco, ...PROSAV];
@@ -1659,10 +1659,12 @@ function espresso() {
 /* sentar: o ritual de todo dia */
 /* Day e Pipoca */
 // onde a Day pode ser chamada, conforme o que ela está fazendo
-const DAYX = { cafe: 240, aula: 838, estudo: 838, cama: 556 },
-  DAYPX = { cafe: 206, aula: 801, estudo: 801, cama: 592 },
-  // a nota do simulado sobe com as semanas e com a ajuda dele
-  simulado = () => cl(52 + (S.dq || 0) * 2 + Math.floor(S.day / 7), 52, 97);
+const DAYX = { cafe: 240, aula: 838, plano: 838, cama: 556 },
+  DAYPX = { cafe: 206, aula: 801, plano: 801, cama: 592 },
+  // a confiança dela para a aula aberta sobe com as semanas e com os ensaios com ele
+  confia = () => cl(52 + (S.dq || 0) * 2 + Math.floor(S.day / 7), 52, 97),
+  // a aula aberta está marcada: ela pediu ajuda e o pedido ainda não terminou
+  aulaAberta = () => S.mi?.day?.e == 1;
 // além do oi e da prosa, o que ele pode propor à Day
 const dayP = () => pes('day', DAYPX[ondeDay()] || 206, { y: ondeDay() == 'cafe' ? -118 : -104 });
 // um beijo: ele chega perto, se inclina, e ela responde
@@ -1694,7 +1696,7 @@ function beijoDay() {
           [
             'Hmm. Agora sim, bom dia.',
             'One more, love.',
-            'Assim eu não estudo. Mas não para.',
+            'Assim eu não preparo aula. Mas não para.',
             'Esse valeu por dois.',
             'Anotado. Cobro juros à noite.',
           ][(S.day + n) % 5],
@@ -1710,11 +1712,11 @@ function dayOps() {
   return [
     bj,
     {
-      t: 'Bora estudar um pouco?',
+      t: 'Bora praticar inglês?',
       fala: 1,
       f: () =>
         menu([
-          { t: 'Tomar a matéria do concurso', f: () => quizDay() },
+          { t: 'Fazer o aluno no ensaio da aula', f: () => ensaioDay() },
           { t: 'Aprender a palavra do dia em inglês', f: () => palavra() },
         ]),
     },
@@ -1730,9 +1732,9 @@ async function palavra() {
   fecha();
   gasta(5, 0, 4);
 }
-// três questões por dia; cada acerto sobe um pouco a nota do simulado dela
-async function quizDay() {
-  if (S.done.dqz) return balao(dayP(), 'Chega de questão por hoje. Minha cabeça virou gabarito.');
+// três perguntas por dia, com ele de aluno; cada acerto dá a ela um pouco mais de confiança
+async function ensaioDay() {
+  if (S.done.dqz) return balao(dayP(), 'Chega de ensaio por hoje. Aluno bom também descansa.');
   if (cansado(8)) return;
   local = 'home';
   S.done.dqz = 1;
@@ -1742,7 +1744,7 @@ async function quizDay() {
     const q = QUIZ[((S.dqn || 0) + n) % QUIZ.length],
       o = shuf(q[1].map((t, k) => [t, k == q[2]])),
       i = await ask(
-        `<h2>Matéria de concurso</h2><p>A Day cobre o gabarito com a mão. Questão ${n + 1} de 3:</p><p>${q[0]}</p>`,
+        `<h2>Ensaio da aula</h2><p>A Day aponta o quadro branco e você faz o aluno. Pergunta ${n + 1} de 3:</p><p>${q[0]}</p>`,
         o.map((a) => a[0]),
       );
     if (o[i][1]) {
@@ -1751,12 +1753,8 @@ async function quizDay() {
     } else snd(196, 0.18);
     await ask(
       o[i][1]
-        ? [
-            'Isso! Essa eu também acertei.',
-            'Certo. Uma a menos para eu errar na prova.',
-            'Boa. Você devia prestar o concurso comigo.',
-          ][n]
-        : `Hum. Essa é “${q[1][q[2]]}”. Ainda bem que quem vai fazer a prova sou eu.`,
+        ? ['Isso! Aluno aplicado.', 'Right! Se a turma for assim, eu tô feita.', 'Boa. Você devia se matricular.'][n]
+        : `Hum. A certa é “${q[1][q[2]]}”. Ainda bem que eu ensaiei com você antes.`,
       ['Continuar'],
       'day',
       o[i][1] ? 1 : 0.3,
@@ -1766,7 +1764,12 @@ async function quizDay() {
   S.dq = (S.dq || 0) + ok;
   fecha();
   gasta(30, -4, 4 + ok * 3);
-  toast(`${ok} de 3. No quadro branco, o simulado da Day foi para ${simulado()}%.`, 3800);
+  toast(
+    aulaAberta()
+      ? `${ok} de 3. No quadro branco, a confiança da Day para a aula aberta foi para ${confia()}%.`
+      : `${ok} de 3. A Day ajusta o plano de aula no quadro branco.`,
+    3800,
+  );
 }
 // o que dá para fazer com ela: dormindo, só um afago de leve
 const pipOps = () =>
@@ -2447,7 +2450,7 @@ function guiaUI() {
   G.hidden = false;
 }
 $('guia').onclick = () => {
-  if (mode != 'walk' || (P.r && Math.abs(P.v) > 20)) return;
+  if (mode != 'walk' || P.ato || (P.r && Math.abs(P.v) > 20)) return;
   click();
   aba = 'hoje';
   celular();
@@ -2919,7 +2922,7 @@ function mapa(m) {
 }
 $('ag').onclick = () => {
   if (mode == 'road') return toast('Pilotando não dá. Desça numa parada para olhar o celular.');
-  if (mode != 'walk' || (P.r && Math.abs(P.v) > 20)) return;
+  if (mode != 'walk' || P.ato || (P.r && Math.abs(P.v) > 20)) return;
   click();
   celular();
 };
@@ -4245,8 +4248,8 @@ async function ending() {
     vida =
       `${fm} de ${MIS.length} pedidos da cidade atendidos, nível “${NIVEIS[nivel() - 1][1]}”. ` +
       (S.fe.aprov
-        ? 'A Day passou no concurso e espera a nomeação. '
-        : 'A Day segue estudando para o concurso, com a nota do simulado no quadro branco. ') +
+        ? 'A Day fechou uma turma nova de inglês, com a lista de alunos no quadro branco. '
+        : 'A Day segue dando aula de inglês em casa, com o plano da semana no quadro branco. ') +
       ((S.cx || 0) > 0
         ? `Na caixinha do consultório, R$ ${S.cx}.`
         : 'A caixinha do consultório ainda está vazia. Tem tempo.') +

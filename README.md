@@ -10,7 +10,7 @@ Tem a história de duas semanas e um modo livre, sem final, com estrada aberta p
 
 No modo livre, as histórias dos pacientes continuam: novos capítulos, altas e gente nova chegando. Nas sessões, dá para ficar em silêncio ou devolver a pergunta, e certas respostas voltam dias depois, em recados e na própria cidade. Sexta tem show de rock no Porão; sábado e domingo de manhã, feira livre.
 
-Em casa moram a Day, professora de inglês que estuda para concurso, e a Pipoca, que pede passeio de coleira. Na esquina fica o Bar do Russo, um boteco de azulejo, mesa de ferro e cerveja de garrafa (só depois do expediente, e quem bebe não pilota).
+Em casa moram a Day, professora de inglês que dá aula ali mesmo, e a Pipoca, que pede passeio de coleira. Na esquina fica o Bar do Russo, um boteco de azulejo, mesa de ferro e cerveja de garrafa (só depois do expediente, e quem bebe não pilota).
 
 A cidade é inspirada no centro de Três Corações, sem copiar rua por rua. A rua principal corre de oeste a leste: a casa, a padaria, o CAPS, a **Praça Pelé** (triangular, com o bronze, o Bar do Russo e a Casa da Cultura com o Museu Terra do Rei), o largo da Matriz azul e branca (piso xadrez só do lado de dentro), a Ponte dos Boiadeiros sobre o Rio Verde, com capivaras, o Parque Dondinho e a saída pela Fernão Dias rumo à serra de São Thomé. Da Praça Pelé sai o **Calçadão da 18**, só para pedestres, com a loja de discos e o armarinho; ele chega à Av. Getúlio Vargas, onde fica o Café do Pedrinho (parede amarela, quatro portas altas, de frente para o Comercial Iabrudi), e termina na **Praça Odilon Rezende**, a do coreto, da fonte luminosa e da banda no domingo. Os imóveis têm vão entre si: muros com primavera, portões, árvores, orelhão. A planta fica em `RUA` e `CALC`, no `mundo.js`.
 
@@ -22,7 +22,7 @@ A cidade é inspirada no centro de Três Corações, sem copiar rua por rua. A r
 
 **Vontade de voltar.** Ao acordar, o jogo mostra o que o dia anterior rendeu (vínculo, dinheiro, experiência) e o que o dia promete, com a conta de sexta em contagem. O guia da cidade registra dez lugares de verdade: cada um, na primeira visita, rende um fato de Três Corações e experiência, e o mapa do celular mostra quantos faltam.
 
-**Recompensas.** Experiência vem das missões e também do ofício (cada atendimento e cada atividade do CAPS rendem um pouco). Subir de nível aumenta o adicional de sexta e faz atender cansar menos. Em casa há a caixinha do consultório: guardar dinheiro libera confortos (poltrona, luminária, a placa de latão) e dá um objetivo ao modo livre. O final das duas semanas considera vínculos, missões, nível, o concurso da Day e a caixinha.
+**Recompensas.** Experiência vem das missões e também do ofício (cada atendimento e cada atividade do CAPS rendem um pouco). Subir de nível aumenta o adicional de sexta e faz atender cansar menos. Em casa há a caixinha do consultório: guardar dinheiro libera confortos (poltrona, luminária, a placa de latão) e dá um objetivo ao modo livre. O final das duas semanas considera vínculos, missões, nível, a turma nova da Day e a caixinha.
 
 Pessoas, pacientes e histórias são inventados. As falas saem em mineirês: o texto é escrito em português corrente e ganha o sotaque na hora de aparecer.
 

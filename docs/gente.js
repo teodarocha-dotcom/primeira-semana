@@ -215,7 +215,7 @@ const LOOK = {
     mania: 'postura',
     inc: -0.04,
   },
-  // Day, a namorada: professora de inglês, dá aula em casa e estuda para concurso
+  // Day, a namorada: professora de inglês, dá aula em casa
   day: {
     s: '#f4d6bd',
     h: '#17120f',

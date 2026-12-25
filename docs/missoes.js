@@ -523,33 +523,33 @@ const MIS = [
     id: 'day',
     cap: 2,
     de: 'day',
-    nome: 'Reta final',
+    nome: 'Aula aberta',
     onde: { sc: 'home', x: dayX },
     lugar: 'em casa',
     quando: dayFala,
-    pede: 'Saiu a data da prova. A matéria eu sei; o que eu não sei é ficar calma. Me toma a lição uns dias? Você pergunta, eu respondo, e a Pipoca julga.',
+    pede: 'Marquei uma aula aberta de inglês na Casa da Cultura. Dar aula eu sei; o que eu não sei é ficar calma com a sala cheia. Ensaia comigo uns dias? Você faz o aluno, eu ensino, e a Pipoca julga.',
     passos: [
       {
-        t: 'Tomar a matéria da Day em 4 dias',
+        t: 'Ensaiar a aula com a Day em 4 dias',
         ok: (st) => desde(st, 'quiz') >= 4,
         ir: { sc: 'home', x: dayX },
-        dica: (st) => `tomar a matéria da Day (${Math.min(4, desde(st, 'quiz'))} de 4 dias)`,
+        dica: (st) => `ensaiar a aula com a Day (${Math.min(4, desde(st, 'quiz'))} de 4 dias)`,
       },
       {
-        t: 'Esperar a prova, que é depois de amanhã',
+        t: 'Esperar a aula aberta, que é depois de amanhã',
         ok: (st) => S.day >= st.d0 + 2,
-        dica: 'a prova da Day está chegando',
+        dica: 'a aula aberta da Day está chegando',
       },
       {
-        t: 'Perguntar à Day como foi a prova',
-        em: { sc: 'home', x: dayX, l: 'Perguntar da prova' },
+        t: 'Perguntar à Day como foi a aula aberta',
+        em: { sc: 'home', x: dayX, l: 'Perguntar da aula aberta' },
         quando: dayFala,
         faz: async () => {
           await diz(
             'day',
-            simulado() >= 66
-              ? 'PASSEI. Terceiro lugar! Conferi o gabarito quatro vezes, e a Pipoca conferiu a quinta. Hoje ninguém cozinha: Bar do Russo, e eu pago o torresmo E o resto.'
-              : 'Passei. Raspando, na última vaga, mas vaga é vaga, e o Diário Oficial não publica a nota. Bar do Russo hoje, e eu pago o torresmo E o resto.',
+            confia() >= 66
+              ? 'LOTOU. Faltou cadeira e teve gente em pé! No fim, onze nomes na lista da turma nova. Hoje ninguém cozinha: Bar do Russo, e eu pago o torresmo E o resto.'
+              : 'Vieram seis. Eu travei no começo, respirei fundo e fui. Os seis assinaram a lista, e turma é turma. Bar do Russo hoje, e eu pago o torresmo E o resto.',
           );
           S.fe.aprov = 1;
           gasta(5, 0, 20);
@@ -560,16 +560,16 @@ const MIS = [
         em: { sc: 'boteco', x: 464, l: 'Brindar com a Day' },
         quando: () => !expediente(),
         faz: async () => {
-          await diz('russo', 'Aprovada? Então a primeira é da casa. A segunda também, mas não espalha.');
-          await diz('day', 'To us, love. And to Pipoca, who studied more than you did.');
+          await diz('russo', 'Turma nova? Então a primeira é da casa. A segunda também, mas não espalha.');
+          await diz('day', 'To us, love. And to Pipoca, who never missed a class.');
           S.done.bebe = (S.done.bebe || 0) + 1;
           gasta(60, -4, 18);
         },
       },
     ],
-    fim: 'A Day foi aprovada. No quadro branco de casa, onde ficava a nota do simulado, agora está escrito “aguardando nomeação”.',
+    fim: 'A turma nova da Day fechou. No quadro branco de casa, onde ficava o ensaio da aula aberta, agora está escrito “turma nova”.',
     xp: 80,
-    premio: 'a aprovação da Day',
+    premio: 'a turma nova da Day',
   },
   {
     id: 'show',

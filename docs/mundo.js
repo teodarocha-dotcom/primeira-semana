@@ -2678,7 +2678,7 @@ const SC = {
         Ln(c, 1.2, '#2b2320', 658.5, -52.5 + FL, 661.5, FL - 52);
       }
       if (S.gato >= 3) cat(od == 'dorme' ? 584 : 600, FL - 40, 1);
-      // canto da Day: quadro branco, estante de dicionários, mesa de estudo, e a caminha e o pote da Pipoca
+      // canto da Day: quadro branco, estante de dicionários, mesa de trabalho, e a caminha e o pote da Pipoca
       {
         const aula = od == 'aula';
         R(c, 774, 60, 108, 72, 4, '#c9ced4');
@@ -2690,15 +2690,20 @@ const SC = {
           Ln(c, 1.4, '#d8432f', 802, 113.5, 854, 113.5);
         } else {
           if (S.fe.aprov) {
-            txt('APROVADA!', 828, 84, 13, '#2f7d5b');
-            txt('aguardando', 828, 101, 8.6, '#2b2320');
-            txt('nomeação', 828, 112, 8.6, '#2b2320');
+            txt('TURMA NOVA!', 828, 84, 12, '#2f7d5b');
+            txt('conversação', 828, 101, 8.6, '#2b2320');
+            txt('lista fechada', 828, 112, 8.6, '#2b2320');
             coracao(c, 828, 121, 3.4, '#d8432f');
+          } else if (aulaAberta()) {
+            txt('Aula aberta', 828, 80, 10.5, '#d8432f');
+            txt('Roteiro  ✓', 828, 94, 8.2, '#2b2320');
+            txt('Ensaio com o Téo', 828, 105.5, 8.2, '#2b2320');
+            txt('Confiança: ' + confia() + '%', 828, 120, 9.2, '#0f6b68');
           } else {
-            txt('Concurso', 828, 80, 10.5, '#d8432f');
-            txt('Português  ✓', 828, 94, 8.2, '#2b2320');
-            txt('Raciocínio lógico', 828, 105.5, 8.2, '#2b2320');
-            txt('Simulado: ' + simulado() + '%', 828, 120, 9.2, '#0f6b68');
+            txt('Plano de aula', 828, 80, 10.5, '#d8432f');
+            txt('Warm-up  ✓', 828, 94, 8.2, '#2b2320');
+            txt('Listening', 828, 105.5, 8.2, '#2b2320');
+            txt('Aluno-teste: Téo', 828, 120, 9.2, '#0f6b68');
           }
         }
         R(c, 800, 130, 56, 4, 2, '#9aa0a8');
@@ -2716,7 +2721,7 @@ const SC = {
         R(c, 696, FL - 8, 16, 8, [1, 1, 4, 4], '#3c6fb0');
         R(c, 698, FL - 8, 12, 2.4, 1, '#8fd0d6');
         // a Day na cadeira, de fone quando dá aula
-        if (aula || od == 'estudo') {
+        if (aula || od == 'plano') {
           cadeira(796);
           person(c, 'day', 801, FL - 8, 1, { sit: 1, ler: aula ? 0 : 'livro', mood: 1, air: 1 });
           if (aula) {
