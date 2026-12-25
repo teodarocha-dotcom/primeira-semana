@@ -2269,18 +2269,15 @@ function irAvenida() {
   if (comAco() || comPipoca()) return;
   go('avenida', AV.volta + 36);
 }
-/* Pousada Bougainville: meia quadra antes de casa. Café no deck até 10h30, rede no quintal e a cadela preta */
+/* Pousada Bougainville: meia quadra antes de casa. Café no deck até 10h30, rede no quintal e a Maya, a cadela preta */
 function entraPousada() {
   if (comAco()) return;
   if (S.pas)
-    return toast(
-      'A pousada aceita bicho, mas a cadela da casa tem ciúme do quintal. A Pipoca fica para outro dia.',
-      4200,
-    );
+    return toast('A pousada aceita bicho, mas a Maya tem ciúme do quintal. A Pipoca fica para outro dia.', 4200);
   if (S.t < 420 || S.t >= 1260) return toast('O portão da Pousada Bougainville abre às 7h e fecha às 21h.');
   go('pousada', POU.volta + 30);
 }
-// carinho na cadela: sentada, ela oferece a cabeça; deitada, ele se agacha; dormindo, ela só bate o rabo
+// carinho na Maya: sentada, ela oferece a cabeça; deitada, ele se agacha; dormindo, ela só bate o rabo
 function carinhoCadela() {
   if (P.ato) return;
   const rua = S.sc == 'street',
@@ -2316,8 +2313,8 @@ function carinhoCadela() {
           gasta(5, 0, 6);
           toast(
             dorme
-              ? 'Ela abre um olho, bate o rabo fino na pedra e volta a dormir. Ânimo +6'
-              : 'Ela encosta o corpo magro na sua perna e fecha os olhos. Ânimo +6',
+              ? 'A Maya abre um olho, bate o rabo fino na pedra e volta a dormir. Ânimo +6'
+              : 'A Maya encosta o corpo magro na sua perna e fecha os olhos. Ânimo +6',
           );
         },
       });

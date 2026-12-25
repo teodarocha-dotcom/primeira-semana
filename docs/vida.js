@@ -281,7 +281,7 @@ function ondeDay() {
   return 'cama';
 }
 // a Pipoca: na rua com alguém, dormindo na caminha ou solta pela casa
-/* a cadela da pousada: de manhã fica de olho na mesa do café, depois acompanha quem chega, faz a sesta no sol,
+/* Maya, a cadela da pousada: de manhã fica de olho na mesa do café, depois acompanha quem chega, faz a sesta no sol,
    no fim da tarde vê o movimento da calçada e à noite deita na frente da recepção */
 const CAD = { x: 994, f: -1, w: 0, pose: 'senta', T: -9, par: 0 };
 const cadelaNaRua = () => S.t >= 930 && S.t < 1080 && !chuva();

@@ -606,7 +606,7 @@ function cadeiraBar(x, f = 1) {
   R(c, -17.5, FL - 70, 5, 18, 2, '#f2c230');
   c.restore();
 }
-// A cadela da pousada: vira-lata preta, grande e magra, de perna comprida, barriga funda e rabo fino.
+// Maya, a cadela da pousada: vira-lata preta, grande e magra, de perna comprida, barriga funda e rabo fino.
 // pose: 'anda' (padrão, em pé), 'senta' ou 'deita'; w é a fase do passo; feliz abana o rabo e põe a língua de fora; zz dorme
 function cadela(x, y, f = 1, o = {}) {
   const pr = '#1d1c22',
@@ -2350,7 +2350,7 @@ function pousadaFachada(n) {
   primaveraBranca(242, FL - 64, 78, 10, n, 1);
   primaveraBranca(412, FL - 64, 78, 10, n, 4);
   portalPousada(x, n, 0);
-  // no fim da tarde, a cadela deita na calçada para ver o movimento
+  // no fim da tarde, a Maya deita na calçada para ver o movimento
   if (cadelaNaRua()) {
     const dx = x + 58,
       car = CAD.car && T < CAD.car.t0 + CAD.car.d;
@@ -2359,7 +2359,7 @@ function pousadaFachada(n) {
       CAD.car = { t0: T, d: 3.4 };
       S.an = cl(S.an + 4, 0, 100);
       pop('an', 4);
-      toast('A Pipoca e a cadela da pousada se cheiram, de rabo abanando. Ânimo +4', 3800);
+      toast('A Pipoca e a Maya, a cadela da pousada, se cheiram de rabo abanando. Ânimo +4', 3800);
     }
     cadela(dx, FL - 4, -1, car ? { pose: 'senta', feliz: 1 } : { pose: 'deita' });
   }
@@ -4088,7 +4088,7 @@ const SC = {
       { x: RUA.pousada, l: 'Entrar na Pousada Bougainville', h: -176, f: () => entraPousada() },
       {
         x: RUA.pousada + 58,
-        l: 'Fazer carinho na cadela da pousada',
+        l: 'Fazer carinho na Maya, da pousada',
         h: -52,
         solto: 1,
         if: () => cadelaNaRua(),
@@ -5628,7 +5628,7 @@ const SC = {
     ],
   },
   // Pousada Bougainville: na rua do Téo, meia quadra antes da casa. Quem atende são o Vinci e a Sil;
-  // quem manda é a cadela preta, grande e magra.
+  // quem manda é a Maya, a cadela preta, grande e magra.
   pousada: {
     w: POU.fim,
     mus: 'parque',
@@ -5710,7 +5710,7 @@ const SC = {
         get x() {
           return CAD.x;
         },
-        l: 'Fazer carinho na cadela',
+        l: 'Fazer carinho na Maya',
         h: -62,
         solto: 1,
         if: () => cadelaFase() != 'rua',

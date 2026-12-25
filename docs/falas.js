@@ -592,14 +592,14 @@ const SENTA = {
     'A máquina de café chia. É quase um riff.',
   ],
   pousada: [
-    'A cadela não tira o olho do seu pão. Pisca devagar, por educação.',
+    'A Maya não tira o olho do seu pão. Pisca devagar, por educação.',
     'Uma flor branca da primavera cai dentro do pires.',
     'A Sil passa com a garrafa térmica e completa a xícara sem perguntar.',
     'No chalé 2, um hóspede vira a página e esquece o café esfriando.',
     'O Vinci varre as folhas da pedra São Tomé. O vento devolve metade.',
     'Um bem-te-vi pousa no pergolado e confere o bolo de longe.',
     'O sol entra de lado pelas folhas da bananeira e risca a mesa.',
-    'A cadela suspira, deita o queixo na pata e continua de olho.',
+    'A Maya suspira, deita o queixo na pata e continua de olho.',
   ],
   serra: [
     'Um caminhoneiro conta a mesma história para o café.',
@@ -619,7 +619,7 @@ const REC = [
   ['Kaikin', 'Quinta tem Queens. Leva o taco que você não tem.'],
   ['Maryjene', 'Foto dos três dormindo em cima do amplificador. Não, não tem como tirar eles de lá.'],
   ['Anthrax', 'Achei a fita daquele show de 89. Levo pro Queens no sábado.'],
-  ['Sil, da pousada', 'Hoje tem bolo de fubá no café. A cadela já está de plantão do lado da mesa.'],
+  ['Sil, da pousada', 'Hoje tem bolo de fubá no café. A Maya já está de plantão do lado da mesa.'],
   ['Lu, da Lado B', 'Separei um compacto raro. Não mostro para ninguém antes de você.'],
   [
     'Vinci, da pousada',

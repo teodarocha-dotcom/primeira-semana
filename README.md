@@ -14,7 +14,7 @@ No modo livre, as histórias dos pacientes continuam: novos capítulos, altas e 
 
 Em casa moram a Day, professora de inglês que dá aula ali mesmo, e a Pipoca, que pede passeio de coleira. Na esquina fica o Bar do Russo, um boteco de azulejo, mesa de ferro e cerveja de garrafa (só depois do expediente, e quem bebe não pilota).
 
-Meia quadra antes de casa, na mesma rua, fica a **Pousada Bougainville**: chalés amarelos de telha de barro, varanda de madeira, quintal de pedra São Tomé e primavera branca. Quem atende são o Vinci e a Sil; quem manda é a cadela preta, grande e magra, que acompanha as visitas pelo quintal, faz a sesta no sol e, no fim da tarde, deita na calçada. Dá para tomar o café da manhã no deck até 10h30 (vale como o café sentado do dia), deitar na rede e fazer carinho nela.
+Meia quadra antes de casa, na mesma rua, fica a **Pousada Bougainville**: chalés amarelos de telha de barro, varanda de madeira, quintal de pedra São Tomé e primavera branca. Quem atende são o Vinci e a Sil; quem manda é a Maya, a cadela preta, grande e magra, que acompanha as visitas pelo quintal, faz a sesta no sol e, no fim da tarde, deita na calçada. Dá para tomar o café da manhã no deck até 10h30 (vale como o café sentado do dia), deitar na rede e fazer carinho nela.
 
 A turma do Téo se junta no **Queens Pub**, um porão na Av. Rei Pelé: o Kaikin (magro, camiseta preta de banda, xadrez amarrado na cintura e tênis de lona), o Anthrax (cabelo comprido grisalho e óculos) e a Maryjene (loira roqueira de óculos, com três gatos no colo). Eles aparecem de quinta a sábado depois das 19h; nas outras noites o Anthrax fica sozinho no balcão. Dá para sentar na mesa da turma, fazer carinho nos gatos e jogar sinuca.
 

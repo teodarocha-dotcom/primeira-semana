@@ -622,7 +622,7 @@ const GENTE = {
     oi: [
       'Ô, vizinho! Chega mais, que o portão está aberto.',
       'Bom dia, Téo! A casa é sua.',
-      'Olha o doutor aí. Veio pelo café ou pela cadela?',
+      'Olha o doutor aí. Veio pelo café ou pela Maya?',
     ],
     tchau: ['Vai pela sombra, vizinho. E volta.', 'Até mais, Téo. Um abraço na Day.'],
     ab: 'Como anda a pousada, Vinci?',
@@ -633,7 +633,7 @@ const GENTE = {
         ['Vem gente de longe?', 'Vem. Chega pela estrada, pergunta do Rei e fica pelo café da Sil.'],
       ],
       [
-        'Quem recebe o hóspede aqui é a cadela. Eu só entrego a chave.',
+        'Quem recebe o hóspede aqui é a Maya. Eu só entrego a chave.',
         ['Ela é magra assim mesmo?', 'Come bem e corre o quintal o dia inteiro. É magra de feliz.'],
         ['E ela gosta de visita?', 'Gosta. Segue a pessoa até a porta do chalé e ainda confere se entrou.'],
       ],
@@ -647,7 +647,7 @@ const GENTE = {
   sil: {
     oi: [
       'Oi, Téo! Já tomou café hoje?',
-      'Entra, entra. A cadela já avisou que você estava chegando.',
+      'Entra, entra. A Maya já avisou que você estava chegando.',
       'Olha quem veio! Fica um pouco.',
     ],
     tchau: ['Vai com Deus. Manda um beijo para a Day.', 'Tchau, meu bem. Aparece mais.'],
