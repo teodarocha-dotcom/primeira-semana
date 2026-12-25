@@ -9,14 +9,17 @@ let TV = false,
   fcEspera = 0, // não aceita confirmação antes deste instante: evita resposta dada sem querer
   travaTela = null,
   tvTentou = 0;
+// O modo TV vale só enquanto a página está aberta. Gravado, ele voltava ligado numa visita seguinte,
+// com a tela inteira servindo de controle e sem as setas: quem só queria jogar no celular achava que o jogo tinha travado.
 try {
-  TV = localStorage.getItem('rockpsi-tv') == '1';
+  localStorage.removeItem('rockpsi-tv');
 } catch {}
 document.body.classList.toggle('tv', TV);
 
 /* foco: quais botões existem na tela de cima e qual está escolhido */
 function focoRaiz() {
   if (!$('ov').hidden) return $('box');
+  if (!$('esc').hidden) return $('esc');
   if (!$('intro').hidden) return $('intro');
   if (!$('title').hidden) return $('title');
   return null;
@@ -77,6 +80,7 @@ function navega(k) {
     return true;
   }
   if (k == 'b') {
+    if (r.id == 'esc') return (fechaMenu(), true);
     const e = r.querySelector('#guarda') || (r.id == 'intro' && $('ipula'));
     if (e) e.click();
     return true;
@@ -126,6 +130,8 @@ const TECLA = {
   rep = {};
 function ramo(k) {
   const r = focoRaiz();
+  // com o menu de falas aberto, andar para os lados fecha o menu e segue o passeio
+  if (r && r.id == 'esc' && (k == 'l' || k == 'r')) return 't';
   if (r && P.ctl && P.ctl[k]) return 'm';
   return r && !soTeclas(r) ? 'n' : 't';
 }
@@ -189,6 +195,7 @@ addEventListener(
       ],
       r = focoRaiz();
     if (!k || !r || soTeclas(r) || P.ctl || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (r.id == 'esc' && (k == 'l' || k == 'r')) return;
     // botão já escolhido com Tab: Enter e espaço seguem o caminho normal do navegador
     if (k == 'a' && document.activeElement && focaveis(r).includes(document.activeElement)) return;
     e.preventDefault();
@@ -334,9 +341,6 @@ document.addEventListener('visibilitychange', () => {
 });
 function tvLiga(on) {
   TV = !!on;
-  try {
-    localStorage.setItem('rockpsi-tv', TV ? '1' : '0');
-  } catch {}
   document.body.classList.toggle('tv', TV);
   tvTentou = 1;
   if (TV) tvTela();
@@ -436,7 +440,7 @@ tvRotulo();
     attributes: true,
     attributeFilter: ['class', 'disabled', 'hidden'],
   });
-  for (const k of ['ov', 'title', 'intro', 'cont', 'novo', 'livre', 'ivolta', 'inm'])
+  for (const k of ['ov', 'title', 'intro', 'cont', 'novo', 'livre', 'ivolta', 'inm', 'esc'])
     mo.observe($(k), { attributes: true, attributeFilter: ['hidden', 'class'] });
   mo.observe($('itx'), { childList: true });
   ve();

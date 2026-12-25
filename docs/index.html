@@ -56,12 +56,13 @@ h1,h2{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;margin:0}
 .st{display:block;font-style:normal;font-size:12.5px;font-weight:800;margin-top:3px}.tg{display:inline-block;font-style:normal;font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;background:#0f6b681c;color:var(--teal);border-radius:7px;padding:2px 7px;margin-right:7px;vertical-align:1px}.msg .eco{display:block;font-size:12px;font-weight:700;opacity:.62;margin-top:4px}.st.boa{color:var(--teal)}.st.fria{color:#b3261e}.cel .msg.pac2{background:#f6d98a}
 #pad.so #L,#pad.so #R{display:none}
 #toast{position:absolute;top:calc(max(10px,var(--st)) + 104px);left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:14px;padding:9px 16px;font-weight:700;width:max-content;max-width:calc(100% - 24px);text-align:center;opacity:0;transition:opacity .25s;pointer-events:none}
-#toast.on{opacity:1}#fade{position:absolute;inset:0;background:#0b2f33;opacity:0;pointer-events:none;transition:opacity .35s}#fade.on{opacity:1}
+#esc{position:absolute;left:calc(12px + var(--sl));right:calc(12px + var(--sr));bottom:calc(16px + var(--sb));display:grid;gap:6px;z-index:4}#esc button{background:#fff;border:2px solid var(--ink);border-radius:17px 17px 5px 17px;padding:8px 14px;min-height:44px;font:700 15px/1.25 Nunito,sans-serif;text-align:left;color:var(--ink);box-shadow:0 3px 0 #0003;animation:entra .22s both}#esc button:nth-child(2){animation-delay:.04s}#esc button:nth-child(3){animation-delay:.08s}#esc button:nth-child(4){animation-delay:.12s}#esc button:nth-child(5){animation-delay:.16s}#esc button.fl{background:#fff1c2}#esc button.ac{border-radius:15px}#esc button.go{background:var(--sun)}#esc button:active{transform:translateY(3px);box-shadow:0 0 0 #0003}#esc small{display:block;font:800 11.5px/1.2 Nunito,sans-serif;color:#7a5a3a;margin-top:2px}#esc button.x{justify-self:center;min-height:34px;padding:5px 18px;border-radius:14px;border-color:transparent;background:#2b2320d9;color:#fff6e6;font-size:13.5px;text-align:center;box-shadow:none}#pad.esc button{visibility:hidden;pointer-events:none}@media(orientation:landscape) and (max-height:520px){#esc{left:auto;width:min(320px,46vw);gap:5px;bottom:calc(10px + var(--sb))}#esc button{min-height:38px;padding:5px 12px;font-size:14px}#esc button.x{min-height:28px}}#toast.on{opacity:1}#fade{position:absolute;inset:0;background:#0b2f33;opacity:0;pointer-events:none;transition:opacity .35s}#fade.on{opacity:1}
 </style>
 <div id="hud" hidden><span id="clock"></span><span id="en"><span class="mt">Energia<span class="bar"><i id="fill"></i></span></span><span class="mt">Ânimo<span class="bar"><i id="anim"></i></span></span></span><span id="money"></span><button id="ag" aria-label="Abrir celular">Celular</button></div>
 <div id="pad" hidden><button id="L" aria-label="Andar para a esquerda"><svg viewBox="0 0 24 24"><path d="M17 3v18L4 12z"/></svg></button><button id="R" aria-label="Andar para a direita"><svg viewBox="0 0 24 24"><path d="M7 3v18l13-9z"/></svg></button><button id="A" disabled>Ação</button></div>
 <button id="guia" hidden aria-label="Próximo passo"><svg viewBox="0 0 24 24"><path d="M4 9.5h9V4l8 8-8 8v-5.5H4z"/></svg><span id="gtxt"></span></button>
 <div id="bat" hidden></div>
+<div id="esc" hidden></div>
 <div id="toast" role="status"></div>
 <div id="rxs" role="status"></div>
 <div id="ctr" hidden><div class="ctop"><span id="cst"></span><button id="cdet" data-direto="1" aria-label="Detalhes da ligação">i</button><button id="cpara" data-direto="1">Parar</button></div><ul id="cpas"></ul><button id="crel" data-direto="1" hidden>Tocar aqui e escolher a mesma TV de novo</button><div class="czl"><i><b></b></i><strong>Deslize</strong><small>para os lados: anda<br>para cima e para baixo: escolhe</small></div><div class="czr"><i id="cab">Agir</i><small>toque em qualquer ponto deste lado</small></div><p class="cdica">Na rua, deslizar para baixo abre o celular do jogo.</p></div>
@@ -230,7 +231,7 @@ CanvasRenderingContext2D.prototype.roundRect || (CanvasRenderingContext2D.protot
 <script src="falas.js"></script>
 <script src="vida.js"></script>
 <script src="estrada.js"></script>
-<script src="missoes.js"></script><script src="jogo.js"></script>
+<script src="missoes.js"></script><script src="prosa.js"></script><script src="jogo.js"></script>
 <script src="controle.js"></script>
 <script src="elo.js"></script>
 </body></html>

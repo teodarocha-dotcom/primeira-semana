@@ -12,7 +12,9 @@ Em casa moram a Day, professora de inglês que estuda para concurso, e a Pipoca,
 
 A cidade é inspirada no centro de Três Corações, sem copiar rua por rua. A rua principal corre de oeste a leste: a casa, a padaria, o CAPS, a **Praça Pelé** (triangular, com o bronze, o Bar do Russo e a Casa da Cultura com o Museu Terra do Rei), o largo da Matriz azul e branca (piso xadrez só do lado de dentro), a Ponte dos Boiadeiros sobre o Rio Verde, com capivaras, o Parque Dondinho e a saída pela Fernão Dias rumo à serra de São Thomé. Da Praça Pelé sai o **Calçadão da 18**, só para pedestres, com a loja de discos e o armarinho; ele chega à Av. Getúlio Vargas, onde fica o Café do Pedrinho (parede amarela, quatro portas altas, de frente para o Comercial Iabrudi), e termina na **Praça Odilon Rezende**, a do coreto, da fonte luminosa e da banda no domingo. Os imóveis têm vão entre si: muros com primavera, portões, árvores, orelhão. A planta fica em `RUA` e `CALC`, no `mundo.js`.
 
-**Verossimilhança.** O que ele compra aparece na mão: a pipoca vai no saquinho e some em mordidas, o pastel, a tangerina, o café no copinho; sacola da feira, disco e vaso seguem com ele até em casa.
+**Prosa.** Perto de qualquer pessoa, o botão de ação abre o que dizer: um cumprimento, uma prosa em que a pessoa conta algo e ele escolhe o que responder, e o pedido do lugar (o pão, o espresso, o prato do dia). As falas aparecem em balões na própria cena. Quem passa na rua responde, para e se vira; a cidade vai do “moço” ao “doutor” e, com o tempo, ao “Téo”. Fora do CAPS, quem é atendido só recebe um aceno: quem decide puxar conversa é a pessoa. A Day responde conforme a hora e o lugar.
+
+**Verossimilhança.** O que ele compra aparece na mão e segue regras: a pipoca vai no saquinho e some em mordidas; louça não passa da porta de onde foi servida; ninguém pilota comendo (a última mordida vem antes do capacete) e a sacola vai para o baú do banco da moto; no trabalho e no bar a sacola fica guardada; para tocar, atender, cozinhar ou dormir, as mãos ficam livres. Sacola da feira, disco e vaso seguem com ele até em casa.
 
 **Vontade de voltar.** Ao acordar, o jogo mostra o que o dia anterior rendeu (vínculo, dinheiro, experiência) e o que o dia promete, com a conta de sexta em contagem. O guia da cidade registra dez lugares de verdade: cada um, na primeira visita, rende um fato de Três Corações e experiência, e o mapa do celular mostra quantos faltam.
 
@@ -37,6 +39,7 @@ Roda direto no navegador, sem instalar nada e sem servidor: é só HTML, JavaScr
   - `gente.js`: personagens e retratos.
   - `mundo.js`: cenários (casa, rua com a Praça Pelé e a Matriz, Calçadão da 18 e Praça Odilon Rezende, interior da Matriz, Casa da Cultura, CAPS, café, padaria, loja de discos, boteco, bar e feira), a Pipoca, moto e trilha do mirante.
   - `conversa.js`: cena das conversas.
+  - `prosa.js`: falar com as pessoas da cidade (balões, escolhas de fala, cumprimentos e prosas de cada um).
   - `missoes.js`: as missões, a experiência, os níveis e a aba Missões do celular.
   - `vida.js`: efeitos visuais, encontros pela cidade e o mundo reagindo aos vínculos.
   - `estrada.js`: a viagem de moto pela estrada (desvio entre pista e acostamento) e as paradas a pé: café, mirante, eletroposto e praia.

@@ -50,6 +50,9 @@ const novo = () => ({
   fa: {},
   xp: 0,
   mseg: '',
+  // gente: quantos dias já cumprimentou cada um (e quantos desconhecidos), e em que prosa está com cada um
+  oi: {},
+  pz: {},
   // guia da cidade (lugares conhecidos) e a caixinha do consultório
   lg: {},
   cx: 0,
@@ -154,7 +157,17 @@ function hud() {
 // Avisos. Cada tipo tem um jeito tirado do mundo do jogo:
 // bilhete colado com fita (o padrão: o que aconteceu), placa de rua (horário, lugar fechado, "já foi"),
 // placa amarela de estrada (perigo), balão (fala de alguém), bolha do celular (recado) e patch de banda (pequena vitória)
-let tt;
+let tt,
+  tForte = 0,
+  tf;
+// avisos que esperam a vez: [texto, ms, tipo]
+const TFILA = [];
+function proxAviso() {
+  if (!TFILA.length || performance.now() < tForte) return;
+  const i = TFILA.findIndex((q) => q[2] != 'lug');
+  if (i >= 0) return toast(...TFILA.splice(i, 1)[0]);
+  if (!$('toast').classList.contains('on')) toast(...TFILA.shift());
+}
 const PLACA =
     /abre |abre\.|fechad|fechou|funciona|Fim de semana|^Já |^Hoje não|já foi|já está|já tem o|já foram|Acabaram|precisa de \d|venha com a moto|é às \d|na quinta|não dá\.|Dinheiro curto|exausto|não aguenta|por dia|[Pp]or hoje|de dia\.|guardou|perdida|quinta, sábado|às 20h|acabou\.|Amanhã cedo|não pilota|ainda atende/,
   ALERTA = /Obras na pista|Obstáculo à frente|Última chance|Quase acordou|Bateria baixa/,
@@ -163,7 +176,18 @@ const PLACA =
   FONE =
     '<svg viewBox="0 0 24 24"><path d="M8 1.5h8a2.5 2.5 0 0 1 2.5 2.5v16a2.5 2.5 0 0 1-2.5 2.5H8A2.5 2.5 0 0 1 5.5 20V4A2.5 2.5 0 0 1 8 1.5Zm0 3v13h8v-13Zm4 14.2a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2Z"/></svg>';
 function toast(s, ms = 2800, tp) {
-  const el = $('toast');
+  const el = $('toast'),
+    agora = performance.now(),
+    leve = tp == 'lug' || tp == 'leve';
+  if (tp == 'leve') tp = undefined;
+  // um aviso forte tem um tempo de leitura garantido; tempero só entra com a tela livre
+  if (agora < tForte || (leve && el.classList.contains('on'))) {
+    if (leve) {
+      // o fato do lugar espera a vez (um só); o sino desiste
+      if (tp == 'lug' && !TFILA.some((q) => q[2] == 'lug')) TFILA.push([s, ms, tp]);
+    } else if (TFILA.length < 4 && !TFILA.some((q) => q[0] == s)) TFILA.push([s, ms, tp]);
+    return;
+  }
   s = aspas(String(s));
   // ganhos de energia e ânimo saem do texto e viram etiquetas com a cor da barra
   let chips = '';
@@ -203,7 +227,14 @@ function toast(s, ms = 2800, tp) {
   void el.offsetWidth;
   el.classList.add('on');
   clearTimeout(tt);
-  tt = setTimeout(() => el.classList.remove('on'), ms);
+  clearTimeout(tf);
+  const forte = tp == 'mis' || tp == 'vit' || /^Novo nível/.test(s);
+  tForte = forte ? agora + Math.min(ms, 2600) : 0;
+  if (forte) tf = setTimeout(proxAviso, Math.min(ms, 2600) + 30);
+  tt = setTimeout(() => {
+    el.classList.remove('on');
+    setTimeout(proxAviso, 280);
+  }, ms);
 }
 const CHAVE = 'rockpsi';
 // avisa quando uma pequena vitória é conquistada: uma de cada vez, um instante depois do que a causou
@@ -268,6 +299,8 @@ function abre(html, mid) {
       ],
       { duration: 260, easing: 'cubic-bezier(.2,.9,.3,1.15)' },
     );
+  // um cartão por cima da cena fecha o menu de falas que estivesse aberto
+  fechaMenu();
   mode = 'ui';
   P.alvo = null;
   $('toast').classList.remove('on');
@@ -354,9 +387,13 @@ async function fade(f) {
 async function go(sc, x) {
   keys = {};
   P.alvo = null;
+  fechaMenu();
+  P.papo = null;
   snd(200, 0.12, 'triangle', 0.08, 120);
   await fade(() => {
     if (P.r) S.moto.x = vagaMoto(S.moto.x);
+    maoNaPorta(S.sc, sc);
+    calaTodos();
     S.sc = sc;
     S.x = x;
     cam = -1e4;
@@ -451,6 +488,7 @@ async function session(w) {
   // fim de semana (ou virada do dia com você ainda lá dentro): ninguém marcado
   if (!TALK[k]) return toast(w == 'caps' ? 'Hoje não tem atendimento marcado.' : 'Hoje não tem sessão marcada.');
   if (faltaHoje(w)) return falta(w);
+  largaMao();
   // a ordem dos encontros: sessões da história, capítulos novos, retornos e, com vínculo firme, a alta
   const n = S.nt[k] || 0,
     T0 = TALK[k].length,
@@ -613,6 +651,7 @@ async function visita() {
   if (wd() != 3 || S.t < 480 || S.t > 1080) return toast('Casa da Dona Lurdes. A visita é na quinta, das 8h às 18h.');
   if (S.done.vis) return toast('A visita de hoje já foi feita.');
   if (cansado(10)) return;
+  largaMao();
   local = 'visita';
   const vl = VIS[Math.floor(S.day / 7) % VIS.length],
     p = await conversa(vl, 'sonia');
@@ -632,6 +671,7 @@ async function visita() {
 function cook() {
   if ((S.done.eat || 0) >= 2) return toast('Já comeu bem hoje.');
   if (caro(8)) return;
+  largaMao();
   // com a Day em casa e fora da aula, o jantar é a dois
   const dois = ['cafe', 'estudo', 'cama'].includes(ondeDay());
   S.done.eat = (S.done.eat || 0) + 1;
@@ -654,6 +694,7 @@ function regar() {
 }
 function guitar() {
   if (!once('gui', 'Os vizinhos pediram uma pausa.')) return;
+  largaMao();
   [40, 43, 45, 40, 43, 46, 45].forEach((m, i) => setTimeout(() => Som.gt(m, 0.45), i * 230));
   P.gt = T + 2.4;
   P.f = 1;
@@ -685,6 +726,7 @@ async function bed() {
       [{ t: 'Dormir até amanhã', go: 1 }, 'Cochilar uma hora (energia +8)', 'Ainda não'],
     );
   fecha();
+  if (i < 2) largaMao();
   if (i == 1) {
     if (!once('nap', 'Um cochilo por dia já está bom.')) return;
     fade(() => gasta(60, 8, 4)).then(() => (mode = 'walk'));
@@ -701,37 +743,68 @@ function banca(k) {
   const q = { fvn: 'disco', fcr: 'croche', fpl: 'planta' }[k];
   if (q) come(q);
 }
-/* O que ele compra vai na mão. Comida some em mordidas (n), bebida em goles; sacola, disco e vaso vão com ele até em casa. */
+/* O que ele compra vai na mão, e o mundo tem regra para isso.
+   Comida some em mordidas (n), bebida em goles. Louça (louca) é do lugar: não passa da porta.
+   Sacola, disco, muda e pão (leva) vão com ele até em casa: na mão a pé, no baú do banco quando ele pilota.
+   Comida tem preferência na mão; a sacola volta a aparecer quando a comida acaba. */
 const MAO = {
-  pipoca: { n: 8, som: 980, cor: '#fff8dc' },
-  pastel: { n: 5, som: 520, cor: '#e0a94e' },
-  fruta: { n: 4, som: 300, cor: '#f0921e' },
-  queijo: { n: 3, som: 260 },
-  paoq: { n: 3, som: 300 },
-  prato: { n: 5, som: 620 },
-  copinho: { n: 3, bebe: 1 },
-  xic: { n: 3, bebe: 1 },
-  coco: { n: 5, bebe: 1 },
-  sacola: { leva: 1, baixo: 1 },
-  disco: { leva: 1, baixo: 1 },
-  croche: { leva: 1, baixo: 1 },
-  planta: { leva: 1 },
-  pao: { leva: 1 },
+  pipoca: { n: 8, som: 980, cor: '#fff8dc', nm: 'da pipoca' },
+  pastel: { n: 5, som: 520, cor: '#e0a94e', nm: 'do pastel' },
+  fruta: { n: 4, som: 300, cor: '#f0921e', nm: 'da fruta' },
+  queijo: { n: 3, som: 260, nm: 'do queijo' },
+  paoq: { n: 3, som: 300, nm: 'do pão de queijo' },
+  prato: { n: 5, som: 620, louca: 1 },
+  copinho: { n: 3, bebe: 1, nm: 'do café' },
+  xic: { n: 3, bebe: 1, louca: 1 },
+  coco: { n: 5, bebe: 1, nm: 'da água de coco' },
+  sacola: { leva: 1, baixo: 1, nm: 'Sacola' },
+  disco: { leva: 1, baixo: 1, nm: 'Disco' },
+  croche: { leva: 1, baixo: 1, nm: 'Embrulho' },
+  planta: { leva: 1, nm: 'Muda' },
+  pao: { leva: 1, nm: 'Pão' },
 };
+const AOARLIVRE = ['street', 'praca', 'feira'];
 function come(k, depois) {
   const q = MAO[k];
   if (!q) return;
-  P.mao = { k, n: q.n || 0, t: T + 1.2, T0: T, depois };
+  if (q.leva) {
+    P.leva = k;
+    P.levaSc = S.sc;
+  } else P.mao = { k, n: q.n || 0, t: T + 1.2, T0: T, depois };
+}
+// larga o que tem na mão quando a situação pede. Devolve o que era, para quem quiser contar
+function largaMao() {
+  const m = P.mao;
+  if (!m) return null;
+  P.mao = null;
+  // a fruta e o queijo da feira vêm com sacola e copinho: comeu depressa, o resto continua com ele
+  if (m.depois && MAO[m.depois]?.leva) {
+    P.leva = m.depois;
+    P.levaSc = S.sc;
+  }
+  return m.k;
+}
+// ao trocar de lugar: louça fica onde foi servida; comida de rua não entra em lugar fechado (em casa, pode)
+function maoNaPorta(de, para) {
+  const m = P.mao;
+  if (
+    m &&
+    (MAO[m.k].louca || !((AOARLIVRE.includes(de) || de == para) && (AOARLIVRE.includes(para) || para == 'home')))
+  )
+    largaMao();
 }
 // uma mordida de cada vez: a mão sobe, faz barulho de comida, caem uns farelos, e o saquinho vai esvaziando
+// no trabalho, no bar ou no café, a sacola fica guardada: só aparece na mão ao ar livre e na loja onde foi comprada
+const levaVis = () =>
+  P.leva && (AOARLIVRE.includes(S.sc) || S.sc == P.levaSc) ? [P.leva, 0, MAO[P.leva].baixo ? 1 : 0] : 0;
 function maoAnda() {
   const m = P.mao;
-  if (!m) return 0;
+  // em casa, o que veio da rua vai para o lugar: pão na mesa, disco na estante, muda na janela
+  if (P.leva && S.sc == 'home') P.leva = null;
+  if (!m) return levaVis();
   const q = MAO[m.k];
   let u = 0;
-  if (q.leva) {
-    if (S.sc == 'home' || T - m.T0 > 240) P.mao = null;
-  } else if (mode == 'walk' && !P.r) {
+  if (mode == 'walk' && !P.r) {
     const d = T - m.t;
     if (d > 0) {
       u = Math.sin(Math.min(1, d / 0.95) * Math.PI);
@@ -753,7 +826,7 @@ function maoAnda() {
       }
     }
   }
-  return P.mao ? [P.mao.k, P.mao == m ? u : 0, MAO[P.mao.k].baixo ? 1 : 0] : 0;
+  return P.mao ? [P.mao.k, P.mao == m ? u : 0, 0] : levaVis();
 }
 function feiraFruta() {
   if (S.done.ffr) return toast('“Leva mais nada não, doutor? Semana que vem tem caqui.”');
@@ -1175,6 +1248,7 @@ function sino(h) {
         ? 'Meio-dia no sino da Matriz. Os pombos nem se mexem.'
         : 'O sino da Matriz bate ' + (h % 24 == 0 ? 'meia-noite' : W[k]) + '.',
     3600,
+    'leve',
   );
 }
 function entra(sc, a, b, msg) {
@@ -1206,6 +1280,7 @@ function correr() {
   if (S.done.run) return toast('As pernas pedem descanso.');
   if (cansado(20)) return;
   S.done.run = 1;
+  largaMao();
   gasta(30, -8, 16);
   good();
   toast('Três voltas no lago. Energia −8, ânimo +16');
@@ -1231,6 +1306,7 @@ function pedal() {
   if (S.done.ped) return toast('Uma volta por dia, avisa a placa.');
   if (caro(12)) return;
   S.done.ped = 1;
+  largaMao();
   gasta(30, -4, 15, -12);
   good();
   toast('Um cisne amarelo e você. Ânimo +15');
@@ -1247,43 +1323,29 @@ function espresso() {
 /* sentar: o ritual de todo dia */
 /* Day e Pipoca */
 // onde a Day pode ser chamada, conforme o que ela está fazendo
-const DAYX = { cafe: 206, aula: 806, estudo: 806, cama: 590 },
+const DAYX = { cafe: 240, aula: 838, estudo: 838, cama: 556 },
+  DAYPX = { cafe: 206, aula: 801, estudo: 801, cama: 592 },
   // a nota do simulado sobe com as semanas e com a ajuda dele
   simulado = () => cl(52 + (S.dq || 0) * 2 + Math.floor(S.day / 7), 52, 97);
-async function day() {
-  const od = ondeDay();
-  if (od == 'aula') return toast('“One minute, love!” Ela aponta o fone: aula em andamento.', 3200);
-  local = 'home';
-  const i = await ask(
-    od == 'cafe'
-      ? S.t < 465
-        ? 'Good morning, love. O café está passado, e a Pipoca já me contou que você roncou.'
-        : 'Lunch break! Quinze minutos e eu volto para a Constituição.'
-      : od == 'estudo'
-        ? 'Estou no meio de um artigo, mas para você eu marco a página.'
-        : 'Fechei os livros por hoje. Senta aqui um pouco.',
-    ['Conversar um pouco', 'Tomar a matéria do concurso', 'Palavra do dia em inglês', 'Agora não'],
-    'day',
-    1,
-  );
-  if (i == 3) return fecha();
-  if (i == 1) return quizDay();
-  if (i == 2) return palavra();
-  if (S.done.dcv) {
-    fecha();
-    return toast('“Já contei o meu dia inteiro. Agora é a sua vez de falar.”');
-  }
-  S.done.dcv = 1;
-  S.dct = (S.dct || 0) + 1;
-  await ask(DAYL[(S.dct - 1) % DAYL.length], ['Continuar'], 'day', 1);
-  fecha();
-  gasta(10, 0, 6);
+// além do oi e da prosa, o que ele pode propor à Day
+const dayP = () => pes('day', DAYPX[ondeDay()] || 206, { y: ondeDay() == 'cafe' ? -118 : -104 });
+function dayOps() {
+  if (ondeDay() == 'cama') return [];
+  return [
+    {
+      t: 'Bora estudar um pouco?',
+      fala: 1,
+      f: () =>
+        menu([
+          { t: 'Tomar a matéria do concurso', f: () => quizDay() },
+          { t: 'Aprender a palavra do dia em inglês', f: () => palavra() },
+        ]),
+    },
+  ];
 }
 async function palavra() {
-  if (S.done.ing) {
-    fecha();
-    return toast('“One word a day, love. Amanhã tem outra.”');
-  }
+  if (S.done.ing) return balao(dayP(), 'One word a day, love. Amanhã tem outra.');
+  local = 'home';
   const p = ING[(S.ing || 0) % ING.length];
   S.done.ing = 1;
   S.ing = (S.ing || 0) + 1;
@@ -1293,11 +1355,9 @@ async function palavra() {
 }
 // três questões por dia; cada acerto sobe um pouco a nota do simulado dela
 async function quizDay() {
-  if (S.done.dqz) {
-    fecha();
-    return toast('“Chega de questão por hoje. Minha cabeça virou gabarito.”');
-  }
-  if (cansado(8)) return fecha();
+  if (S.done.dqz) return balao(dayP(), 'Chega de questão por hoje. Minha cabeça virou gabarito.');
+  if (cansado(8)) return;
+  local = 'home';
   S.done.dqz = 1;
   fato('quiz');
   let ok = 0;
@@ -1587,6 +1647,8 @@ const livro = () => {
   return LIVROS[S.liv.i % LIVROS.length];
 };
 async function sentar() {
+  // senta de mãos livres: a xícara do balcão fica no balcão, a sacola vai para a cadeira ao lado
+  largaMao();
   const bar = S.sc == 'boteco',
     L = bar ? cardBar() : CARD[S.sc],
     ja = S.done['pe' + S.sc] || 0,
@@ -1707,29 +1769,22 @@ function levanta() {
   $('pad').classList.remove('so');
   save();
 }
-async function balcao() {
-  const i = await ask(
-    [
-      'Fornada saindo! Cuidado que queima.',
-      'Guardei um pão de queijo para o senhor.',
-      'Doutor, o senhor conserta gente? Conserta meu marido.',
-      'Todo dia aqui, hein? Gosto assim.',
-    ][S.day % 4],
-    [`Levar um pão para casa: R$ 5`, 'Vim sentar um pouco', 'Só dar bom dia'],
-    'neide',
-    1,
-  );
-  fecha();
-  if (i == 0) {
-    if (caro(5)) return;
-    if (!once('pao', 'O pão de hoje já está na mochila.')) return;
+// pedir o pão para levar: ele pede, a Dona Neide responde dali do balcão
+function paoLevar() {
+  const p = pes('neide', 206),
+    b = balao('eu', 'Me vê um pão pra levar, Dona Neide.'),
+    t = b.d * 0.6;
+  P.f = -1;
+  P.aceno = T + 1;
+  if (S.done.pao) return balao(p, 'O de hoje o senhor já levou, meu filho. Tá na mochila.', { t });
+  if (S.m < 5) return balao(p, 'Hoje tá faltando um troquinho, meu filho. Amanhã o senhor leva.', { t });
+  S.done.pao = 1;
+  balao(p, 'Tá quentinho, cuidado. Embrulhei no papel.', { t });
+  setTimeout(() => {
     gasta(5, 8, 3, -5);
     good();
-    toast('Pão quentinho embaixo do braço. Energia +8');
     come('pao');
-  }
-  if (i == 1) sentar();
-  if (i == 2 && once('bd', 'Bom dia de novo!')) (gasta(2, 0, 3), toast('Ânimo +3'));
+  }, 900);
 }
 async function garimpo() {
   const f = DISC.filter((d) => !S.disc.includes(d[0]));
@@ -1747,17 +1802,6 @@ async function garimpo() {
   good();
   toast('“' + f[i][1] + '” é seu! Ânimo +14');
   come('disco');
-}
-function lu() {
-  say(
-    [
-      'Guitarra boa é a que incomoda um pouquinho.',
-      'Dizem que o solo de “Estrada azul” foi gravado de primeira. Mentira, mas eu gosto.',
-      'Sábado tem palco aberto no Porão. Se você tocar, eu apareço.',
-      'Doutor, disco cura? Não? Então me vende uma sessão.',
-    ][S.day % 4],
-    'lu',
-  );
 }
 async function cabine() {
   const i = await ask('<h2>Cabine de escuta</h2>', [...DISC.map((d) => 'Ouvir “' + d[1] + '”'), 'Sair']);
@@ -1811,16 +1855,21 @@ async function superv() {
 function nair() {
   const f = [];
   const qm = LOOK[quem('caps')];
-  if (!S.done.acolh && qm) f.push('atendimento com ' + qm.n);
+  if (!S.done.acolh && qm) f.push('atendimento com ' + qm.n.split(',')[0]);
   if (!S.done.art) f.push('oficina de arte');
   if (!S.done.mus) f.push(wd() == 2 ? 'assembleia' : 'roda de música');
   if (!S.done.hor) f.push('horta');
   if (wd() == 3 && !S.done.vis) f.push('visita na casa da Dona Lurdes, depois da Matriz');
-  say(
+  const p = pes('nair', 196),
+    b = balao('eu', 'O que tem pra hoje, Nair?');
+  P.aceno = T + 1;
+  P.f = -1;
+  balao(
+    p,
     f.length
       ? 'Hoje ainda tem: ' + f.join(', ') + '. A gente fecha às 17h!'
-      : 'Tudo feito por aqui, doutor. Vai para casa descansar!',
-    'nair',
+      : 'Tudo feito por aqui, doutor. Vai pra casa descansar!',
+    { t: b.d * 0.6 },
   );
 }
 
@@ -1973,6 +2022,7 @@ cv.addEventListener('pointerdown', (e) => {
   if (mode == 'trip') return pula();
   if (mode == 'road') return desviaEstrada();
   if (mode != 'walk') return;
+  if (MENU) return fechaMenu();
   const r = cv.getBoundingClientRect(),
     wx = cam + (e.clientX - r.left) / KZ,
     wy = (e.clientY - r.top - KY) / KZ,
@@ -1990,6 +2040,20 @@ cv.addEventListener('pointerdown', (e) => {
         auto = s;
       }
     }
+    {
+      // tocou em alguém que passa: a pessoa repara, espera, e ele vai até ela
+      const sx = S.x;
+      S.x = wx;
+      const g = gentePerto(auto ? bd : 44);
+      S.x = sx;
+      if (g) {
+        const pt = pontoGente(g);
+        if (g.q) g.q.par = T + 6;
+        x = cl(pt.x - Math.sign(pt.x - S.x || 1) * 22, 16, sc.w - 16);
+        auto = { f: pt.f, if: () => Math.abs(val(g.x) - S.x) < 60 };
+        bd = Math.abs(pt.x - wx);
+      }
+    }
     if (S.sc == 'street' && Math.abs(S.moto.x - wx) <= bd) {
       x = S.moto.x;
       auto = { f: sobe };
@@ -2003,6 +2067,17 @@ function sobe() {
   if (S.pas) return toast('Com a Pipoca na coleira, a moto fica.');
   if (S.aco) return toast('Dona Lurdes não sobe em moto. “Nem amarrada, doutor.”');
   if (S.done.bebe) return toast('Bebeu, não pilota. A moto dorme aqui hoje, e você volta a pé.');
+  // ninguém pilota comendo: ele termina o que tem na mão, e a sacola vai para o baú do banco
+  const q = P.mao && MAO[P.mao.k],
+    antes = q
+      ? (q.bebe ? 'Último gole ' : 'Última mordida ') + (q.nm || '') + '. '
+      : P.leva
+        ? MAO[P.leva].nm + ' no baú do banco. '
+        : '';
+  if (q) {
+    q.bebe ? snd(240, 0.09, 'sine', 0.018, 180) : snd(q.som || 300, 0.035, 'square', 0.014, (q.som || 300) * 0.6);
+    largaMao();
+  }
   P.r = true;
   P.v = 0;
   S.x = S.moto.x;
@@ -2010,7 +2085,10 @@ function sobe() {
   snd(440, 0.1);
   setTimeout(() => snd(660, 0.15), 110);
   toast(
-    S.moto.bat < 1 ? 'Bateria zerada: vai no empurrão.' : 'Capacete ok. Bateria em ' + Math.round(S.moto.bat) + '%.',
+    antes +
+      (S.moto.bat < 1
+        ? 'Bateria zerada: vai no empurrão.'
+        : 'Capacete ok. Bateria em ' + Math.round(S.moto.bat) + '%.'),
   );
 }
 // Onde a moto está, em palavras, para quem acorda sem lembrar onde a deixou
@@ -2047,6 +2125,8 @@ function estaciona() {
   S.moto.f = P.f;
   P.r = false;
   P.v = 0;
+  // desce para a calçada, um passo atrás do guidão: ninguém fica em pé em cima da moto
+  S.x = cl(S.moto.x - 24 * (P.f || 1), 16, SC.street.w - 16);
   snd(330, 0.1, 'triangle', 0.08, 220);
   save();
   toast(S.moto.x < 330 ? 'Moto na frente de casa: hoje ela carrega.' : 'Moto estacionada.');
@@ -2175,7 +2255,7 @@ function celular() {
       ['off', 'Silêncio', 'só os sons do jogo'],
     ];
     h =
-      `<div class="cfg" style="margin:0 0 12px"><button id="bvol">Música: ${S.vol >= 1 ? 'alta' : S.vol >= 0.65 ? 'média' : 'baixa'}</button><button id="bsfx">Efeitos: ${S.sfx ? 'ligados' : 'desligados'}</button><button id="btv" style="grid-column:1/-1">Modo TV: ${TV ? 'ligado' : 'desligado'}</button></div><p class="sm">O que toca no seu fone:</p>` +
+      `<div class="cfg" style="margin:0 0 12px"><button id="bvol">Música: ${S.vol >= 1 ? 'alta' : S.vol >= 0.65 ? 'média' : 'baixa'}</button><button id="bsfx">Efeitos: ${S.sfx ? 'ligados' : 'desligados'}</button>${TV ? '<button id="btv" style="grid-column:1/-1">Modo TV ligado: tocar desliga</button>' : ''}</div><p class="sm">O que toca no seu fone:</p>` +
       l
         .map(
           (q) =>
@@ -2453,6 +2533,7 @@ const COR = [
   ['Rosa', '#c2417a', ['cor de chiclete', 'cor de buganvília']],
 ];
 function tela(extra = '', h = 300) {
+  largaMao();
   abre('<canvas id="mg"></canvas>' + extra, 1);
   const m = $('mg'),
     bw = m.clientWidth,
@@ -3156,6 +3237,7 @@ async function trilhaMoto() {
   );
   fecha();
   if (i) return;
+  largaMao();
   await fade(() => {
     const ob = [],
       no = [];
@@ -3743,7 +3825,8 @@ function size(manter) {
   cv._d = d;
   cam = manter === true ? c0 : -1e4;
 }
-let nErr = 0;
+let nErr = 0,
+  LIFT = 0;
 function frame(ts) {
   // com o jogo rodando na TV, o celular é só o controle: não desenha nada
   if (TX) return requestAnimationFrame(frame);
@@ -3879,7 +3962,7 @@ const marcaMis = (x, y) => {
       h: 'Como se joga',
       t:
         '<ul class="ctl"><li><span class="ck"><i><svg viewBox="0 0 10 10"><path d="M7.5 1 2 5l5.5 4z"/></svg></i><i><svg viewBox="0 0 10 10" class="dir"><path d="M7.5 1 2 5l5.5 4z"/></svg></i></span><span><b>Andar</b>Toque no cenário ou segure as setas.</span></li>' +
-        '<li><span class="ck"><i class="a">Ação</i></span><span><b>Agir</b>O botão vermelho mostra o que dá para fazer ali.</span></li>' +
+        '<li><span class="ck"><i class="a">Ação</i></span><span><b>Agir e falar</b>O botão vermelho mostra o que dá para fazer ali. Perto de gente, abre o que dizer.</span></li>' +
         '<li><span class="ck"><i class="g"><svg viewBox="0 0 10 10" class="dir"><path d="M7.5 1 2 5l5.5 4z"/></svg>Guia</i></span><span><b>Aviso dourado</b>No alto da tela: o próximo passo e para que lado ele fica.</span></li>' +
         '<li><span class="ck"><i>Celular</i></span><span><b>Celular</b>Agenda do dia, missões, recados e mapa.</span></li></ul>' +
         (matchMedia('(pointer:fine)').matches
@@ -3974,6 +4057,11 @@ function quadro(ts) {
     mode == 'title'
       ? H * vitFL() - FL * kz
       : oy + FL * sk - FL * kz - (Z - 1) * H * 0.12 + (naPista() && !D && mode != 'title' && H < W ? 42 * kz : 0);
+  {
+    const sobe = MENU && H > W ? Math.max(0, oy + FL * sk + 20 * sk - (H - 22 - $('esc').offsetHeight)) : 0;
+    LIFT = calm || Math.abs(sobe - LIFT) < 0.5 ? sobe : LIFT + (sobe - LIFT) * Math.min(1, dt * 10);
+    if (mode != 'title') KY -= LIFT;
+  }
   const sc = SC[S.sc];
   trilha();
   ambiente();
@@ -4044,11 +4132,21 @@ function quadro(ts) {
           near = s;
         }
       }
+      // gente solta na cena (passantes, conhecidos) disputa a vez com os pontos fixos: ganha quem está mais perto
+      // quem passa tem alcance maior que um ponto fixo, porque não fica parado esperando
+      const g = gentePerto(near ? bd : 56);
+      if (g) {
+        near = pontoGente(g);
+        bd = Math.min(34, Math.abs(near.x - S.x));
+      }
       if (S.sc == 'street' && Math.abs(S.moto.x - S.x) <= bd)
         near = { x: S.moto.x, l: 'Subir na moto', f: sobe, h: -96 };
     }
+    menuTick();
+    papoTick();
+    chamaTick();
     const A = $('A'),
-      l = near ? near.l : 'Ação';
+      l = MENU ? 'Fechar' : near ? rotulo(near) : 'Ação';
     if (A.textContent != l) {
       A.textContent = l;
       if (near && !calm)
@@ -4056,7 +4154,7 @@ function quadro(ts) {
           duration: 260,
         });
     }
-    A.disabled = !near;
+    A.disabled = !near && !MENU;
     hud();
     $('bat').hidden = !P.r;
     if (P.r)
@@ -4246,7 +4344,17 @@ function quadro(ts) {
       // parado há um tempo, ele ajeita os óculos, coça a barba, olha o celular ou se espreguiça
       const fora = rua || S.sc == 'praca',
         mao = P.gt > T || (fora && chuva()) ? 0 : maoAnda(),
-        solto = mode == 'walk' && !P.mv && !calm && !(P.festa > T) && !(P.gt > T) && !(fora && chuva()) && !mao;
+        solto =
+          mode == 'walk' &&
+          !P.mv &&
+          !calm &&
+          !(P.festa > T) &&
+          !(P.aceno > T) &&
+          !P.papo &&
+          !MENU &&
+          !(P.gt > T) &&
+          !(fora && chuva()) &&
+          !mao;
       if (!solto) {
         P.oc = 0;
         P.ges = null;
@@ -4267,7 +4375,7 @@ function quadro(ts) {
         env = e0 * e0 * (3 - 2 * e0);
       person(c, k, S.x, FL + 9 - (P.festa > T && !P.mv ? Math.abs(Math.sin((P.festa - T) * 8.2)) * 8 : 0), 1, {
         guit: P.gt > T && !P.mv && k == 'casa',
-        arm: P.festa > T && !P.mv ? 1 : 0,
+        arm: (P.festa > T || P.aceno > T) && !P.mv ? 1 : 0,
         f: P.f,
         walk: P.w,
         mv: P.mv,
@@ -4288,6 +4396,7 @@ function quadro(ts) {
     drawFx(dt);
     sc.frente?.();
     if ((rua || S.sc == 'praca') && chuva()) rain();
+    drawBaloes();
   }
   drawIris(d);
   if (P.fire) {
@@ -4297,7 +4406,7 @@ function quadro(ts) {
       click();
       vib(8);
       keys = {};
-      a.f();
+      a.x == null ? a.f() : usa(a);
     }
   }
   if (mode != 'walk' && mode != 'title' && !$('hud').hidden) hud();
@@ -4310,10 +4419,10 @@ function act() {
   else if (mode == 'sit') {
     click();
     levanta();
-  } else if (mode == 'walk' && near) {
+  } else if (mode == 'walk' && (near || MENU)) {
     click();
     keys = {};
-    near.f();
+    MENU ? fechaMenu() : usa(near);
   }
 }
 function hold(id, k) {
@@ -4336,6 +4445,15 @@ $('A').onpointerdown = (e) => {
 addEventListener('keydown', (e) => {
   if (e.target.tagName == 'INPUT') return;
   const k = e.key.toLowerCase();
+  if (MENU) {
+    // com as escolhas abertas: número escolhe, Enter pega a primeira, qualquer outra tecla fecha
+    if (/^[1-9]$/.test(k) || k == 'enter') {
+      e.preventDefault();
+      return escolhe(k == 'enter' ? 0 : +k - 1);
+    }
+    fechaMenu();
+    if (k == 'escape' || k == ' ') return e.preventDefault();
+  }
   if (k == 'arrowleft' || k == 'a') keys.l = 1;
   else if (k == 'arrowright' || k == 'd') keys.r = 1;
   else if (mode == 'road' && V && ['arrowup', 'w', 'arrowdown', 's'].includes(k)) {
@@ -4371,6 +4489,9 @@ addEventListener('pointerdown', () => {
 function start() {
   V = null;
   P.mao = null;
+  TFILA.length = 0;
+  tForte = 0;
+  P.leva = null;
   E = null;
   D = null;
   retomaViagem();

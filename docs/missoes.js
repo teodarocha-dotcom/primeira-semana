@@ -319,7 +319,7 @@ const MIS = [
       },
       {
         t: 'Ir à abertura da exposição, num sábado',
-        em: { sc: 'cultura', x: 480, l: 'Abertura da exposição' },
+        em: { sc: 'cultura', x: 480, l: 'Ir à abertura da exposição' },
         quando: () => wd() == 5,
         dica: 'abertura da exposição: sábado, na Casa da Cultura',
         ir: { sc: 'cultura', x: 480 },

@@ -1716,18 +1716,6 @@ const FILA = { caps: ['cida', 'wesley'], on: ['caio', 'helo'] },
 
 /* ---------- Day e Pipoca ---------- */
 // o que a Day diz quando você puxa conversa
-const DAYL = [
-  'How was your day, love? Pode responder em português. Hoje eu deixo.',
-  'Dei aula para um engenheiro que fala “dificulty” com tanta confiança que eu quase aceitei.',
-  'Faltam quarenta questões de Direito Administrativo e uma de paciência.',
-  'A Pipoca latiu no meio da aula. O aluno perguntou se era exercício de “listening”.',
-  'Li que concurseira boa dorme oito horas. Quem escreveu isso não tem edital aberto.',
-  'Você escuta os outros o dia inteiro. Quer que eu escute você um pouco? Em qualquer idioma.',
-  'Minha aluna de setenta anos aprendeu a dizer “I’m not old, I’m vintage”. Missão cumprida.',
-  'Se eu passar nesse concurso, a primeira coisa que eu compro é uma cadeira que não range.',
-  'Hoje caiu crase no simulado. Eu conheço a crase. A crase é que não me conhece.',
-  'Sábado tem Bar do Russo? Eu pago o torresmo. Você paga o resto.',
-];
 // palavra do dia: [expressão, o que a Day explica]
 const ING = [
   ['Saudade', 'Não tem tradução. O mais perto é “I miss you”, mas falta o resto todo.'],

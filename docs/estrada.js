@@ -2139,12 +2139,12 @@ const LX = 330,
     ],
     posto: [
       { x: LX - 41, l: 'Carregar a moto', h: -112, f: () => cargaPosto() },
-      { x: LX - 179, l: 'Lojinha', h: -112, f: () => lojinha() },
+      { x: LX - 179, l: 'Entrar na lojinha', h: -112, f: () => lojinha() },
       { x: LX, l: 'Sentar no banco', h: -70, f: () => bancoPosto() },
       { x: LX - 86, l: 'Puxar conversa', h: -104, f: () => prosa('frentista', -1) },
     ],
     praia: [
-      { x: LX - 25, l: 'Quiosque', h: -112, f: () => quiosque() },
+      { x: LX - 25, l: 'Pedir no quiosque', h: -112, f: () => quiosque() },
       { x: LX - 171, l: 'Descer para a areia', h: -112, f: () => go('praia', 70) },
       { x: LX + 26, l: 'Puxar conversa', h: -104, f: () => prosa('pescador', 1) },
     ],
@@ -2507,8 +2507,8 @@ SC.cafeserra = {
   ],
   spots: [
     { x: 46, l: 'Sair', h: -166, f: () => go('parada', LX - 39) },
-    { x: 226, l: 'Balcão', f: () => balcaoSerra() },
-    { x: 350, l: 'Fogão a lenha', h: -104, f: () => fogaoLenha() },
+    { x: 226, l: 'Pedir no balcão', f: () => balcaoSerra() },
+    { x: 350, l: 'Esquentar no fogão a lenha', h: -104, f: () => fogaoLenha() },
     { x: 440, l: 'Sentar', f: () => sentar() },
   ],
 };
@@ -2643,7 +2643,7 @@ SC.mirante = {
   },
   spots: [
     { x: 46, l: 'Voltar para a estrada', h: -124, f: () => go('parada', LX) },
-    { x: 300, l: 'Luneta', h: -104, f: () => luneta() },
+    { x: 300, l: 'Olhar pela luneta', h: -104, f: () => luneta() },
     { x: 476, l: 'Sentar no banco', h: -84, f: () => bancoMirante() },
     { x: 640, l: 'Foto para a mãe', h: -138, f: () => fotoMae() },
   ],
@@ -2792,7 +2792,7 @@ SC.praia = {
   },
   spots: [
     { x: 46, l: 'Voltar para a estrada', h: -120, f: () => go('parada', LX - 171) },
-    { x: 322, l: 'Guarda-sol', h: -150, f: () => guardaSol() },
+    { x: 322, l: 'Sentar no guarda-sol', h: -150, f: () => guardaSol() },
     { x: 500, l: 'Catar conchas', h: -50, f: () => conchas() },
     { x: 810, l: 'Molhar os pés', h: -110, f: () => marPes() },
   ],

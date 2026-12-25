@@ -311,7 +311,7 @@ const CAMT = {
   roda: 'Rafael arruma os instrumentos antes da roda. Ninguém pediu.',
   regador: 'Seu Joaquim rega canteiro por canteiro, conversando baixinho com as mudas.',
   bola: 'Marcos joga bola com a filha e acena de longe. Fora do consultório, é ele quem decide se cumprimenta.',
-  ler: 'Bia lê no parque, sem celular por perto. Você sorri e segue seu caminho.',
+  ler: 'Bia lê no parque, sem celular por perto.',
   carrinho: 'Dani passeia com o bebê, café quente na mão. Ela levanta o copo para você.',
   plateia: 'Rafael veio ver o palco aberto. Trouxe o pandeiro, por via das dúvidas.',
   pao: 'Seu Joaquim pede dois pães. “Um é para a conversa”, explica à Dona Neide.',

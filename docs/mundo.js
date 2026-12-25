@@ -2677,7 +2677,11 @@ const SC = {
         }
         // fora da mesa: tomando café na bancada ou lendo na beira da cama
         if (od == 'cafe')
-          person(c, 'day', 206, FL - 2, 1, { f: -1, gole: Math.sin(T * 0.9) > 0.35 ? 'media' : 0, mood: 1 });
+          person(c, 'day', 206, FL - 2, 1, {
+            f: S.x > 212 && S.x < 300 ? 1 : -1,
+            gole: Math.sin(T * 0.9) > 0.35 ? 'media' : 0,
+            mood: 1,
+          });
         if (od == 'cama') person(c, 'day', 592, FL - 12, 1, { f: -1, sit: 1, ler: 'livro', mood: 1, air: 1 });
       }
       pipCasa();
@@ -2695,25 +2699,32 @@ const SC = {
     spots: [
       { x: 46, l: 'Sair', h: -166, f: () => go('street', 90) },
       { x: 165, l: 'Cozinhar', f: () => cook() },
-      { x: 288, l: 'Notebook', f: () => online() },
-      { x: 362, l: 'Regar', f: () => regar() },
-      { x: 430, l: 'Vitrola', f: () => vitrola() },
-      { x: 482, l: 'Caixinha', h: -150, f: () => caixinha() },
-      { x: 530, l: 'Guitarra', f: () => guitar() },
-      { x: 630, l: 'Cama', f: () => bed() },
+      { x: 288, l: 'Abrir o notebook', f: () => online() },
+      { x: 362, l: 'Regar a planta', f: () => regar() },
+      { x: 430, l: 'Pôr um disco', f: () => vitrola() },
+      { x: 482, l: 'Ver a caixinha', h: -150, f: () => caixinha() },
+      { x: 530, l: 'Tocar guitarra', f: () => guitar() },
+      { x: 630, l: 'Ir para a cama', f: () => bed() },
       {
         get x() {
           return DAYX[ondeDay()] || -999;
         },
-        l: 'Day',
-        f: () => day(),
+        l: 'Falar com a Day',
+        p: 'day',
+        get px() {
+          return DAYPX[ondeDay()];
+        },
+        get py() {
+          return ondeDay() == 'cafe' ? -118 : -104;
+        },
+        ops: () => dayOps(),
         if: () => DAYX[ondeDay()],
       },
       {
         get x() {
           return PIP.x;
         },
-        l: 'Pipoca',
+        l: 'Chamar a Pipoca',
         f: () => pipocaMenu(),
         if: () => ondePip() != 'fora',
       },
@@ -3153,8 +3164,7 @@ const SC = {
           R(c, 4004, FL - 24, 300, 6, 2, mix('#c9ced4', '#27474f', n));
         }
       });
-      for (const q of gente)
-        if (vis(q.x) && q.a) person(c, q.k, q.x, FL + 3, 0.98, { f: q.f, walk: q.w, mv: 1, chuva: chuva() });
+      for (const q of gente) if (vis(q.x) && q.a) andante(q, FL - 5, 0.96, chuva());
     },
     frente() {
       for (const q of carros) if (vis(q.x, 270)) carro(q);
@@ -3168,7 +3178,18 @@ const SC = {
       },
       { x: RUA.gato, l: 'Fazer carinho', f: () => petcat(), if: () => S.gato < 3 },
       { x: RUA.caps, l: 'Entrar no CAPS', f: () => enterCaps() },
-      { x: RUA.pastel, l: 'Pastel', f: () => snack() },
+      {
+        x: RUA.pastel,
+        px: RUA.pastel + 29,
+        get l() {
+          return this.p ? 'Falar com Seu Arnaldo' : 'Ver o carrinho de pastel';
+        },
+        get p() {
+          return S.t >= 450 && S.t <= 1200 ? 'seu' : null;
+        },
+        ops: () => [{ t: 'Um pastel e um caldo de cana.', fala: 1, sub: 'R$ 15', f: () => snack() }],
+        f: () => snack(),
+      },
       {
         x: RUA.boteco,
         h: -196,
@@ -3184,7 +3205,7 @@ const SC = {
         h: -96,
         f: () => entra('matriz', 390, 1170, 'A Matriz abre das 6h30 às 19h30.'),
       },
-      { x: RUA.lurdes, l: 'Visitar', f: () => visita() },
+      { x: RUA.lurdes, l: 'Visitar a Dona Lurdes', f: () => visita() },
       { x: RUA.ponte, l: 'Olhar o Rio Verde', f: () => rio() },
       {
         x: RUA.feira,
@@ -3197,10 +3218,10 @@ const SC = {
       },
       { x: RUA.bar, l: 'Entrar no Porão', f: () => entra('bar', 1080, 1440, 'O Porão abre às 18h.') },
       { x: RUA.corrida, l: 'Correr', f: () => correr() },
-      { x: RUA.banco, l: 'Sentar', f: () => banco() },
+      { x: RUA.banco, l: 'Sentar no banco', f: () => banco() },
       { x: RUA.patos, l: 'Ver os patos', f: () => patos() },
-      { x: RUA.pedal, l: 'Pedalinho', f: () => pedal() },
-      { x: RUA.mirante, l: 'Trilha do mirante', f: () => trilhaMoto() },
+      { x: RUA.pedal, l: 'Andar de pedalinho', f: () => pedal() },
+      { x: RUA.mirante, l: 'Subir a trilha do mirante', f: () => trilhaMoto() },
       { x: RUA.estrada, l: 'Pegar a estrada', f: () => pegaEstrada() },
     ],
   },
@@ -3300,26 +3321,37 @@ const SC = {
     ],
     spots: [
       { x: 50, l: 'Sair do CAPS', h: -166, f: () => go('street', RUA.caps) },
-      { x: 196, l: 'Falar com Nair', f: () => nair() },
+      {
+        x: 196,
+        l: 'Falar com a Nair',
+        p: 'nair',
+        ops: () => [{ t: 'O que tem pra hoje, Nair?', fala: 1, f: () => nair() }],
+      },
       {
         x: 345,
         get l() {
           const k = util() && quem('caps');
-          return k && novoAqui(k) ? 'Acolhimento' : k && S.alta[k] != null ? 'Retorno' : 'Atendimento';
+          return 'Começar o ' + (k && novoAqui(k) ? 'acolhimento' : k && S.alta[k] != null ? 'retorno' : 'atendimento');
         },
         f: () => session('caps'),
       },
-      { x: 530, l: 'Oficina de arte', f: () => art() },
+      { x: 530, l: 'Entrar na oficina de arte', f: () => art() },
       {
         x: 708,
         get l() {
-          return S.day % 7 == 2 ? 'Assembleia' : 'Roda de música';
+          return S.day % 7 == 2 ? 'Participar da assembleia' : 'Entrar na roda de música';
         },
         f: () => (S.day % 7 == 2 ? assem() : music()),
       },
-      { x: 826, l: 'Café', f: () => coffee() },
-      { x: 924, l: 'Supervisão', f: () => superv() },
-      { x: 1120, l: 'Horta', f: () => horta() },
+      { x: 826, l: 'Tomar um café', f: () => coffee() },
+      {
+        x: 924,
+        px: 936,
+        l: 'Falar com a Iara',
+        p: 'iara',
+        ops: () => [{ t: 'Tem um minuto pra supervisão?', fala: 1, f: () => superv() }],
+      },
+      { x: 1120, l: 'Cuidar da horta', f: () => horta() },
     ],
   },
 
@@ -3480,9 +3512,20 @@ const SC = {
     ],
     spots: [
       { x: 46, l: 'Sair', h: -186, f: () => go('praca', CALC.cafe) },
-      { x: 286, l: 'Ouvir a prosa', f: () => prosaCafe() },
+      {
+        x: 286,
+        l: 'Falar com a turma da mesa',
+        p: 'velhos',
+        py: -104,
+        ops: () => [{ t: 'Sentar perto e ouvir a prosa', f: () => prosaCafe() }],
+      },
       { x: 402, l: 'Sentar', f: () => sentar() },
-      { x: 828, l: 'Espresso', f: () => espresso() },
+      {
+        x: 828,
+        l: 'Falar com o Pedrinho',
+        p: 'pedrinho',
+        ops: () => [{ t: 'Um espresso na xícara verde.', fala: 1, sub: 'R$ 9', f: () => espresso() }],
+      },
     ],
   },
 
@@ -3592,7 +3635,13 @@ const SC = {
     ],
     spots: [
       { x: 46, l: 'Sair', h: -166, f: () => go('street', RUA.padaria) },
-      { x: 262, l: 'Balcão', f: () => balcao() },
+      {
+        x: 262,
+        px: 206,
+        l: 'Falar com Dona Neide',
+        p: 'neide',
+        ops: () => [{ t: 'Me vê um pão pra levar.', fala: 1, sub: 'R$ 5', f: () => paoLevar() }],
+      },
       { x: 432, l: 'Sentar', f: () => sentar() },
     ],
   },
@@ -3647,7 +3696,7 @@ const SC = {
     spots: [
       { x: 46, l: 'Sair', h: -166, f: () => go('praca', CALC.discos) },
       { x: 250, l: 'Garimpar discos', f: () => garimpo() },
-      { x: 410, l: 'Falar com Lu', f: () => lu() },
+      { x: 410, px: 420, l: 'Falar com a Lu', p: 'lu' },
       { x: 498, l: 'Ouvir na cabine', f: () => cabine() },
     ],
   },
@@ -3714,16 +3763,7 @@ const SC = {
         papel: joa,
       });
       // gente passando entre as bancas
-      for (let i = 0; i < 3; i++) {
-        const u = (T * (24 + i * 8) + i * 330) % 940,
-          x = i % 2 ? 1000 - u : 60 + u;
-        person(c, ['p3', 'kid', 'p2'][i], x, FL - 1, i == 1 ? 0.64 : 0.95, {
-          f: i % 2 ? -1 : 1,
-          mv: 1,
-          walk: T * (i == 1 ? 9 : 6) + i,
-          mood: 1,
-        });
-      }
+      for (const q of povo.feira) if (q.a) andante(q, FL - 5, q.s, 0, 1);
       // o violeiro, com o amplificador de pilha e o chapéu no chão
       R(c, 1020, FL - 24, 26, 28, 3, '#2b2320');
       O(c, 1033, FL - 9, 8, '#55585e');
@@ -3736,24 +3776,30 @@ const SC = {
     },
     spots: [
       { x: 40, l: 'Voltar para a rua', f: () => go('street', RUA.feira) },
-      { x: 170, l: 'Frutas', f: () => feiraFruta() },
-      { x: 340, l: 'Queijo e café', f: () => feiraTapioca() },
-      { x: 510, l: 'Vinis usados', f: () => feiraVinil() },
+      { x: 170, l: 'Comprar frutas', f: () => feiraFruta() },
+      { x: 340, l: 'Provar queijo e café', f: () => feiraTapioca() },
+      { x: 510, l: 'Olhar os vinis usados', f: () => feiraVinil() },
       {
         x: 680,
         get l() {
-          return lurdesNaFeira() ? 'Banca da Lurdes' : 'Artesanato';
+          return lurdesNaFeira() ? 'Ver a banca da Lurdes' : 'Ver o artesanato';
         },
         f: () => feiraCroche(),
       },
       {
         x: 850,
         get l() {
-          return joaquimNaFeira() ? 'Mudas do Joaquim' : 'Mudas';
+          return joaquimNaFeira() ? 'Ver as mudas do Joaquim' : 'Ver as mudas';
         },
         f: () => feiraPlanta(),
       },
-      { x: 986, l: 'Ouvir o violeiro', f: () => feiraMusico() },
+      {
+        x: 986,
+        px: 992,
+        l: 'Falar com o violeiro',
+        p: 'musico',
+        ops: () => [{ t: 'Parar para ouvir', f: () => feiraMusico() }],
+      },
     ],
   },
   // Calçadão da 18, Av. Getúlio Vargas e Praça Odilon Rezende: o comércio a pé, o Café do Pedrinho e a praça do coreto
@@ -3771,20 +3817,8 @@ const SC = {
       trecho(PRC, (L) => pracaOdilon(n, L, V));
       c.restore();
       // gente a pé pelo calçadão e pela praça
-      const fst = S.done.fst,
-        ww = CALC.fim - 60;
-      if (S.t < 1320)
-        for (let i = 0; i < (fst ? 6 : 4); i++) {
-          const u = (T * (22 + i * 7) + i * 610) % ww,
-            x = i % 2 ? CALC.fim - 30 - u : 30 + u;
-          if (vis(x, 40))
-            person(c, ['p3', 'p1', 'recruta2', 'p4', 'kid', 'p2'][i], x, FL + 3, i == 4 ? 0.64 : 0.96, {
-              f: i % 2 ? -1 : 1,
-              mv: 1,
-              walk: T * 6 + i,
-              mood: 1,
-            });
-        }
+      const fst = S.done.fst;
+      for (const q of povo.praca) if (q.a && vis(q.x, 40)) andante(q, FL - 5, q.s * 0.98, 0, 1);
       if (S.t > 380 && S.t < 1130 && !chuva() && !fst) pombos(700 + PRC, n);
     },
     frente() {
@@ -3801,25 +3835,36 @@ const SC = {
         l: 'Entrar na loja',
         f: () => entra('discos', 600, 1200, 'A Discos Lado B abre das 10h às 20h.'),
       },
-      { x: CALC.armarinho, l: 'Armarinho', f: () => pracaArmarinho() },
+      { x: CALC.armarinho, l: 'Entrar no armarinho', f: () => pracaArmarinho() },
       {
         x: CALC.cafe,
         l: 'Entrar no café',
         f: () => entra('cafe', 480, 1260, 'O Café do Pedrinho abre das 8h às 21h.'),
       },
-      { x: 150 + PRC, l: 'Pipoca', f: () => pracaPipoca() },
+      {
+        x: 150 + PRC,
+        px: 202 + PRC,
+        get l() {
+          return this.p ? 'Falar com o pipoqueiro' : 'Ver o carrinho de pipoca';
+        },
+        get p() {
+          return S.t >= 520 && S.t <= 1300 ? 'pipoq' : null;
+        },
+        ops: () => [{ t: 'Um saquinho de pipoca.', fala: 1, sub: 'R$ 6', f: () => pracaPipoca() }],
+        f: () => pracaPipoca(),
+      },
       { x: 300 + PRC, l: 'Sentar no banco', f: () => pracaBanco() },
       { x: 440 + PRC, l: 'Ler a placa', f: () => pracaPlaca() },
-      { x: 560 + PRC, l: 'Fonte', f: () => pracaFonte() },
+      { x: 560 + PRC, l: 'Olhar a fonte', f: () => pracaFonte() },
       {
         x: 850 + PRC,
         get l() {
-          return bandaOn() ? 'Ouvir a banda' : 'Coreto';
+          return bandaOn() ? 'Ouvir a banda' : 'Ver o coreto';
         },
         f: () => pracaCoreto(),
       },
       { x: 1134 + PRC, l: 'Bater bola', f: () => baterBola(), if: () => S.fe.bola && bolaNaPraca() },
-      { x: 1206 + PRC, l: 'Canteiro', f: () => pracaCanteiro() },
+      { x: 1206 + PRC, l: 'Ver o canteiro', f: () => pracaCanteiro() },
     ],
   },
   // Dentro da Matriz: nave de arcos brancos, vitrais, piso xadrez, bancos de madeira e o altar ao fundo
@@ -4009,7 +4054,7 @@ const SC = {
     },
     spots: [
       { x: 46, l: 'Sair', f: () => go('street', RUA.matriz) },
-      { x: 130, l: 'Pia batismal', f: () => matrizPia() },
+      { x: 130, l: 'Ver a pia batismal', f: () => matrizPia() },
       { x: 265, l: 'Acender uma vela', f: () => matrizVela() },
       { x: 430, l: 'Sentar um pouco', f: () => matrizBanco() },
       { x: 565, l: 'Olhar o vitral', h: -230, f: () => matrizVitral() },
@@ -4147,16 +4192,22 @@ const SC = {
     ],
     spots: [
       { x: 46, l: 'Sair', f: () => go('street', RUA.cultura) },
-      { x: 196, l: 'Livro de visitas', f: () => culturaLivro() },
-      { x: 338, l: 'Fotos antigas', f: () => culturaFotos() },
+      {
+        x: 196,
+        px: 206,
+        l: 'Falar com a Marta',
+        p: 'marta',
+        ops: () => [{ t: 'Assinar o livro de visitas', f: () => culturaLivro() }],
+      },
+      { x: 338, l: 'Ver as fotos antigas', f: () => culturaFotos() },
       {
         x: 480,
         get l() {
-          return S.fe.expo ? 'Exposição do CAPS' : 'Parede vazia';
+          return S.fe.expo ? 'Ver a exposição do CAPS' : 'Olhar a parede vazia';
         },
         f: () => culturaParede(),
       },
-      { x: 620, l: 'Sala do futebol', f: () => culturaRei() },
+      { x: 620, l: 'Entrar na sala do futebol', f: () => culturaRei() },
     ],
   },
   boteco: {
@@ -4311,9 +4362,22 @@ const SC = {
     ],
     spots: [
       { x: 46, l: 'Sair', h: -166, f: () => go('street', RUA.boteco) },
-      { x: 210, l: 'Balcão', f: () => balcaoBar() },
+      {
+        x: 210,
+        px: 236,
+        l: 'Falar com o Russo',
+        p: 'russo',
+        ops: () => [{ t: 'O que tem pra hoje, Russo?', fala: 1, f: () => balcaoBar() }],
+      },
       { x: 464, l: 'Sentar', f: () => sentar() },
-      { x: 617, l: 'Dominó', f: () => domino() },
+      {
+        x: 617,
+        px: 582,
+        py: -104,
+        l: 'Falar com o Zé',
+        p: 'ze',
+        ops: () => [{ t: 'Falta um pra fechar a dupla?', fala: 1, f: () => domino() }],
+      },
     ],
   },
   bar: {
@@ -4433,12 +4497,17 @@ const SC = {
     },
     spots: [
       { x: 46, l: 'Sair', h: -166, f: () => go('street', RUA.bar) },
-      { x: 196, l: 'Balcão', f: () => petisco() },
-      { x: 341, l: 'Fliperama', f: () => arcade() },
+      {
+        x: 196,
+        l: 'Falar com a Cris',
+        p: 'cris',
+        ops: () => [{ t: 'O que tem pra beliscar?', fala: 1, f: () => petisco() }],
+      },
+      { x: 341, l: 'Jogar fliperama', f: () => arcade() },
       {
         x: 560,
         get l() {
-          return showOn() ? 'Assistir ao show' : 'Palco';
+          return showOn() ? 'Assistir ao show' : 'Ver o palco';
         },
         f: () => palco(),
       },
@@ -4500,14 +4569,78 @@ const gente = ['p1', 'p2', 'p3', 'p4', 'nair'].map((k, i) => ({
     t: i == 2 ? 1 : i == 3 ? 2 : 0,
     c: ['#3c6fb0', '#d8432f', '#0f6b68', '#f3ede2'][i],
   }));
+// gente que passa no calçadão e na feira: cada um com seu passo, indo e voltando
+const povo = {
+  praca: ['p3', 'p1', 'recruta2', 'p4', 'kid', 'p2'].map((k, i) => ({
+    k,
+    i,
+    x: i % 2 ? CALC.fim - 30 - ((i * 610) % (CALC.fim - 60)) : 30 + ((i * 610) % (CALC.fim - 60)),
+    f: i % 2 ? -1 : 1,
+    w: i,
+    v: 22 + i * 7,
+    s: i == 4 ? 0.64 : 0.96,
+    min: 30,
+    max: CALC.fim - 30,
+    a: 1,
+  })),
+  feira: ['p3', 'kid', 'p2'].map((k, i) => ({
+    k,
+    i,
+    x: i % 2 ? 1000 - ((i * 330) % 940) : 60 + ((i * 330) % 940),
+    f: i % 2 ? -1 : 1,
+    w: i,
+    v: 24 + i * 8,
+    s: i == 1 ? 0.64 : 0.95,
+    min: 60,
+    max: 1000,
+    a: 1,
+  })),
+};
+// quem parou para falar com o Téo: ajeita-se a um passo dele (tx) e fica; devolve se ainda está parado
+function paradoComTeo(q, dt) {
+  if (!(q.par > T)) {
+    q.tx = null;
+    q.ind = 0;
+    return false;
+  }
+  const d = q.tx == null ? 0 : q.tx - q.x;
+  q.ind = Math.abs(d) > 1 ? 1 : 0;
+  if (q.ind) {
+    q.x += Math.sign(d) * Math.min(Math.abs(d), 80 * dt);
+    q.w += 80 * dt * 0.105;
+  }
+  return true;
+}
+// desenha quem passa: andando, ou parado e virado para o Téo enquanto os dois se falam
+function andante(q, y, s, ch, mood) {
+  const pr = q.par > T;
+  const o = { f: pr ? q.vf || q.f : q.f, walk: q.w, mv: pr ? q.ind || 0 : 1, arm: pr && !q.ind ? 1 : 0, chuva: ch };
+  if (pr || mood) o.mood = 1;
+  person(c, q.k, q.x, y, s, o);
+}
 function vida(dt) {
   for (const q of gente) {
-    q.x += q.v * q.f * dt;
-    q.w += q.v * dt * 0.105;
+    q.a = q.k == 'nair' ? S.t > 1025 && S.t < 1140 && util() : S.t < 1320 || q.k == 'p2';
+    // quem está de prosa com o Téo fica parado, virado para ele
+    if (paradoComTeo(q, dt)) continue;
+    // perto do Téo parado, quem passa diminui o passo: cidade pequena, todo mundo repara
+    const dv = S.sc == 'street' && !P.r && !P.mv && Math.abs(q.x - S.x) < 70 ? 0.5 : 1;
+    q.x += q.v * q.f * dt * dv;
+    q.w += q.v * dt * 0.105 * dv;
     if (q.x > RUA.divisa - 60) q.f = -1;
     if (q.x < 20) q.f = 1;
-    q.a = q.k == 'nair' ? S.t > 1025 && S.t < 1140 && util() : S.t < 1320 || q.k == 'p2';
   }
+  for (const k of ['praca', 'feira'])
+    if (S.sc == k)
+      for (const q of povo[k]) {
+        q.a = k == 'feira' || (S.t < 1320 && (q.i < 4 || S.done.fst));
+        if (paradoComTeo(q, dt)) continue;
+        const dv = !P.mv && Math.abs(q.x - S.x) < 70 ? 0.5 : 1;
+        q.x += q.v * q.f * dt * dv;
+        q.w += q.v * dt * 0.27 * dv;
+        if (q.x > q.max) q.f = -1;
+        if (q.x < q.min) q.f = 1;
+      }
   for (const q of carros) {
     q.x += q.v * dt;
     if (q.x > RUA.fim + 500) {
