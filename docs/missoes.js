@@ -815,7 +815,8 @@ function misTick() {
   if (!S.mi || !S.fa) return;
   for (const m of MIS) {
     let st = S.mi[m.id];
-    if (!st?.e && !st?.av && disp(m)) {
+    // a Day só manda avisar que tem um pedido "em casa" quando está mesmo em casa
+    if (!st?.e && !st?.av && disp(m) && (m.de != 'day' || DAYX[ondeDay()])) {
       st = S.mi[m.id] = { e: 0, p: 0, av: 1 };
       avisaMis(`${curto(m.de)} tem um pedido para você, ${m.lugar}.`);
     }
