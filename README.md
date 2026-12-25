@@ -53,20 +53,21 @@ Roda direto no navegador, sem instalar nada e sem servidor: é só HTML, JavaScr
   - `elo.js` e `tv.html`: transmissão para a TV pelo botão de Cast, com o celular de controle.
   - `som.js`: trilha sonora de rock e efeitos, gerados na hora.
   - `sw.js` e `manifest.json`: instalar na tela inicial e jogar sem internet.
-- `wrangler.jsonc`: configuração opcional, para publicar também na Cloudflare.
+- `wrangler.jsonc`: configuração opcional, só para quem quiser publicar como Worker; o Cloudflare Pages não usa este arquivo.
 
 Não há etapa de build nem dependências.
 
 ## Onde está publicado
 
-O GitHub Pages serve a pasta `docs/` da branch `main`. A cada push, o link é atualizado sozinho:
+O endereço principal do jogo é o do Cloudflare Pages:
+
+https://rockpsi.pages.dev/
+
+O projeto `rockpsi` do Cloudflare Pages está ligado a este repositório: branch `main`, sem comando de build, pasta de saída `docs`. O GitHub Pages serve a mesma pasta e continua no ar, para os links antigos:
 
 https://teodarocha-dotcom.github.io/primeira-semana/
 
-## Publicar também na Cloudflare (opcional)
-
-1. No painel da Cloudflare, abra **Workers & Pages** e crie uma aplicação importando este repositório.
-2. Deixe o comando de build em branco e mantenha o comando de deploy padrão (`npx wrangler deploy`).
+A cada push na `main`, os dois endereços são atualizados sozinhos. O jogo salvo fica guardado no aparelho por endereço, então o progresso de um link não aparece no outro.
 
 ## Testar no computador
 
