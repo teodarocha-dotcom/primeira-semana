@@ -818,7 +818,7 @@ const MAO = {
   planta: { leva: 1, nm: 'Muda' },
   pao: { n: 4, som: 420, cor: '#e8c68a', nm: 'do pão' },
 };
-const AOARLIVRE = ['street', 'praca', 'feira'];
+const AOARLIVRE = ['street', 'praca', 'feira', 'avenida'];
 function come(k, depois) {
   const q = MAO[k];
   if (!q) return;
@@ -1116,14 +1116,14 @@ function feiraMusico() {
     'Blues de três acordes num amplificador de pilha.' + (m ? ' Você deixa uma moeda no chapéu.' : '') + ' Ânimo +7',
   );
 }
-/* sexta de rock no Porão */
+/* sexta de rock no Queens */
 async function show() {
   if (S.done.show) return toast('O bis já foi. Sexta que vem tem mais.');
   if (cansado(12)) return;
   const raf = brotou('banda', 3),
     caio = brotou('caio', 7),
     i = await ask(
-      `<h2>Sexta de rock</h2><p>Hoje no Porão: <b>Fuzz da Serra</b>.${raf ? ' Na abertura, a banda do Rafael.' : caio ? ' Na abertura, o Caio.' : ''}</p><p>Couvert: R$ 15.</p>`,
+      `<h2>Sexta de rock</h2><p>Hoje no Queens Pub: <b>Fuzz da Serra</b>.${raf ? ' Na abertura, a banda do Rafael.' : caio ? ' Na abertura, o Caio.' : ''}</p><p>Couvert: R$ 15.</p>`,
       [{ t: 'Ir para a frente do palco', go: 1 }, 'Ficar no fundo, perto do balcão', 'Hoje não'],
     );
   fecha();
@@ -1138,7 +1138,7 @@ async function show() {
     `<h2>${i ? 'Do fundo do bar' : 'No gargarejo'}</h2><p>${
       i
         ? 'Encostado no balcão, com o copo suando na mão. A Cris aumenta o som de propósito quando você pede a conta.'
-        : 'Três acordes, o bumbo batendo no peito e a camiseta grudada. Na última música, o Porão inteiro cantou o refrão errado, junto.'
+        : 'Três acordes, o bumbo batendo no peito e a camiseta grudada. Na última música, o Queens inteiro cantou o refrão errado, junto.'
     }${
       raf
         ? ' O Rafael abriu a noite no pandeiro. Quando te viu, levantou o instrumento sem perder o tempo.'
@@ -2236,6 +2236,322 @@ async function cabine() {
   }
 }
 let previa = '';
+/* Av. Rei Pelé, Queens Pub e a turma do Téo */
+function irAvenida() {
+  if (comAco() || comPipoca()) return;
+  go('avenida', AV.volta + 36);
+}
+const turmaP = (k) =>
+  pes(k, k == 'anthrax' ? QUEENS.mesa - 35 : k == 'maryjene' ? QUEENS.mesa + 35 : 632, {
+    y: k == 'kaikin' ? undefined : -102,
+  });
+// o que rola na mesa: [a cena, quem fecha o assunto, a fala]
+const TURMA = [
+  [
+    'O Anthrax defende que disco bom tem chiado. A Maryjene diz que chiado bom é o do gato. O Kaikin só quer saber quem paga a próxima.',
+    'anthrax',
+    'Vinil tem alma, Téo. Arquivo de celular tem no máximo boa vontade.',
+  ],
+  [
+    'A mesa vota a melhor banda de todos os tempos. Dá empate triplo, como toda semana, e ninguém muda de voto.',
+    'kaikin',
+    'Democracia é isso: três pessoas, três bandas e nenhuma conclusão.',
+  ],
+  [
+    'O Riff sobe na mesa, cheira o seu copo e decide que não é para ele. A Maryjene narra a cena como se fosse final de campeonato.',
+    'maryjene',
+    'Ele te aprovou, Téo. Com ressalvas, mas aprovou.',
+  ],
+  [
+    'O Kaikin conta que quase montou uma banda. Faltaram baterista, baixista, ensaio e música. O nome já estava pronto.',
+    'kaikin',
+    'Banda é igual terapia: o difícil é todo mundo aparecer no mesmo horário.',
+  ],
+  [
+    'O Anthrax tira do bolso um ingresso de 1989, dobrado em quatro. Passa de mão em mão com o cuidado de quem segura um documento.',
+    'anthrax',
+    'Isso aqui não é papel, não. É prova de que eu fui feliz numa quinta-feira.',
+  ],
+  [
+    'Vocês brindam a nada em especial. A Maryjene propõe brindar à semana que acabou; o Kaikin, à que ainda nem começou.',
+    'maryjene',
+    'Semana que vem a gente brinda de novo, Téo. É o único plano que nunca falhou.',
+  ],
+];
+// sentar com a turma: uma rodada, uma prosa e a noite rende
+async function mesaTurma() {
+  if (S.done.turma) return balao(turmaP('anthrax'), 'Já sentou com a gente hoje, uai. Amanhã tem mais.');
+  const pg = S.m >= 14;
+  S.done.turma = 1;
+  S.tur = (S.tur || 0) + 1;
+  const q = TURMA[(S.tur - 1) % TURMA.length];
+  fato('turma');
+  gasta(70, -6, 14, pg ? -14 : 0);
+  good();
+  await say(
+    `<h2>Mesa da turma</h2><p>${q[0]}</p><p>${LOOK[q[1]].n}: “${q[2]}”</p><p>${pg ? 'Sua parte na rodada: R$ 14.' : 'Sem dinheiro para a rodada, a mesa decide: “Hoje é por nossa conta.”'} Ânimo +14.</p>`,
+  );
+}
+function gatosMary() {
+  const p = turmaP('maryjene');
+  if (S.done.gatm) return balao(p, 'Chega de mão por hoje. O Fuzz não gosta de fã grudento.');
+  S.done.gatm = 1;
+  gasta(8, 0, 8);
+  balao(p, 'Pode. O laranja é o Riff, o preto é o Fuzz e o cinza é o Dó Maior. Só não acorda o Fuzz.');
+  toast('Três ronrons de uma vez. Ânimo +8', 3200);
+}
+/* Sinuca do Queens: seis tacadas para encaçapar cinco bolas. Arrasta para trás da branca, mira e solta. */
+async function sinuca() {
+  if ((S.done.sin || 0) >= 2) return toast('Duas partidas por noite. A mesa é disputada.');
+  if (caro(4)) return;
+  const kai = turmaOn();
+  await ask(
+    `<h2>Sinuca</h2><p>${kai ? 'O Kaikin passa giz no taco: “Seis tacadas cada um. Quem encaçapar mais, ganha.”' : 'A mesa está livre e o giz está novo.'}</p><p>Arraste o dedo para trás da bola branca e solte: quanto mais longe, mais forte. No teclado, as setas giram a mira e Enter dá a tacada. Ficha: R$ 4.${S.rec2 ? ' Seu recorde: ' + S.rec2 + ' de 5.' : ''}</p>`,
+    ['Dar a saída'],
+  );
+  S.done.sin = (S.done.sin || 0) + 1;
+  S.m -= 4;
+  hud();
+  P.jogo = 1;
+  trilha();
+  const { m, g, bw, bh } = tela('', 330);
+  const bd = 11,
+    x0 = 10 + bd,
+    y0 = 34 + bd,
+    pw = bw - 2 * x0,
+    ph = bh - y0 - bd - 8,
+    r = cl(Math.min(pw, ph) * 0.033, 5.5, 9),
+    pr = r * 2.05,
+    vmax = Math.max(pw, ph) * 3.1,
+    cores = ['#d8432f', '#f6b93b', '#3c6fb0', '#c2417a', '#2b2320'],
+    cacapas = [
+      [x0, y0],
+      [x0 + pw, y0],
+      [x0, y0 + ph],
+      [x0 + pw, y0 + ph],
+      [x0 + pw / 2, y0 - 2],
+      [x0 + pw / 2, y0 + ph + 2],
+    ],
+    casa = [x0 + pw * 0.25, y0 + ph / 2],
+    tri = [
+      [0, 0],
+      [1, -0.56],
+      [1, 0.56],
+      [2, -1.12],
+      [2, 1.12],
+    ],
+    bolas = [
+      { x: casa[0], y: casa[1], vx: 0, vy: 0, br: 1 },
+      ...tri.map(([a, b], i) => ({
+        x: x0 + pw * 0.66 + a * r * 1.84,
+        y: y0 + ph / 2 + b * r * 2.06,
+        vx: 0,
+        vy: 0,
+        k: cores[i],
+      })),
+    ],
+    br = bolas[0];
+  let tac = 6,
+    n = 0,
+    ang = 0,
+    pot = 0.6,
+    tecla = 0,
+    puxa = null,
+    aviso = '',
+    tAviso = 0,
+    t = 0,
+    fim = 0;
+  const parado = () => bolas.every((q) => q.fora || Math.hypot(q.vx, q.vy) < 4),
+    tacada = () => {
+      if (!parado() || tac <= 0) return;
+      tac--;
+      br.vx = Math.cos(ang) * pot * vmax;
+      br.vy = Math.sin(ang) * pot * vmax;
+      snd(260, 0.07, 'square', 0.05, 130);
+    };
+  const k = {};
+  const kd = (e) => {
+      if (e.key == 'ArrowLeft') ((k.l = 1), (tecla = 1));
+      if (e.key == 'ArrowRight') ((k.r = 1), (tecla = 1));
+      if (e.key == 'Enter' || e.key == ' ') {
+        e.preventDefault();
+        tecla = 1;
+        tacada();
+      }
+    },
+    ku = (e) => {
+      if (e.key == 'ArrowLeft') k.l = 0;
+      if (e.key == 'ArrowRight') k.r = 0;
+    };
+  addEventListener('keydown', kd);
+  addEventListener('keyup', ku);
+  const pos = (e) => {
+    const b = m.getBoundingClientRect();
+    return [e.clientX - b.left, e.clientY - b.top];
+  };
+  const mira = (e) => {
+    const [px, py] = pos(e),
+      dx = br.x - px,
+      dy = br.y - py,
+      d = Math.hypot(dx, dy);
+    if (d > 6) {
+      ang = Math.atan2(dy, dx);
+      pot = cl(d / (Math.max(pw, ph) * 0.42), 0.14, 1);
+    }
+  };
+  m.style.touchAction = 'none';
+  m.onpointerdown = (e) => {
+    if (!parado() || tac <= 0) return;
+    tecla = 0;
+    puxa = 1;
+    m.setPointerCapture?.(e.pointerId);
+    mira(e);
+  };
+  m.onpointermove = (e) => puxa && mira(e);
+  m.onpointerup = m.onpointercancel = (e) => {
+    if (!puxa) return;
+    puxa = null;
+    if (e.type == 'pointerup') tacada();
+  };
+  await new Promise((done) =>
+    laco(m, (dt) => {
+      t += dt;
+      if (tecla && parado()) {
+        ang += ((k.r || 0) - (k.l || 0)) * 1.7 * dt;
+        pot = 0.6 + Math.sin(t * 2.6) * 0.4;
+      }
+      for (let p = 0; p < 4; p++) {
+        const h = dt / 4;
+        for (const q of bolas) {
+          if (q.fora) continue;
+          q.x += q.vx * h;
+          q.y += q.vy * h;
+          const v = Math.hypot(q.vx, q.vy),
+            f = v < 6 ? 0 : Math.max(0, 1 - 1.25 * h - (46 * h) / v);
+          q.vx *= f;
+          q.vy *= f;
+          if (cacapas.some(([a, b]) => Math.hypot(q.x - a, q.y - b) < pr)) {
+            snd(120, 0.16, 'sine', 0.08, 60);
+            if (q.br) {
+              // a branca caiu: volta para a marca, sem ponto
+              q.x = casa[0];
+              q.y = casa[1];
+              q.vx = q.vy = 0;
+              aviso = 'Branca na caçapa!';
+              tAviso = 1.6;
+            } else {
+              q.fora = 1;
+              n++;
+              aviso = n == 5 ? 'Limpou a mesa!' : 'Caçapa!';
+              tAviso = 1.3;
+            }
+            continue;
+          }
+          if (q.x < x0 + r) ((q.x = x0 + r), (q.vx = Math.abs(q.vx) * 0.86));
+          if (q.x > x0 + pw - r) ((q.x = x0 + pw - r), (q.vx = -Math.abs(q.vx) * 0.86));
+          if (q.y < y0 + r) ((q.y = y0 + r), (q.vy = Math.abs(q.vy) * 0.86));
+          if (q.y > y0 + ph - r) ((q.y = y0 + ph - r), (q.vy = -Math.abs(q.vy) * 0.86));
+        }
+        for (let i = 0; i < bolas.length; i++)
+          for (let j2 = i + 1; j2 < bolas.length; j2++) {
+            const a = bolas[i],
+              b = bolas[j2];
+            if (a.fora || b.fora) continue;
+            const dx = b.x - a.x,
+              dy = b.y - a.y,
+              d = Math.hypot(dx, dy) || 0.01;
+            if (d >= 2 * r) continue;
+            const nx = dx / d,
+              ny = dy / d,
+              s = (2 * r - d) / 2,
+              va = a.vx * nx + a.vy * ny,
+              vb = b.vx * nx + b.vy * ny,
+              dv = (va - vb) * 0.97;
+            a.x -= nx * s;
+            a.y -= ny * s;
+            b.x += nx * s;
+            b.y += ny * s;
+            if (dv > 0) {
+              a.vx -= dv * nx;
+              a.vy -= dv * ny;
+              b.vx += dv * nx;
+              b.vy += dv * ny;
+              if (dv > 40) snd(700, 0.03, 'triangle', 0.03, 500);
+            }
+          }
+      }
+      // desenho: moldura de madeira, pano, caçapas, bolas, mira e taco
+      g.fillStyle = '#1b1a1f';
+      g.fillRect(0, 0, bw, bh);
+      R(g, x0 - bd, y0 - bd, pw + 2 * bd, ph + 2 * bd, 9, '#5a2f24');
+      R(g, x0 - 3, y0 - 3, pw + 6, ph + 6, 4, '#256e48');
+      R(g, x0, y0, pw, ph, 2, '#2f8a5a');
+      Ln(g, 1, '#ffffff22', casa[0], y0, casa[0], y0 + ph);
+      for (const [a, b] of cacapas) O(g, a, b, pr * 0.82, '#0d0c10');
+      const ok = parado() && tac > 0 && n < 5;
+      if (ok) {
+        const c1 = Math.cos(ang),
+          s1 = Math.sin(ang),
+          L = 34 + pot * 96;
+        g.setLineDash([4, 5]);
+        Ln(g, 1.6, '#ffffffaa', br.x + c1 * (r + 3), br.y + s1 * (r + 3), br.x + c1 * (r + L), br.y + s1 * (r + L));
+        g.setLineDash([]);
+        const rec = r + 5 + pot * 26;
+        Ln(g, 4, '#d9b38a', br.x - c1 * rec, br.y - s1 * rec, br.x - c1 * (rec + 92), br.y - s1 * (rec + 92));
+        Ln(g, 4, '#6cc0e8', br.x - c1 * rec, br.y - s1 * rec, br.x - c1 * (rec + 5), br.y - s1 * (rec + 5));
+      }
+      for (const q of bolas) {
+        if (q.fora) continue;
+        O(g, q.x + 1.5, q.y + 2, r, '#00000044');
+        O(g, q.x, q.y, r, q.br ? '#fff6e6' : q.k);
+        O(g, q.x - r * 0.3, q.y - r * 0.35, r * 0.28, '#ffffff99');
+      }
+      g.fillStyle = '#fff6e6';
+      g.font = '700 15px "Baloo 2",sans-serif';
+      g.textAlign = 'left';
+      g.fillText('Tacadas: ' + tac, 12, 21);
+      g.textAlign = 'right';
+      g.fillText('Bolas: ' + n + ' de 5', bw - 12, 21);
+      if (ok) {
+        R(g, bw / 2 - 40, 11, 80, 9, 4.5, '#ffffff22');
+        R(g, bw / 2 - 40, 11, 80 * pot, 9, 4.5, pot > 0.8 ? '#d8432f' : '#f6b93b');
+      }
+      if ((tAviso -= dt) > 0) {
+        g.textAlign = 'center';
+        g.font = '700 22px "Baloo 2",sans-serif';
+        g.fillStyle = '#fff6e6';
+        g.fillText(aviso, bw / 2, y0 + ph / 2 - 24);
+      }
+      if ((n == 5 || tac <= 0) && parado() && (fim += dt) > 0.9) {
+        done();
+        return false;
+      }
+    }),
+  );
+  removeEventListener('keydown', kd);
+  removeEventListener('keyup', ku);
+  P.jogo = 0;
+  fato('sinuca');
+  const rec = n > (S.rec2 || 0),
+    kn = 1 + ((S.day * 7 + S.done.sin) % 3),
+    an = kai ? (n > kn ? 14 : n == kn ? 10 : 7) : 6 + n * 2;
+  if (rec) S.rec2 = n;
+  if (n == 5 || (kai && n > kn)) setTimeout(festa, 350);
+  gasta(25, -3, an);
+  await say(
+    `<h2>${n} de 5 na caçapa</h2><p>${
+      kai
+        ? n > kn
+          ? `O Kaikin fez ${kn}. “Deixei você ganhar. Mentira, mas vou falar isso pra todo mundo.”`
+          : n == kn
+            ? `O Kaikin também fez ${kn}. “Empate. Desempata na próxima ficha.”`
+            : `O Kaikin fez ${kn}. “Relaxa, Téo. Na sua área, quem perde sou eu.”`
+        : rec
+          ? 'Recorde novo na mesa do Queens.'
+          : 'A mesa fica para o próximo.'
+    } Ânimo +${an}.</p>`,
+  );
+}
 async function petisco() {
   const i = await ask(
     'E aí, doutor. O que vai ser?',
@@ -2314,7 +2630,8 @@ const PORTA = {
     caps: RUA.caps,
     cafe: RUA.calcadao,
     discos: RUA.calcadao,
-    bar: RUA.bar,
+    bar: RUA.av,
+    avenida: RUA.av,
     feira: RUA.feira,
     boteco: RUA.boteco,
     praca: RUA.calcadao,
@@ -2328,16 +2645,17 @@ const PORTA = {
     cafe: 46,
     discos: 46,
     bar: 46,
+    avenida: 40,
     feira: 40,
     boteco: 46,
     praca: 40,
     matriz: 46,
     cultura: 46,
   },
-  // lugares que ficam no calçadão: por onde se entra neles
-  NAPRACA = { cafe: CALC.cafe, discos: CALC.discos },
+  // lugares que ficam numa rua transversal (o calçadão, a Av. Rei Pelé): em que rua e por onde se entra neles
+  NARUA = { cafe: ['praca', CALC.cafe], discos: ['praca', CALC.discos], bar: ['avenida', AV.pub] },
   // para onde andar, na cena atual, para chegar à cena sc
-  rumo = (sc) => (NAPRACA[sc] && S.sc == 'praca' ? NAPRACA[sc] : S.sc != 'street' ? SAIDA[S.sc] : PORTA[sc]);
+  rumo = (sc) => (NARUA[sc] && S.sc == NARUA[sc][0] ? NARUA[sc][1] : S.sc != 'street' ? SAIDA[S.sc] : PORTA[sc]);
 let gx = null,
   KZ = 1,
   KY = 0;
@@ -2383,9 +2701,9 @@ function meta() {
   if (!u && !d.feira && t >= 420 && t < 750) return { sc: 'feira', x: 340, t: 'Feira livre, até as 13h' };
   if (bandaOn() && !d.pbd && t < 700) return { sc: 'praca', x: 850 + PRC, t: 'Domingo: banda no coreto da praça' };
   if ([3, 5, 6].includes(wd()) && !d.pal && t >= 1080 && t < 1350 && S.en >= 20)
-    return { sc: 'bar', x: 560, t: 'Palco aberto no Porão' };
+    return { sc: 'bar', x: QUEENS.palco, t: 'Palco aberto no Queens' };
   if (wd() == 4 && !d.show && t >= 1140 && t < 1390 && S.m >= 15 && S.en >= 14)
-    return { sc: 'bar', x: 560, t: t < 1200 ? 'Às 20h tem show no Porão' : 'Show no Porão: Fuzz da Serra' };
+    return { sc: 'bar', x: QUEENS.palco, t: t < 1200 ? 'Às 20h tem show no Queens' : 'Show no Queens: Fuzz da Serra' };
   if (t >= 1230 || S.en < 28) return { sc: 'home', x: 630, t: 'Hora de dormir' };
   return { t: u ? 'Noite livre' : 'Dia livre: passeie, toque, descanse' };
 }
@@ -2543,7 +2861,7 @@ function ondeMoto() {
     [RUA.matriz, 'no largo da Matriz'],
     [RUA.lurdes, 'na rua da Dona Lurdes'],
     [RUA.ponte, 'na Ponte dos Boiadeiros'],
-    [RUA.bar, 'em frente ao Porão'],
+    [RUA.av, 'na esquina da Av. Rei Pelé'],
     [RUA.banco, 'no Parque Dondinho'],
     [RUA.estrada, 'na saída para a estrada'],
   ];
@@ -2620,7 +2938,7 @@ const VIT = [
   ['Rato de café', 'terminar 3 livros na mesa', () => (S.lidos || 0) >= 3],
   ['Porta aberta', 'a primeira alta de alguém que você acompanhou', () => Object.keys(S.alta).some((k) => !S.saiu[k])],
   ['O que fica', '5 conversas que voltaram dias depois', () => Object.keys(S.eco).length >= 5],
-  ['Sexta de rock', 'um show inteiro no Porão', () => S.fe.show],
+  ['Sexta de rock', 'um show inteiro no Queens', () => S.fe.show],
   ['Dia de feira', 'comprar em 3 bancas na mesma manhã', () => S.fe.feira3],
   ['Freguês da casa', '5 dias de mesa de ferro no Bar do Russo', () => (S.btc || 0) >= 5],
   ['Coleira na mão', '5 passeios com a Pipoca', () => (S.pass || 0) >= 5],
@@ -2638,7 +2956,7 @@ function celular() {
   let h = '';
   if (aba == 'mis') h = misTela();
   if (aba == 'hoje') {
-    h = `<h2>${DAYS[wd()]}, ${hm(S.t)}</h2><ul class="ag">${li('rit', 'até 11h', 'Café da manhã sentado')}${util() ? li('acolh', 'CAPS', S.done.facolh ? curto(quem('caps')) + ' não veio hoje' : tipoAt(quem('caps')) + LOOK[quem('caps')].n) + li(ofHoje(), 'CAPS', nomeOf()) + (wd() == 3 ? li('vis', 'até 18h', 'Visitar a casa da Dona Lurdes') : '') + li('on', '18h às 22h', S.done.fon ? LOOK[quem('on')].n + ' desmarcou' : LOOK[quem('on')].n + ', online') : ''}${[3, 5, 6].includes(wd()) ? li('pal', 'após 18h', 'Palco aberto no Porão') : ''}${wd() == 4 ? li('show', '20h', 'Show no Porão: Fuzz da Serra') : ''}${util() ? '' : li('feira', 'até 13h', 'Feira livre')}${util() ? '' : li('tri', 'de dia', 'Trilha do mirante') + li('ped', 'R$ 12', 'Pedalinho')}${!util() || S.livre ? li('est', 'de moto', 'Pegar a estrada') : ''}</ul><div class="din"><p><b>R$ ${Math.round(S.m)}</b>na conta</p><p><b>R$ ${S.rec}</b>do CAPS, cai na sexta</p><p><b>R$ ${conta()[0] || 0}</b>${conta()[0] ? conta()[2] : 'contas em dia'}</p></div>${S.livre ? `<p class="sm">Modo livre · semana ${Math.floor(S.day / 7) + 1} · ${Math.round(S.km || 0)} km de estrada</p>` : ''}<div class="cfg"><button id="bdica">Dica dourada: ${S.dica ? 'ligada' : 'desligada'}</button><button id="binicio">Tela inicial</button></div>`;
+    h = `<h2>${DAYS[wd()]}, ${hm(S.t)}</h2><ul class="ag">${li('rit', 'até 11h', 'Café da manhã sentado')}${util() ? li('acolh', 'CAPS', S.done.facolh ? curto(quem('caps')) + ' não veio hoje' : tipoAt(quem('caps')) + LOOK[quem('caps')].n) + li(ofHoje(), 'CAPS', nomeOf()) + (wd() == 3 ? li('vis', 'até 18h', 'Visitar a casa da Dona Lurdes') : '') + li('on', '18h às 22h', S.done.fon ? LOOK[quem('on')].n + ' desmarcou' : LOOK[quem('on')].n + ', online') : ''}${[3, 5, 6].includes(wd()) ? li('pal', 'após 18h', 'Palco aberto no Queens') : ''}${wd() == 4 ? li('show', '20h', 'Show no Queens: Fuzz da Serra') : ''}${util() ? '' : li('feira', 'até 13h', 'Feira livre')}${util() ? '' : li('tri', 'de dia', 'Trilha do mirante') + li('ped', 'R$ 12', 'Pedalinho')}${!util() || S.livre ? li('est', 'de moto', 'Pegar a estrada') : ''}</ul><div class="din"><p><b>R$ ${Math.round(S.m)}</b>na conta</p><p><b>R$ ${S.rec}</b>do CAPS, cai na sexta</p><p><b>R$ ${conta()[0] || 0}</b>${conta()[0] ? conta()[2] : 'contas em dia'}</p></div>${S.livre ? `<p class="sm">Modo livre · semana ${Math.floor(S.day / 7) + 1} · ${Math.round(S.km || 0)} km de estrada</p>` : ''}<div class="cfg"><button id="bdica">Dica dourada: ${S.dica ? 'ligada' : 'desligada'}</button><button id="binicio">Tela inicial</button></div>`;
   }
   if (aba == 'rec') {
     const n = recados(),
@@ -2715,7 +3033,7 @@ function celular() {
       ['Café do Pedrinho', '8h às 21h'],
       ['Discos Lado B', '10h às 20h'],
       ['Bar do Russo', '11h à meia-noite'],
-      ['Porão', '18h à meia-noite'],
+      ['Queens Pub', '18h à meia-noite'],
       ['Feira livre', 'sáb. e dom., 7h às 13h'],
       ['Trilha do mirante', 'fim do parque, só de moto'],
       ['Estrada', 'saída no fim da rua, só de moto'],
@@ -2894,7 +3212,7 @@ function mapa(m) {
     [RUA.estatua, 'Praça Pelé', '#2d5f9a', 0],
     [RUA.matriz, 'Matriz', '#7fb2c9', 0, 10],
     [RUA.lurdes, 'Lurdes', '#c2417a', 1],
-    [RUA.bar, 'Porão', '#7d2335', 0],
+    [RUA.av, 'Queens', '#7d2335', 0, 16],
     [RUA.parque + 570, 'Parque', '#4f8a5c', 1],
     [RUA.estrada, 'Estrada', '#1f7a4a', 0],
   ].forEach(([x, n, k, b, dx = 0]) => {
@@ -3545,7 +3863,7 @@ async function palco() {
   gasta(50, -10, 10 + Math.round(r * 20), v);
   good();
   await say(
-    `<h2>${r >= 0.8 ? 'O Porão veio abaixo!' : r >= 0.5 ? 'Pediram bis!' : 'Aplausos generosos'}</h2><p>${Math.round(r * 100)}% das notas. O chapéu passou: R$ ${v}. Ânimo +${10 + Math.round(r * 20)}.</p>`,
+    `<h2>${r >= 0.8 ? 'O Queens veio abaixo!' : r >= 0.5 ? 'Pediram bis!' : 'Aplausos generosos'}</h2><p>${Math.round(r * 100)}% das notas. O chapéu passou: R$ ${v}. Ânimo +${10 + Math.round(r * 20)}.</p>`,
   );
 }
 async function arcade() {
@@ -4055,13 +4373,14 @@ function hojeTem() {
     l = [];
   if (util()) {
     l.push(w == 2 ? 'assembleia no CAPS' : w == 3 ? 'visita à Dona Lurdes' : 'CAPS até as 17h', 'sessão online às 18h');
-    if (w == 3) l.push('palco aberto no Porão');
-    if (w == 4) l.push('show no Porão às 20h');
+    if (w == 3) l.push('palco aberto no Queens');
+    if (w == 4) l.push('show no Queens às 20h');
   } else {
     l.push('feira livre até as 13h');
     if (w == 6) l.push('banda no coreto às 9h30');
-    l.push('palco aberto no Porão à noite');
+    l.push('palco aberto no Queens à noite');
   }
+  if ([3, 4, 5].includes(w)) l.push('a turma no Queens depois das 19h');
   const [v, , , nome] = conta(),
     falta = v - S.m - S.rec - bonusNivel(),
     n = LUG.filter((q) => S.lg[q[0]]).length;
@@ -4105,6 +4424,12 @@ const LUG = [
     'Café do Pedrinho',
     () => S.sc == 'cafe',
     'Parede amarela, quatro portas altas e, do outro lado da Getúlio Vargas, o Comercial Iabrudi.',
+  ],
+  [
+    'queens',
+    'Queens Pub',
+    () => S.sc == 'bar',
+    'Um porão comprido na Av. Rei Pelé: balcão de luz azul, sinuca e o palco de cortina vermelha.',
   ],
   [
     'odilon',
@@ -4446,7 +4771,7 @@ const marcaMis = (x, y) => {
         },
       },
       h: 'A vida fora do trabalho',
-      t: '<p>Em casa moram a Day e a Pipoca. Na rua tem o Café do Pedrinho, o Bar do Russo, a loja de discos, o Porão e a sua moto elétrica.</p><p>Trabalhar gasta energia e ânimo; café, música, passeio e sono devolvem.</p>',
+      t: '<p>Em casa moram a Day e a Pipoca. Na rua tem o Café do Pedrinho, o Bar do Russo, a loja de discos, o Queens Pub e a sua moto elétrica.</p><p>Trabalhar gasta energia e ânimo; café, música, passeio e sono devolvem.</p>',
     },
     {
       cena: { sc: 'caps', x: 916, t: 600, d: 1, eu: -52, fn: () => marcaMis(936, FL - 134) },
@@ -4855,7 +5180,7 @@ function quadro(ts) {
       c.restore();
     } else {
       // parado há um tempo, ele ajeita os óculos, coça a barba, olha o celular ou se espreguiça
-      const fora = rua || S.sc == 'praca',
+      const fora = rua || S.sc == 'praca' || S.sc == 'avenida',
         m0 = maoAnda(),
         mao = P.gt > T || (fora && chuva()) ? 0 : m0,
         solto =
@@ -4918,7 +5243,7 @@ function quadro(ts) {
       part('nota', 432, FL - 70, 1, { s: 0.5, l: 1.3 });
     drawFx(dt);
     sc.frente?.();
-    if ((rua || S.sc == 'praca') && chuva()) rain();
+    if ((rua || S.sc == 'praca' || S.sc == 'avenida') && chuva()) rain();
     drawBaloes();
   }
   drawIris(d);

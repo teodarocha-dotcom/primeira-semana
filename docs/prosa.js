@@ -174,6 +174,9 @@ const VOC = {
     marta: ['Marta', 'a Marta'],
     ze: ['Zé', 'o Zé'],
     cris: ['Cris', 'a Cris'],
+    kaikin: ['Kaikin', 'o Kaikin'],
+    anthrax: ['Anthrax', 'o Anthrax'],
+    maryjene: ['Maryjene', 'a Maryjene'],
     musico: ['', 'o violeiro'],
     velhos: ['gente', 'a turma da mesa'],
     lurdes: ['Dona Lurdes', 'Dona Lurdes'],
@@ -426,7 +429,7 @@ const GENTE = {
     ],
     chama: ['Ô, Téo! Chega mais.'],
     tchau: [
-      'Falou, Téo! Sábado tem palco aberto no Porão.',
+      'Falou, Téo! Sábado tem palco aberto no Queens.',
       'Inté! Volta com tempo, que disco não se escolhe correndo.',
     ],
     ab: 'E a loja, Lu?',
@@ -583,12 +586,81 @@ const GENTE = {
       'Fala! Hoje o palco tá aberto, se tiver coragem.',
     ],
     tchau: ['Falou, Téo! Vai devagar nessa motinha.', 'Inté! Sexta eu guardo seu lugar na grade.'],
-    ab: 'E o Porão, Cris?',
+    ab: 'E o Queens, Cris?',
     papo: [
       [
-        'Abri o Porão pra ter onde tocar. Hoje eu só carrego caixa de som.',
+        'Abri o Queens pra ter onde tocar. Hoje eu só carrego caixa de som.',
         ['Sente falta do palco?', 'Sinto. Mas ver a molecada tocando paga o aluguel da alma.'],
         ['Um dia a gente toca junto.', 'Fechado. Cê traz a guitarra, eu trago a vergonha.'],
+      ],
+    ],
+  },
+  kaikin: {
+    oi: [
+      'Fala, Téo! Chegou quem faltava.',
+      'E aí, doutor do rock! Pega um taco.',
+      'Opa! Hoje eu tô imbatível na sinuca. Mentira, mas tô animado.',
+    ],
+    tchau: ['Falou, Téo! Sábado tem mais.', 'Vai lá! E vê se aparece, hein?'],
+    ab: 'E essa camisa xadrez, nunca vai vestir?',
+    papo: [
+      [
+        'Camisa na cintura é que nem estepe: a gente leva, mas torce pra não usar.',
+        ['E se esfriar?', 'Aí eu visto e viro outra pessoa. Mais quente, menos estiloso.'],
+        ['Estilo é estilo.', 'Finalmente alguém entende. Põe isso no meu prontuário.'],
+      ],
+      [
+        'Três acordes resolvem a vida, Téo. O resto é solo de quem quer aparecer.',
+        ['E terapia resolve o quê?', 'Resolve o que os três acordes deixaram desafinado.'],
+        ['Fala isso pro Anthrax.', 'Já falei. Ele respondeu com um solo de dez minutos.'],
+      ],
+    ],
+  },
+  anthrax: {
+    oi: [
+      'Téo! Senta, que a história é comprida.',
+      'Olha ele aí. Bão, doutor?',
+      'Fala, Téo. Tava lembrando de um show de 1989.',
+    ],
+    tchau: ['Vai com Deus e com capacete.', 'Falou. Qualquer coisa, eu tô aqui desde sempre.'],
+    ab: 'Qual foi o melhor show da sua vida, Anthrax?',
+    papo: [
+      [
+        'Tem dois: o que eu vi e o que eu conto. O que eu conto melhora todo ano.',
+        ['E o que você viu?', 'Chovia, o som falhou e eu perdi um sapato. Foi maravilhoso.'],
+        ['Conta o que você conta.', 'Senta. Começa em 1989 e ainda não acabou.'],
+      ],
+      [
+        'Cabelo comprido dá trabalho, Téo. Mas careca dá mais: tem que passar protetor.',
+        ['Nunca pensou em cortar?', 'Pensei em 1997. Passou.'],
+        ['O grisalho ficou bom.', 'É mecha natural. Cada fio é um show que eu fui.'],
+      ],
+    ],
+  },
+  maryjene: {
+    oi: [
+      'Téo! Fala baixo, que o Fuzz acabou de dormir.',
+      'Oi, Téo! Os três mandaram miau.',
+      'Chegou o doutor! Senta, mas não na cadeira do Riff.',
+    ],
+    tchau: [
+      'Tchau, Téo! Dá um beijo na Day e um biscoito na Pipoca.',
+      'Vai lá! Os gatos acenaram. Do jeito deles: nada.',
+    ],
+    ab: 'Como é que você entra num pub com três gatos?',
+    papo: [
+      [
+        'A Cris deixa. Diz que eles são o único público que não pede música.',
+        [
+          'E eles gostam de rock?',
+          'O Riff dorme no bumbo. O Dó Maior some em solo de guitarra. O Fuzz julga todo mundo.',
+        ],
+        ['Nunca fugiram?', 'Fugir pra quê? Aqui tem colo, som e batata frita caindo no chão.'],
+      ],
+      [
+        'Gato só vem quando quer, Téo. A gente deixa a porta aberta, a tigela cheia e finge que não ligou.',
+        ['Funciona?', 'Com gato, sempre. Com gente, quase sempre.'],
+        ['Você daria uma boa terapeuta.', 'Eu cobraria em ração.'],
       ],
     ],
   },
@@ -696,7 +768,7 @@ const GENTE = {
         { so: 'bronze' },
       ],
       [
-        'Sexta tem show no Porão. Diz que a banda é boa.',
+        'Sexta tem show no Queens. Diz que a banda é boa.',
         ['Eu vou. Cê vai?', 'Vou nada, sô. Durmo às nove. Mas da janela eu escuto.'],
         ['Qual banda?', 'Uma com nome de trovão. Barulho bão.'],
         { se: () => wd() < 4 },
@@ -825,7 +897,7 @@ function dayPapo() {
   if (S.t < 600)
     return [
       'Dormiu bem, love? Hoje é dia cheio.',
-      ['Dormi. Sonhei que tocava no Porão.', 'E eu tava na plateia? Se não tava, sonha de novo.'],
+      ['Dormi. Sonhei que tocava no Queens.', 'E eu tava na plateia? Se não tava, sonha de novo.'],
       ['Mais ou menos. Tô ansioso.', 'Normal, love. Respira. Você escuta bem, o resto se aprende.'],
     ];
   if (noite && n % 3 == 0)

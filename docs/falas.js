@@ -492,7 +492,7 @@ const MSG = [
   'Mãe: “Vai chover, meu bem. Vi no jornal.”',
   'Lu, da loja: “Chegou caixa nova de rock. Só avisando.”',
   'Proprietário: “Bom dia, jovem. Hoje é sexta, viu?”',
-  'Cris, do Porão: “Hoje tem palco aberto. Traz a guitarra!”',
+  'Cris, do Queens: “Hoje tem palco aberto. Traz a guitarra!”',
   'Mãe: “Domingo! Comeu fruta?”',
   'Nair: “Semana nova, e chegou gente nova para o acolhimento.”',
   'Mãe: “Chuva de novo. Cuidado com a moto!”',
@@ -606,13 +606,16 @@ const SENTA = {
 // recados que chegam no celular ao longo do dia (12h20 e 16h10) e o que aparece no feed
 const REC = [
   ['Mãe', 'Almoçou? Quero foto do prato.'],
+  ['Kaikin', 'Quinta tem Queens. Leva o taco que você não tem.'],
+  ['Maryjene', 'Foto dos três dormindo em cima do amplificador. Não, não tem como tirar eles de lá.'],
+  ['Anthrax', 'Achei a fita daquele show de 89. Levo pro Queens no sábado.'],
   ['Lu, da Lado B', 'Separei um compacto raro. Não mostro para ninguém antes de você.'],
   ['Grupo da faculdade', 'Alguém tem o PDF daquele texto? Qualquer texto.'],
   ['Pedrinho, do café', 'Chegou grão novo. Os senhores da mesa dois já aprovaram, por unanimidade e com ressalvas.'],
   ['Iara', 'Li seu registro de ontem. Claro e respeitoso. Segue assim.'],
   ['Banco', 'Seu limite continua o mesmo. Achamos que você devia saber.'],
   ['Mãe', 'Seu pai mandou um abraço. Do jeito dele: um joinha.'],
-  ['Cris, do Porão', 'Afina essa guitarra, que tem palco aberto esta semana.'],
+  ['Cris, do Queens', 'Afina essa guitarra, que tem palco aberto esta semana.'],
   ['Vizinho do 302', 'Era você na guitarra ontem? Toca aquela de novo.'],
   ['Operadora', 'Você ganhou 1 GB! Válido por 4 horas.'],
   ['Grupo da faculdade', 'Churrasco dos formados: 12 confirmados, 0 organizadores.'],
@@ -884,7 +887,7 @@ const MSGL = [
   'Mãe: “Boa semana, filho. Toma café direito.”',
   'Nair: “Hoje tem bolo na copa. Não conta para ninguém.”',
   'Rafael, no mural do CAPS: “Assembleia hoje. A pauta é a festa na praça.”',
-  'Cris, do Porão: “Quinta é dia de palco. A guitarra está afinada?”',
+  'Cris, do Queens: “Quinta é dia de palco. A guitarra está afinada?”',
   'Banco: “Sexta-feira: as contas da semana vencem hoje.”',
   'Lu, da Lado B: “Sábado de sol. A estrada está chamando.”',
   'Mãe: “Domingo é dia de não fazer nada. Aprende.”',
@@ -988,8 +991,8 @@ const CAP = {
       [
         {
           se: 'pand',
-          t: 'Lembra do pandeiro na roda? Virou banda. A gente ensaia no fundo da gráfica. Chamaram a gente para abrir uma sexta no Porão.',
-          alt: 'Montei uma banda com o pessoal da roda. A gente ensaia no fundo da gráfica. Chamaram a gente para abrir uma sexta no Porão.',
+          t: 'Lembra do pandeiro na roda? Virou banda. A gente ensaia no fundo da gráfica. Chamaram a gente para abrir uma sexta no Queens.',
+          alt: 'Montei uma banda com o pessoal da roda. A gente ensaia no fundo da gráfica. Chamaram a gente para abrir uma sexta no Queens.',
         },
         [
           'Como o seu plano entra num dia de palco?',
@@ -1357,7 +1360,7 @@ const ECO = [
   [
     'banda',
     3,
-    'Nair: “O Rafael pediu para avisar: sexta a banda dele abre o show no Porão. Disse que o plano vai no case do pandeiro.”',
+    'Nair: “O Rafael pediu para avisar: sexta a banda dele abre o show no Queens. Disse que o plano vai no case do pandeiro.”',
   ],
   [
     'mudas',
@@ -1380,7 +1383,7 @@ const ECO = [
   [
     'caio',
     7,
-    'Caio: “Sexta a minha banda abre o show no Porão. Oito metros. Se você for, fica no fundo: era lá que eu ficava.”',
+    'Caio: “Sexta a minha banda abre o show no Queens. Oito metros. Se você for, fica no fundo: era lá que eu ficava.”',
   ],
   ['biblio', 7, 'Helô: “Terça agora tem crachá. De papel, escrito com canetinha: Tia Helô.”'],
 ];
@@ -1569,7 +1572,7 @@ TALK.caio = [
   ],
   [
     [
-      'Tem palco aberto no Porão. Eu fui três vezes. Fiquei no fundo, com a guitarra no case.',
+      'Tem palco aberto no Queens. Eu fui três vezes. Fiquei no fundo, com a guitarra no case.',
       [
         'O que acontece entre o fundo do bar e o palco?',
         2,
@@ -1599,7 +1602,7 @@ SEG.caio = [
       {
         se: 'caio',
         t: 'Andei os oito metros. Subi no palco aberto. Errei a segunda estrofe e inventei outra na hora. Aplaudiram.',
-        alt: 'Subi no palco aberto do Porão. Errei a segunda estrofe e inventei outra na hora. Aplaudiram.',
+        alt: 'Subi no palco aberto do Queens. Errei a segunda estrofe e inventei outra na hora. Aplaudiram.',
       },
       [
         'O que você fez de diferente com o erro, desta vez?',
@@ -1721,7 +1724,7 @@ const ING = [
   ['Saudade', 'Não tem tradução. O mais perto é “I miss you”, mas falta o resto todo.'],
   ['Dive bar', 'É o nosso boteco. Só que “dive bar” não tem torresmo nem o Russo.'],
   ['To make ends meet', 'Fechar o mês. Você, de CAPS e consultório, é fluente nisso.'],
-  ['Break a leg', 'É “boa sorte” para quem sobe no palco. Leva para o Porão.'],
+  ['Break a leg', 'É “boa sorte” para quem sobe no palco. Leva para o Queens.'],
   ['Piece of cake', 'Moleza. O contrário de “phrasal verb”.'],
   ['Rain check', 'Deixar para outro dia, sem desmarcar de vez. Seus pacientes iam gostar.'],
   ['Night owl', 'Coruja: quem rende de madrugada. Eu, corrigindo redação.'],

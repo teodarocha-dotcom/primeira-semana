@@ -261,7 +261,7 @@ const LOOK = {
     bg: '#cfe3d2',
     tom: 135,
   },
-  // a banda de sexta no Porão e o violeiro da ponte e da feira
+  // a banda de sexta no Queens Pub e o violeiro da ponte e da feira
   bandaV: {
     s: '#c98f68',
     h: '#7a1f2a',
@@ -388,7 +388,7 @@ const LOOK = {
     c2: '#8a2a3a',
     p: '#26262c',
     brinco: '#c9ced4',
-    n: 'Cris, do Porão',
+    n: 'Cris, do Queens',
     bg: '#5a3358',
     tom: 230,
   },
@@ -431,6 +431,54 @@ const LOOK = {
     c2: '#ffffff',
     p: '#c2417a',
     sh: '#ffffff',
+  },
+  // a turma do Téo, que se encontra no Queens Pub
+  kaikin: {
+    s: '#e2b48e',
+    h: '#17120f',
+    hs: 'meio',
+    c: '#1d1c21',
+    ct: 'tee',
+    estampa: 1,
+    xadrez: '#b5332e',
+    p: '#3d4a63',
+    sh: '#17171a',
+    lona: 1,
+    magro: 1,
+    n: 'Kaikin',
+    bg: '#5a3358',
+    tom: 170,
+  },
+  anthrax: {
+    s: '#e6bd9c',
+    h: '#b9b6b1',
+    hs: 'long',
+    g: '#2a2a30',
+    c: '#5b6b58',
+    ct: 'camiseta',
+    c2: '#5b6b58',
+    p: '#3f4756',
+    sh: '#4a3a30',
+    n: 'Anthrax',
+    bg: '#5a3358',
+    tom: 110,
+  },
+  maryjene: {
+    s: '#f0cdb0',
+    h: '#e8c86a',
+    hs: 'rabo',
+    g: '#2a2a30',
+    c: '#1f1e24',
+    ct: 'couro',
+    c2: '#8a2f3a',
+    p: '#26262c',
+    sh: '#17171a',
+    brinco: '#c9ced4',
+    gatos: 1,
+    alt: 0.95,
+    n: 'Maryjene',
+    bg: '#5a3358',
+    tom: 300,
   },
   // gente da praça e da cidade
   marta: {
@@ -691,6 +739,7 @@ function person(g, k, x, y, s, o = {}) {
     sk2 = esc2(L.s, 0.16),
     sent = o.sit,
     ct = L.ct,
+    mg = L.magro ? 0.84 : 1,
     // postura: o tronco inclina em torno do quadril (positivo = para a frente); sentado, inclina menos
     inc = o.ride ? 0 : ((L.inc || 0) + (o.inc || 0)) * (o.sit ? 0.5 : 1);
   g.save();
@@ -722,8 +771,8 @@ function person(g, k, x, y, s, o = {}) {
     if (L.saia && !sent) {
       Ln(g, 5, far ? sk2 : L.s, jx, jy, fx - 1, ay);
     } else {
-      Ln(g, far ? 8.6 : 9.4, c, hx, hy, jx, jy);
-      Ln(g, far ? 7.2 : 7.8, c, jx, jy, fx - 1, ay);
+      Ln(g, (far ? 8.6 : 9.4) * mg, c, hx, hy, jx, jy);
+      Ln(g, (far ? 7.2 : 7.8) * mg, c, jx, jy, fx - 1, ay);
     }
     g.save();
     g.translate(fx - 1, -l - 3);
@@ -751,6 +800,13 @@ function person(g, k, x, y, s, o = {}) {
       'Z',
     ]);
     R(g, -4.8, 1.8, 15.6, 1.9, 1, '#f3ece0');
+    if (L.lona) {
+      // tênis de lona de cano alto: biqueira de borracha branca e cadarço
+      R(g, -4.6, -8.4, 7.4, 5, 1.2, L.sh || '#2a2321');
+      Pt(g, '#f3ece0', ['M', 6.4, -1.9, 'Q', 10, -1.5, 10.9, 1, 'L', 10.8, 1.9, 'L', 6.4, 1.9, 'Z']);
+      Ln(g, 0.9, '#f3ece0', 0.6, -7, 3.2, -3.4);
+      Ln(g, 0.9, '#f3ece0', -1.6, -5.4, 2, -2.6);
+    }
     g.restore();
   };
   // um ponto do cenário, medido a partir dos pés dele, visto de dentro do tronco inclinado
@@ -812,6 +868,10 @@ function person(g, k, x, y, s, o = {}) {
       // agachado, a outra mão apoia no joelho
       [hx, hyy] = alcanca(...noTronco(12, -13), Math.min(1, o.ag));
       pega = 0;
+    } else if (L.gatos) {
+      // os dois braços fazem um berço na frente do peito, para os gatos
+      hx = sx + (far ? 12 : 15.5);
+      hyy = hy - 18.5 - (far ? 1.5 : 0);
     } else if (o.chuva && !far) {
       hx = sx + 21;
       hyy = sy + 11;
@@ -849,13 +909,13 @@ function person(g, k, x, y, s, o = {}) {
     // o cotovelo fica sempre do lado de trás (ou de baixo) da linha entre ombro e mão
     if (jx === undefined) [jx, jy] = junta(sx, sy, hx, hyy, 14.5, 14, 1);
     const curta = ct == 'tee' || ct == 'camiseta' || ct == 'polo' || ct == 'avental',
-      W = ct == 'puf' ? 9.4 : ct == 'moletom' || ct == 'couro' ? 8.2 : 7.2,
+      W = (ct == 'puf' ? 9.4 : ct == 'moletom' || ct == 'couro' ? 8.2 : 7.2) * (L.magro ? 0.88 : 1),
       ul = Math.hypot(jx - sx, jy - sy) || 1,
       fl = Math.hypot(hx - jx, hyy - jy) || 1;
     if (curta) {
       const pl = far ? sk2 : L.s;
-      Ln(g, 5.4, pl, sx, sy, jx, jy);
-      Ln(g, 5, pl, jx, jy, hx, hyy);
+      Ln(g, 5.4 * mg, pl, sx, sy, jx, jy);
+      Ln(g, 5 * mg, pl, jx, jy, hx, hyy);
       Ln(g, W + 0.6, c, sx, sy, sx + (jx - sx) * 0.62, sy + (jy - sy) * 0.62);
     } else {
       Ln(g, W, c, sx, sy, jx, jy);
@@ -939,7 +999,7 @@ function person(g, k, x, y, s, o = {}) {
   g.translate(0, ty);
   const b = hy + 3,
     t = hy - 34,
-    vo = ct == 'puf' ? 2 : 0;
+    vo = ct == 'puf' ? 2 : L.magro ? -1.7 : 0;
   if (ct == 'puf')
     Pt(g, esc2(cor, 0.3), ['M', -14, t + 7, 'Q', -17, t - 5, -7, t - 6, 'L', 4, t - 3, 'L', 2, t + 8, 'Z']);
   if (ct == 'moletom') Pt(g, cs, ['M', -12, t + 7, 'Q', -14, t - 4, -5, t - 4, 'L', 3, t, 'Z']);
@@ -1042,6 +1102,11 @@ function person(g, k, x, y, s, o = {}) {
       t + 7,
       'Z',
     ]);
+  // estampa de banda inventada: um rabisco claro no peito
+  if (L.estampa) {
+    Ln(g, 1.3, '#e9e4d6', 0.6, t + 13, 2.6, t + 9.6, 4.4, t + 15, 6.4, t + 9, 8.4, t + 14.4);
+    Ln(g, 1, '#e9e4d6aa', 1.4, t + 18.4, 7.8, t + 18.4);
+  }
   const sg = g.createLinearGradient(-14, 0, 13, 0);
   sg.addColorStop(0, '#1a102052');
   sg.addColorStop(0.5, '#1a102000');
@@ -1049,6 +1114,21 @@ function person(g, k, x, y, s, o = {}) {
   g.fillStyle = sg;
   g.fillRect(-18, t - 4, 36, 50);
   g.restore();
+  if (L.xadrez) {
+    // camisa xadrez amarrada na cintura: o pano caindo atrás, a faixa e o nó com as mangas na frente
+    const xc = L.xadrez,
+      xe = esc2(xc, 0.45);
+    Pt(g, xc, ['M', -12.4, b - 5, 'L', -1, b - 3.4, 'L', -2, b + 15, 'Q', -9, b + 18, -14.6, b + 13, 'Z']);
+    for (let i = 0; i < 3; i++) Ln(g, 0.9, xe, -12.6 + i * 4, b - 4, -13.4 + i * 4.4, b + 14.6);
+    Ln(g, 0.9, xe, -13.6, b + 3, -1.6, b + 4.6);
+    Ln(g, 0.9, xe, -14.2, b + 9, -1.8, b + 10.6);
+    R(g, -12.6, b - 6.4, 24.4, 5.8, 2, xc);
+    for (let i = 0; i < 5; i++) Ln(g, 0.9, xe, -9.6 + i * 4.6, b - 6.2, -9.6 + i * 4.6, b - 0.8);
+    O(g, 7.4, b - 3.4, 3, xc);
+    Ln(g, 3.2, xc, 7.4, b - 2.4, 5.6, b + 7.4);
+    Ln(g, 3.2, xc, 8.2, b - 2.4, 10.4, b + 6.4);
+  }
+  if (L.gatos) gatosNoColo(g, hy);
   if (o.badge || L.cra) {
     Ln(g, 1.2, '#f6b93b', -2, t + 1, 4.4, t + 15, 8.6, t + 1);
     R(g, 1.2, t + 14.5, 7, 9, 1.4, '#fff');
@@ -1235,6 +1315,27 @@ function person(g, k, x, y, s, o = {}) {
 }
 
 // xícara verde de cerâmica do café, ou copo americano de média
+// três gatos enrolados no colo: cinza, preto e laranja, com uma cauda sobrando
+function gatosNoColo(g, hy) {
+  const y = hy - 17;
+  Pt(g, 0, ['M', 3, y + 4, 'Q', 0, y + 13, 4.6, y + 15.4], '#8d8f96', 2.6);
+  O(g, 5, y, 6.2, '#8d8f96', 5.2);
+  O(g, 10.6, y + 1, 6.4, '#1f1d22', 5.4);
+  O(g, 15, y + 2.4, 5.6, '#e0872c', 4.8);
+  for (const [x, yy, cor, cl2] of [
+    [3.4, y - 7.4, '#8d8f96', '#a8aab0'],
+    [9.6, y - 6.4, '#1f1d22', '#34313a'],
+    [15.4, y - 3.6, '#e0872c', '#f0a352'],
+  ]) {
+    Pt(g, cor, ['M', x - 3.6, yy - 1.4, 'L', x - 2.8, yy - 6, 'L', x - 0.4, yy - 2.8, 'Z']);
+    Pt(g, cor, ['M', x + 3.6, yy - 1.4, 'L', x + 2.8, yy - 6, 'L', x + 0.4, yy - 2.8, 'Z']);
+    O(g, x, yy, 4, cor, 3.5);
+    O(g, x + 0.2, yy + 1.2, 2, cl2, 1.5);
+    O(g, x - 1.5, yy - 0.5, 0.7, '#f2d25a');
+    O(g, x + 1.7, yy - 0.5, 0.7, '#f2d25a');
+    O(g, x + 0.1, yy + 0.8, 0.45, '#c9786c');
+  }
+}
 function xic(g, x, y, tp, s = 1) {
   g.save();
   g.translate(x, y);
@@ -1345,6 +1446,7 @@ function cabeca(g, L, o, x) {
   if (hs == 'long') Pt(g, h, ['M', -9, -13, 'Q', -17, 2, -13, 20, 'Q', -4, 24, 2, 17, 'L', 2, -10, 'Z']);
   if (hs == 'chanel') Pt(g, h, ['M', -8, -13, 'Q', -15, -2, -11.5, 9, 'Q', -4, 12, 1, 8, 'L', 2, -10, 'Z']);
   if (hs == 'medio') Pt(g, h, ['M', -8.5, -13, 'Q', -16, 0, -12.6, 14.5, 'Q', -4, 18, 1.5, 12.5, 'L', 2, -10, 'Z']);
+  if (hs == 'meio') Pt(g, h, ['M', -8, -13, 'Q', -15, -2, -11.8, 8.4, 'Q', -4, 11.6, 1, 7.6, 'L', 2, -10, 'Z']);
   if (hs == 'bun') {
     O(g, -9, -13, 7, h);
     O(g, -10.5, -15, 2.6, hc);
@@ -1534,6 +1636,64 @@ function cabeca(g, L, o, x) {
     Pt(g, h, ['M', -10.4, -6, 'Q', -11.4, 1, -8, 3, 'L', -5.6, -4, 'Z']);
     Pt(g, '#6b5a44', ['M', -13, -7, 'C', -13, -19, 6, -19, 13, -10.6, 'L', 17, -7.8, 'Q', 4, -9.6, -13, -7, 'Z']);
     Pt(g, '#57482f', ['M', 5, -9.4, 'L', 18, -8.2, 'Q', 17, -6.4, 5, -7.8, 'Z']);
+  } else if (hs == 'meio') {
+    // repartido no meio: duas cortinas caindo dos lados do rosto
+    Pt(g, h, [
+      'M',
+      7,
+      -16.9,
+      'Q',
+      12.8,
+      -15,
+      13.5,
+      -7,
+      'Q',
+      13.9,
+      -2,
+      12.9,
+      2.4,
+      'L',
+      12.1,
+      -1.4,
+      'Q',
+      12.2,
+      -8,
+      7.4,
+      -12.4,
+      'Q',
+      2.6,
+      -9,
+      1.7,
+      -2,
+      'Q',
+      1.5,
+      5,
+      -1.2,
+      10.4,
+      'Q',
+      -5.4,
+      9,
+      -6.6,
+      3.6,
+      'L',
+      -10.8,
+      5,
+      'C',
+      -13.4,
+      -6,
+      -12.6,
+      -17.2,
+      -1,
+      -17.8,
+      'Q',
+      4,
+      -18,
+      7,
+      -16.9,
+      'Z',
+    ]);
+    Ln(g, 0.9, esc2(sk, 0.2), 7, -16.6, 7.3, -12.8);
+    Pt(g, hc, ['M', 0.6, -14.6, 'Q', -6, -13, -8.6, -4, 'Q', -4.4, -10.6, 0.6, -14.6, 'Z']);
   } else if (hs == 'afro') {
     Pt(g, h, [
       'M',

@@ -577,7 +577,7 @@ const MIS = [
     de: 'cris',
     nome: 'Abrir o show',
     onde: { sc: 'bar', x: 196 },
-    lugar: 'no balcão do Porão',
+    lugar: 'no balcão do Queens',
     pre: () => S.fe.pal || (S.fa.pal || 0) >= 2,
     pede: 'Sexta a Fuzz da Serra precisa de alguém para esquentar o palco. Vinte minutos, três músicas, cachê simbólico e cerveja de verdade. Você já tocou aqui no palco aberto: sexta é a mesma coisa, só que com gente olhando.',
     passos: [
@@ -589,22 +589,22 @@ const MIS = [
       },
       {
         t: 'Abrir o show da Fuzz da Serra, na sexta',
-        em: { sc: 'bar', x: 560, l: 'Abrir o show' },
+        em: { sc: 'bar', x: QUEENS.palco, l: 'Abrir o show' },
         quando: () => wd() == 4 && S.t >= 1140 && S.t < 1230,
-        ir: { sc: 'bar', x: 560 },
-        dica: 'sexta, das 19h às 20h30, no Porão: abrir o show',
+        ir: { sc: 'bar', x: QUEENS.palco },
+        dica: 'sexta, das 19h às 20h30, no Queens: abrir o show',
         faz: async (st) => {
           if (cansado(15)) return false;
           const r = await tocaPalco();
           st.r = r;
           gasta(40, -12, 14 + Math.round(r * 14));
           await say(
-            `<h2>${r >= 0.7 ? 'Esquentou!' : 'Abertura feita'}</h2><p>${Math.round(r * 100)}% das notas, com o Porão cheio de verdade. Na última música, a vocalista da Fuzz apareceu na coxia batendo palma no tempo.</p>`,
+            `<h2>${r >= 0.7 ? 'Esquentou!' : 'Abertura feita'}</h2><p>${Math.round(r * 100)}% das notas, com o Queens cheio de verdade. Na última música, a vocalista da Fuzz apareceu na coxia batendo palma no tempo.</p>`,
           );
         },
       },
     ],
-    fim: 'Seu nome saiu no cartaz do Porão, embaixo do da Fuzz da Serra, em letra menor. Letra menor também é letra.',
+    fim: 'Seu nome saiu no cartaz do Queens, embaixo do da Fuzz da Serra, em letra menor. Letra menor também é letra.',
     xp: 80,
     m: 80,
     premio: 'cachê',

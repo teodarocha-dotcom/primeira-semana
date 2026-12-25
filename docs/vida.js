@@ -287,6 +287,9 @@ const ondePip = () =>
 const brotou = (se, d) => S.sem[se] != null && S.day - S.sem[se] >= d,
   feiraOn = () => wd() > 4 && S.t >= 420 && S.t < 780,
   showOn = () => wd() == 4 && S.t >= 1200 && S.t < 1410,
+  // a turma do Téo desce para o Queens de quinta a sábado, depois das 19h; nas outras noites, só o Anthrax, no balcão
+  turmaOn = () => [3, 4, 5].includes(wd()) && S.t >= 1140,
+  anthraxSo = () => ![3, 4, 5].includes(wd()) && S.t >= 1140,
   // na praça: banda no coreto no domingo de manhã; pelada da meninada à tarde e no fim de semana
   bandaOn = () => wd() == 6 && S.t >= 570 && S.t < 720,
   bolaNaPraca = () => (wd() > 4 ? S.t > 540 && S.t < 1060 : S.t > 960 && S.t < 1085) && !chuva(),
@@ -304,7 +307,7 @@ const CAMT = {
   pista: 'Iara passa caminhando depressa, de fone. “Supervisora também precisa de pista de corrida.”',
   blues: 'Um violeiro toca blues na ponte, com um amplificador de pilha. O riff fica na cabeça.',
   esa: 'Um pelotão de alunos da Escola de Sargentos passa correndo em fila, cantando para marcar o passo. A rua acorda no ritmo.',
-  fila: 'Fila na porta do Porão. Lá dentro alguém afina a guitarra: sexta tem show.',
+  fila: 'Fila na porta do Queens. Lá dentro alguém afina a guitarra: sexta tem show.',
   flores: 'Bia escolhe flores amarelas sem olhar o relógio. Ela te vê, sorri e volta para as flores.',
   caixote: 'Cida come um pão de queijo sentada num caixote. Sentada. Ela ergue o copinho de café.',
   croche: 'Dona Lurdes ensina o ponto alto para duas colegas. Nem olha para a agulha.',
@@ -326,7 +329,7 @@ function cameos() {
     if (boa('bia')) l.push({ k: 'bia', x: RUA.parque + 472, tp: 'ler' });
     if (boa('dani')) l.push({ k: 'dani', x: RUA.parque + 310 + Math.sin(T * 0.22) * 46, tp: 'carrinho' });
   }
-  if (S.sc == 'bar' && [3, 5, 6].includes(w) && boa('rafael')) l.push({ k: 'rafael', x: 470, tp: 'plateia' });
+  if (S.sc == 'bar' && [3, 5, 6].includes(w) && boa('rafael')) l.push({ k: 'rafael', x: 850, tp: 'plateia' });
   // a Day: no fim da tarde, passeando com a Pipoca perto de casa; no sábado à noite, na mesa de ferro
   if (S.sc == 'street' && ondeDay() == 'passeio') l.push({ k: 'day', x: 330 + Math.sin(T * 0.25) * 90, tp: 'daypip' });
   if (S.sc == 'boteco' && ondeDay() == 'boteco') l.push({ k: 'day', x: 524, tp: 'daybar' });
@@ -343,8 +346,8 @@ function cameos() {
     if ((w == 1 || w == 3) && t < 500 && !chuva())
       l.push({ k: 'recruta', x: 500 + ((T * 64) % (RUA.parque - 300)), tp: 'esa' });
     if (w == 3 && t >= 930 && t < 1150) l.push({ k: 'musico', x: RUA.ponte - 80, tp: 'blues' });
-    if (w == 4 && t >= 1110 && t < 1260) l.push({ k: 'p3', x: RUA.bar - 68, tp: 'fila' });
   }
+  if (S.sc == 'avenida' && w == 4 && t >= 1110 && t < 1260) l.push({ k: 'p3', x: AV.pub - 72, tp: 'fila' });
   // na feira de sábado, quem aparece depende do que ficou das conversas
   if (S.sc == 'feira' && w == 5) {
     if (brotou('sab', 10)) l.push({ k: 'bia', x: 765, tp: 'flores' });
