@@ -4336,6 +4336,32 @@ const deitado = () => W > H * 1.15,
     return vfl;
   };
 let vfl = 0;
+/* Na capa em pé, o texto do topo (logo, cidade, frase e criador) não pode encostar na cabeça do Téo.
+   Mede a folga e, se faltar, aperta os espaços ('aperto'); se ainda faltar, tira a frase ('curto'). */
+const TEO_CAPA = 113; // do chão ao topo do cabelo do Téo da capa, em unidades do mundo
+let capaChave = '';
+function capaCabe() {
+  const t = $('title');
+  if (t.hidden) return;
+  const f = t.querySelector('.folha'),
+    chave = [W, H, f.offsetTop, deitado(), document.fonts ? document.fonts.status : ''].join();
+  if (chave == capaChave) return;
+  capaChave = chave;
+  t.classList.remove('aperto', 'curto');
+  if (deitado() || !f.offsetTop) return;
+  const topo = t.getBoundingClientRect().top,
+    cabeca = H * vitAlvo() - TEO_CAPA * sk,
+    fim = () =>
+      Math.max(
+        ...[...t.querySelectorAll('.topo > *')]
+          .filter((e) => e.offsetParent)
+          .map((e) => e.getBoundingClientRect().bottom),
+      ) - topo;
+  for (const k of ['aperto', 'curto']) {
+    if (cabeca - fim() >= 16) break;
+    t.classList.add(k);
+  }
+}
 // a capa: fim de tarde, a Matriz, a moto, o Téo e a Pipoca
 function capa() {
   const [n, L, V] = fundoCidade(1),
@@ -4522,6 +4548,7 @@ function quadro(ts) {
   const kz = sk * Z;
   vw = W / kz;
   KZ = kz;
+  if (mode == 'title') capaCabe();
   // na estrada com a tela deitada, a pista desce um pouco para não encostar no painel
   KY =
     mode == 'title'

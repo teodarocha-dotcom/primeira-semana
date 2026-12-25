@@ -1,5 +1,7 @@
 # Rockpsi
 
+Criado por Tenório Rocha.
+
 Jogo 2D para celular sobre a rotina de um psicólogo recém-formado em Três Corações, no Sul de Minas: CAPS, pacientes online, café na padaria, moto elétrica e rock.
 
 Tem a história de duas semanas e um modo livre, sem final, com estrada aberta para viajar de moto até o mar.
