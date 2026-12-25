@@ -252,9 +252,13 @@ function pontoGente(p) {
       ? () => papo(p)
       : p.anon || p.pac
         ? () => chega(p, () => oi(p))
-        : () => falar({ x: val(p.x), p, solto: 1 }),
+        : // alguns encontros têm o que fazer além da conversa (dançar com a Day no Queens)
+          () => falar({ x: val(p.x), p, solto: 1 }, p, CAMOPS[p.cam] ? [{ x: val(p.x), ops: CAMOPS[p.cam] }] : []),
   };
 }
+const CAMOPS = {
+  dayqueens: () => [{ t: 'Dançar essa com a Day', f: () => dancaDay() }],
+};
 // todas as ações ativas no mesmo ponto (pedido de missão, convite, o balcão): viram escolhas do mesmo menu
 function juntoDe(s) {
   // quem anda pela casa (a Pipoca) não entra no menu dos outros: com ela, ganha quem está mais perto
@@ -605,6 +609,7 @@ const GENTE = {
       'Opa, Téo! Hoje eu tô imbatível na sinuca. A Mary diz que não, mas ela não entende de sinuca.',
     ],
     tchau: ['Falou, Téo! Se tiver festa, me chama, hein?', 'Vai lá! E avisa quando tiver festa.'],
+    chama: ['Eeeeeee! O Téo chegou!', 'Téééo! Vem cá, que hoje eu tô ganhando!'],
     ab: 'E essa camisa xadrez, nunca vai vestir?',
     papo: [
       [
@@ -687,6 +692,7 @@ const GENTE = {
       'Vai com Deus e com capacete. O asfalto dessa cidade não ajuda.',
       'Falou. Se chover, não diga que eu não avisei.',
     ],
+    chama: ['Ah, você veio. Então senta.', 'Olha quem resolveu aparecer. Atrasado.'],
     ab: 'Qual foi o melhor show da sua vida, Anthrax?',
     papo: [
       [
@@ -717,6 +723,7 @@ const GENTE = {
       'Tchau, Téo! Dá um beijo na Day e um biscoito na Pipoca.',
       'Vai lá! Kaikin, dá tchau pro Téo. Com a mão, amor, não com o taco.',
     ],
+    chama: ['Téo! Senta com a gente. Kaikin, dá espaço.', 'Téo! Guardei sua banqueta. O Fuzz tentou pegar.'],
     ab: 'Como é que você dá conta de três gatos e um Kaikin?',
     papo: [
       [
@@ -913,14 +920,53 @@ const CAMFALA = {
     ler: ['Oi, Téo. Olha só: sem celular.'],
     carrinho: ['Oi, doutor! Ele dormiu. Tô andando devagar pra não acordar.'],
     plateia: ['E aí, Téo! Trouxe o pandeiro. Vai que.'],
+    pedrinhoqueens: [
+      'Ô, Téo! Aqui eu sou freguês. Se o chope vier sem colarinho, eu reclamo igual os velhos reclamam do meu café.',
+      'Senta aí um minuto. Amanhã cedo tem café passado na hora. Hoje não me pergunta de café.',
+    ],
+    iaraqueens: [
+      'Téo! Senta, que não é supervisão. Regra da casa: aqui a gente não fala de caso. Fala de música.',
+      'Vir aqui também é cuidar de você, viu? Anota isso. Quinta eu cobro.',
+    ],
+    bluesqueens: [
+      'Você é o moço que para pra ouvir na ponte! Hoje tem palco de verdade. Tô nervoso igual a primeira vez.',
+      'Lá na ponte o público é o rio, que não vaia. Aqui eu não sei.',
+    ],
+    luqueens: [
+      'Fala, Téo! O baixista comprou as cordas comigo. Se desafinar, a culpa não é da corda.',
+      'Essa banda eu vi nascer na minha loja, brigando por causa de um disco. Hoje brigam por causa do setlist.',
+    ],
     pao: ['Ô, doutor. Dois pães: um é pra conversa.'],
   },
   // encontros em que cabe emendar uma prosa (os outros são de passagem)
-  CAMPAPO = new Set(['croche', 'roda', 'regador', 'blues', 'lucafe']);
+  CAMPAPO = new Set([
+    'croche',
+    'roda',
+    'regador',
+    'blues',
+    'lucafe',
+    'kaidisco',
+    'anthcafe',
+    'marygatos',
+    'pedrinhoqueens',
+    'iaraqueens',
+    'bluesqueens',
+    'luqueens',
+  ]);
 // a Day: o que ele diz e o que ela responde, conforme a hora e o lugar. [oi dele, respostas dela, despedida dele, resposta]
 function dayOi(p) {
   const od = p.cam || ondeDay(),
     t = S.t;
+  // ele chamou para o show e não foi: no dia seguinte, o primeiro oi é sobre isso
+  if (S.bolo == S.day && !p.cam && !S.done.oiday)
+    return [
+      'Amor, sobre ontem no Queens…',
+      [
+        'Te esperei, viu? A Maryjene me fez companhia e me contou tudo de você. Tudo. Sexta que vem você me deve uma dança.',
+      ],
+      'Tô indo, amor.',
+      ['Vai. E sexta que vem, aparece.'],
+    ];
   if (od == 'daypip')
     return [
       'Ô, as duas mais bonitas da rua!',
@@ -934,6 +980,17 @@ function dayOi(p) {
       ['Guardei. Sábado é dia de torresmo e de não falar de verbo irregular.'],
       'Já volto, amor.',
       ['Volta logo, que o torresmo num espera.'],
+    ];
+  if (od == 'dayqueens')
+    return [
+      'Chegou, amor! Como foi a aula?',
+      [
+        'Acabou! Agora só verbo regular: beber, cantar e dançar.',
+        'A Maryjene já me contou tudo de você. Tudo. Depois a gente conversa.',
+        'Guardou meu lugar? Guardou nada. A Maryjene guardou.',
+      ],
+      'Vou ali e já volto, amor.',
+      ['Vai, love. Se for pra sinuca, perde bonito.', 'Vai. Eu fico com a Maryjene, falando de vocês dois.'],
     ];
   if (od == 'daybanda')
     return [
@@ -1113,6 +1170,7 @@ function oi(p, dito) {
   if (!ja) {
     S.done['oi' + p.id] = 1;
     S.oi[p.id] = (S.oi[p.id] || 0) + 1;
+    amigo(p.k, 1);
     if (p.anon) S.oi._ = (S.oi._ || 0) + 1;
     S.oi.n = (S.oi.n || 0) + 1;
     // cumprimentar faz bem: um tico de ânimo para cada pessoa nova do dia (os oito primeiros)
@@ -1128,9 +1186,84 @@ function oi(p, dito) {
 }
 
 /* ---------- puxar prosa: a pessoa conta, ele escolhe o que responder ---------- */
+// prosa de quem ele encontra no Queens: outra conversa, que não é a do balcão do café nem a do CAPS
+// [o que a pessoa conta, [resposta dele, tréplica], [outra resposta, tréplica], como ele puxa o assunto]
+const CAMPROSA = {
+  pedrinhoqueens: [
+    [
+      'Fechei às sete. Os velhos da mesa dois quiseram vir junto. Falei que aqui toca rock, e desistiram na hora.',
+      ['Um dia eles descem essa escada.', 'Se descerem, reclamam do volume e pedem coado. Conheço a peça.'],
+      ['E você, gosta de rock?', 'Gosto de qualquer coisa que não seja barulho de xícara. Hoje tá ótimo.'],
+      'Largou o café sozinho, Pedrinho?',
+    ],
+    [
+      'Terça é o meu dia. Meu avô dizia que quem serve os outros a semana inteira precisa de uma noite pra ser servido.',
+      [
+        'Seu avô entendia de gente.',
+        'De café e de gente. Dá na mesma: os dois amargam se a gente deixa passar do ponto.',
+      ],
+      ['E quem te serve em casa?', 'Em casa quem passa o café sou eu também. Por isso que eu venho pra cá.'],
+      'Vem sempre de terça, Pedrinho?',
+    ],
+  ],
+  iaraqueens: [
+    [
+      'Venho desde antes de você nascer na profissão. Quem escuta sofrimento o dia inteiro precisa de um lugar onde ninguém pede nada.',
+      ['Tô aprendendo isso agora.', 'Tá aprendendo cedo. Eu levei dez anos e uma gastrite.'],
+      [
+        'E a gente pode se encontrar aqui?',
+        'Pode. Só não vale falar de caso. Aqui eu sou a Iara, não a sua supervisora.',
+      ],
+      'Supervisora também vem ao Queens?',
+    ],
+    [
+      'Eu sou do tempo da fita cassete. Gravava o rádio e torcia pro locutor não falar em cima da música.',
+      ['E ele falava.', 'Sempre. Tenho uma fita inteira de música boa com propaganda de loja de móveis no meio.'],
+      [
+        'Ainda tem as fitas?',
+        'Tenho. Não tenho é onde tocar. Guardo assim mesmo, que nem a gente guarda certas coisas.',
+      ],
+      'Qual é a sua banda, Iara?',
+    ],
+  ],
+  bluesqueens: [
+    [
+      'Um blues meu, que fala do rio. Na ponte ninguém escuta a letra. Aqui vão escutar, e é isso que me dá medo.',
+      ['Medo é sinal de que importa.', 'O senhor fala bonito. Se eu travar, repete isso lá do fundo.'],
+      ['Toca como toca na ponte.', 'É. Vou fechar o olho e fingir que tem capivara na plateia.'],
+      'Vai tocar o quê hoje?',
+    ],
+    [
+      'Aposentei o de pilha por hoje. A Cris falou que aqui tem tomada, retorno e até luz colorida. Nunca toquei com luz colorida.',
+      ['Vai ficar bonito.', 'Se ficar, eu peço uma foto. Minha mãe não acredita que eu toco em lugar com teto.'],
+      ['A ponte vai sentir sua falta.', 'Quinta que vem eu volto pra lá. O rio é freguês antigo.'],
+      'E o amplificador de pilha?',
+    ],
+  ],
+  luqueens: [
+    [
+      'Venho todo sábado. Metade desses meninos aprendeu a tocar ouvindo disco emprestado da minha loja. Alguns até devolveram.',
+      ['Então a banda é meio sua.', 'A parte afinada é minha. O resto é deles.'],
+      ['E o que não devolveram?', 'Tá tocando ali no palco agora, de certa forma. Eu considero pago.'],
+      'Veio conferir a banda, Lu?',
+    ],
+    [
+      'Aqui eu ouço o que disco não tem: erro. Banda ao vivo erra, ri e continua. É a parte que eu mais gosto.',
+      ['Parece terapia.', 'Parece. Só que aqui tem solo de guitarra, e na sua sala, até onde eu sei, não.'],
+      ['Hoje já erraram?', 'Duas vezes. Uma foi tão boa que eu acho que vão ensaiar pra repetir.'],
+      'O que tem aqui que não tem na loja, Lu?',
+    ],
+  ],
+};
 function papoDe(p) {
   if (p.pac || (p.cam && p.r != 'day' && !CAMPAPO.has(p.cam))) return null;
   if (p.r == 'day') return S.done.dcv ? null : dayPapo();
+  if (p.cam && CAMPROSA[p.cam]) {
+    if (S.done['pp' + p.cam]) return null;
+    const L = CAMPROSA[p.cam][(S.pz[p.cam] || 0) % CAMPROSA[p.cam].length];
+    L.cam = p.cam;
+    return L;
+  }
   const g = GENTE[p.anon ? 'gente' : p.r];
   if (!g || !g.papo) return null;
   const id = p.anon ? 'gente' : p.r;
@@ -1185,7 +1318,8 @@ function papoTick() {
       viraPara(p);
       const b = balao('eu', r[0]);
       balao(p, r[1], { t: Math.min(1.2, b.d * 0.6) });
-      const id = p.anon ? 'gente' : p.r;
+      amigo(p.k, 1);
+      const id = q.L.cam || (p.anon ? 'gente' : p.r);
       S.pz[id] = (q.L.i ?? S.pz[id] ?? 0) + 1;
       if (q.L[3] && q.L[3].so) S.pz['so' + q.L[3].so] = 1;
       S.done['pp' + (p.anon ? p.id : id)] = 1;
@@ -1299,17 +1433,62 @@ const PAPOTURMA = [
     ['kaikin', 'Eu escuto!'],
   ],
 ];
+// com a Day na mesa (sexta de show, convidada), a conversa muda de assunto
+const PAPODAY = [
+  [
+    ['maryjene', 'Day, o seu também esquece o casaco?'],
+    ['day', 'O casaco, a chave e, uma vez, o capacete.'],
+    ['kaikin', 'Eu nunca esqueci o capacete!'],
+    ['maryjene', 'Você não tem moto, amor.'],
+  ],
+  [
+    ['day', 'Kaikin, how are you today?'],
+    ['kaikin', 'Eeeeeee!'],
+    ['day', 'Close enough.'],
+  ],
+  [
+    ['anthrax', 'Inglês eu não aprendo. Já reclamo o suficiente em português.'],
+    ['day', 'Em inglês tem mais palavra para reclamar.'],
+    ['anthrax', '…Quanto é a aula?'],
+  ],
+];
+// sozinho no balcão, com o Téo na banqueta ao lado, o Anthrax reclama em voz alta
+const ANTHRAXSO = [
+  'Esse amendoim tá murcho.',
+  'Segunda-feira devia ser proibida.',
+  'O gelo daqui derrete rápido demais. É de propósito.',
+  'Você trabalha ouvindo problema. Eu trabalho tendo. Dá no mesmo.',
+  'Aquela guitarra tá meio tom abaixo. Ninguém liga. Eu ligo.',
+  'Se a turma viesse todo dia, eu ia enjoar. Ainda bem que não vem. Mentira: é ruim.',
+];
 let turmaProx = 0,
-  turmaI = 0;
+  turmaI = 0,
+  turmaD = 0,
+  turmaA = 0;
 function turmaTick() {
-  if (S.sc != 'bar' || !turmaOn()) return (turmaProx = 0);
+  const sentado = mode == 'sit' && P.sit && S.sc == 'bar',
+    solo = sentado && P.sit.o == 'anthrax';
+  if (S.sc != 'bar' || !(turmaOn() || solo)) return (turmaProx = 0);
+  // esteve no pub com a Day lá: o combinado da sexta está cumprido
+  if (ondeDay() == 'queens') S.done.dayvi = 1;
   if (!turmaProx || turmaProx > T + 60) turmaProx = T + 5;
   // não atravessa conversa, menu, gesto nem outra fala que esteja no ar
-  if (mode != 'walk' || MENU || P.papo || P.ato || BAL.length) return (turmaProx = Math.max(turmaProx, T + 5));
-  if (T < turmaProx || Math.abs(S.x - QUEENS.mesa) > 250) return;
+  if (!(mode == 'walk' || sentado) || MENU || P.papo || P.ato || BAL.length)
+    return (turmaProx = Math.max(turmaProx, T + (sentado ? 3 : 5)));
+  if (T < turmaProx || Math.abs(S.x - QUEENS.mesa) > (solo ? 400 : 250)) return;
   let t = 0;
-  for (const [k, f] of PAPOTURMA[turmaI++ % PAPOTURMA.length]) t += balao(turmaP(k), f, { t }).d * 0.82;
-  turmaProx = T + t + rnd(15, 24);
+  if (solo) t = balao(pes('anthrax', 262, { y: -108 }), ANTHRAXSO[turmaA++ % ANTHRAXSO.length]).d;
+  else {
+    // com a Day presente, uma conversa sim, outra não, é com ela
+    const comDay = ondeDay() == 'queens' && (!S.done.dayqp || turmaI % 2 == 0),
+      L = comDay
+        ? PAPODAY[turmaD++ % PAPODAY.length]
+        : PAPOTURMA[(turmaI >> (ondeDay() == 'queens' ? 1 : 0)) % PAPOTURMA.length];
+    turmaI++;
+    if (comDay) S.done.dayqp = 1;
+    for (const [k, f] of L) t += balao(turmaP(k), f, { t }).d * 0.82;
+  }
+  turmaProx = T + t + (sentado ? rnd(8, 13) : rnd(15, 24));
 }
 // quem já conhece o Téo cumprimenta primeiro quando ele chega perto
 function chamaTick() {
@@ -1326,7 +1505,13 @@ function chamaTick() {
     const p = pes(s.p, s.px ?? s.x, { y: s.py });
     if (s.p == 'day') {
       if (ondeDay() != 'aula') balao(p, S.t < 600 ? 'Morning, love!' : S.t < 1020 ? 'Hi, love!' : 'Chegou! Vem cá.');
-    } else if (g && g.chama && ((S.oi[s.p] || 0) >= 2 || s.p == 'neide' || s.p == 'nair')) balao(p, gira(g.chama));
+    } else if (
+      g &&
+      g.chama &&
+      // a turma do Queens só chama quando já virou amiga; os outros, depois de dois cumprimentos
+      (AMK.includes(s.p) ? amNivel(s.p) >= 2 : (S.oi[s.p] || 0) >= 2 || s.p == 'neide' || s.p == 'nair')
+    )
+      balao(p, gira(g.chama));
     return;
   }
 }

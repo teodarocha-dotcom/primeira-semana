@@ -27,6 +27,7 @@ const novo = () => ({
   rit: 0,
   vis: {},
   fe: {},
+  am: {},
   ns: {},
   falt: {},
   cp: {},
@@ -81,6 +82,7 @@ function migra(o) {
     done: o.done || {},
     vis: o.vis || (o.day || o.t > 425 ? { ini: 1, caps: 1 } : {}),
     fe: o.fe || {},
+    am: o.am || {},
     falt: o.falt || {},
     ns: o.ns || contaNs(o),
   };
@@ -1145,7 +1147,7 @@ async function show() {
         : caio
           ? ' O Caio abriu a noite. Andou os oito metros, errou um verso e seguiu tocando.'
           : ''
-    }${turmaOn() ? ' Lá da mesa, entre uma música e outra, o Kaikin gritou “eeeeeee”. Todas as vezes.' : ''}</p><p><b>Ânimo +${an}</b>.</p>`,
+    }${turmaOn() ? ' Lá da mesa, entre uma música e outra, o Kaikin gritou “eeeeeee”. Todas as vezes.' : ''}${ondeDay() == 'queens' ? ' A Day cantou o refrão mais alto que a vocalista.' : ''}</p><p><b>Ânimo +${an}</b>.</p>`,
   );
 }
 function snack() {
@@ -1706,11 +1708,57 @@ function beijoDay() {
     });
   });
 }
+// sexta no Queens: uma música inteira com a Day, ali na frente da mesa da turma
+function dancaDay() {
+  if (P.ato) return;
+  const p = turmaP('day');
+  if (S.done.dday) return balao(p, 'Mais uma? My feet are dead, love. Fica pra próxima lenta.');
+  balao(p, 'Essa eu conheço! Come on, love.');
+  deFrente(dayQX(), 27, (lado) => {
+    S.done.dday = 1;
+    let n = 0;
+    ato({
+      l: 'Dançando com a Day…',
+      x: dayQX() + lado * 12,
+      y: 62,
+      d: 6,
+      mexe: 'gira',
+      danca: 1,
+      cada: (u) => {
+        if (u * 6 > n) {
+          n++;
+          part(n % 2 ? 'nota' : 'cor', dayQX() + rnd(-16, 16), FL - 104, 1, { c: '#d8432f', s: 0.7 });
+        }
+      },
+      fim: () => {
+        gasta(12, -2, 10);
+        good();
+        toast('Uma música inteira com a Day. A Maryjene filmou tudo, e o Anthrax fingiu que não viu.', 5200, 'nota');
+        AMK.forEach((k) => amigo(k, 1));
+      },
+    });
+  });
+}
 function dayOps() {
   const bj = { t: 'Dar um beijo', f: () => beijoDay() };
   if (ondeDay() == 'cama') return [bj];
   return [
     bj,
+    // sexta, antes das oito: dá para chamar para o show no Queens
+    ...(wd() == 4 && S.t < 1200
+      ? [
+          {
+            t: 'Hoje tem show no Queens. Vamos?',
+            fala: 1,
+            f: () => {
+              if (S.done.dayq) return balao(dayP(), 'Já combinamos, love. Oito e pouco eu chego lá.');
+              S.done.dayq = 1;
+              balao(dayP(), 'Vamos! Dou aula até as oito e te encontro lá. Guarda um lugar perto da Maryjene.');
+              gasta(2, 0, 4);
+            },
+          },
+        ]
+      : []),
     {
       t: 'Bora praticar inglês?',
       fala: 1,
@@ -2042,6 +2090,8 @@ const MESA = {
     oi: ['Uai, bom dia! Xícara verde, mesa do canto?', 'Pode sentar, sô. O que vai ser?'],
   },
   boteco: { x: 486, cor: '#f2c230', xi: 'cerveja', q: 'russo', fecha: 1436, oi: [] },
+  // no Queens ele senta com a turma (ou com o Anthrax, no balcão): quem desenha é a cena do pub
+  bar: { x: QUEENS.mesa, cor: '#7a3326', xi: 'cerveja', q: 'maryjene', fecha: 1436, oi: [] },
   // o café da pousada vai até 10h30; vizinho senta no deck, debaixo da primavera
   pousada: {
     x: POU.mesa,
@@ -2194,7 +2244,17 @@ function senta(dt) {
               : SENTA.olhar)[q.n++ % 8],
       4300,
     );
-    q.pr = q.t + 4.8;
+    q.pr = q.t + (q.o == 'turma' || q.o == 'anthrax' ? 12 : 4.8);
+  }
+  if (q.o == 'turma' || q.o == 'anthrax') {
+    // sentado, a conversa em volta continua, e quem chega é notado
+    turmaTick();
+    encontro();
+    q.am = (q.am || 0) + dt * 2.6;
+    if (q.am >= 18) {
+      q.am = 0;
+      (q.o == 'turma' ? AMK : ['anthrax']).forEach((k) => amigo(k, 1));
+    }
   }
   if (!S.done.rit && !q.ja && q.ini < 660 && q.g >= 9) {
     S.done.rit = 1;
@@ -2466,67 +2526,126 @@ function rede() {
   });
 }
 const turmaP = (k) =>
-  pes(k, k == 'anthrax' ? QUEENS.mesa - 35 : k == 'maryjene' ? QUEENS.mesa + 35 : 632, {
-    y: k == 'kaikin' ? undefined : -102,
+  pes(k, k == 'anthrax' ? QUEENS.mesa - 35 : k == 'maryjene' ? QUEENS.mesa + 35 : k == 'day' ? dayQX() : 632, {
+    y: k == 'kaikin' ? undefined : k == 'day' ? -126 : -102,
   });
-// o que rola na mesa: [a cena, quem fecha o assunto, a fala]
-const TURMA = [
-  [
-    'O Anthrax explica que disco bom tem chiado, e que nem chiado se faz mais como antigamente. A Maryjene limpa a boca do Kaikin com o guardanapo, sem parar de falar.',
-    'anthrax',
-    'Vinil tem alma, Téo. O resto é arquivo. E a alma também tá acabando.',
-  ],
-  [
-    'A mesa vota a melhor banda de todos os tempos. Dá empate, como toda semana. O Anthrax vota em branco, por protesto.',
-    'kaikin',
-    'Eu voto em todas! Pode votar em todas, Mary?',
-  ],
-  [
-    'O Riff sobe na mesa, cheira o seu copo e decide que não é para ele. A Maryjene afasta o copo do Kaikin antes que ele derrube.',
-    'maryjene',
-    'O Riff te aprovou, Téo. Com ressalvas. Kaikin, senta direito, amor.',
-  ],
-  [
-    'O Kaikin conta que quase montou uma banda. Faltaram baterista, baixista, ensaio e música. O nome já estava pronto. O Anthrax garante que ia dar errado de qualquer jeito.',
-    'kaikin',
-    'Banda é igual festa, Téo: o difícil é todo mundo aparecer no mesmo horário.',
-  ],
-  [
-    'O Anthrax tira do bolso um ingresso de 1989, dobrado em quatro. Passa de mão em mão. Quando chega no Kaikin, a Maryjene segura junto.',
-    'anthrax',
-    'Isso aqui é a prova de que já foi melhor. E olha que já era ruim.',
-  ],
-  [
-    'Na mesa ao lado, alguém fala em aniversário no sábado. O Kaikin nem foi convidado e já levantou os dois braços. A Maryjene abaixa os braços dele com calma. O Anthrax avisa que vai chover.',
-    'kaikin',
-    'Eeeeeee!',
-  ],
-];
-// sentar com a turma: uma rodada, uma prosa e a noite rende
-async function mesaTurma() {
-  if (S.done.turma)
-    return balao(turmaP('anthrax'), 'Já sentou com a gente hoje. Amanhã tem mais. Infelizmente pra você.');
-  const pg = S.m >= 14;
-  S.done.turma = 1;
-  S.tur = (S.tur || 0) + 1;
-  const q = TURMA[(S.tur - 1) % TURMA.length];
-  fato('turma');
-  gasta(70, -6, 14, pg ? -14 : 0);
-  good();
-  // primeiro a cena da mesa; depois, quem fecha o assunto fala no retrato (o Anthrax, de cara fechada)
-  await say(
-    `<h2>Mesa da turma</h2><p>${q[0]}</p><p class="sm">${pg ? 'Sua parte na rodada: R$ 14.' : 'Sem dinheiro para a rodada, a mesa decide: “Hoje é por nossa conta.”'} Ânimo +14.</p>`,
-    0,
-    1,
-    'E aí?',
-  );
+/* Sentar com a turma (quinta a sábado) ou com o Anthrax no balcão (nas outras noites, quando ele já é colega de mesa).
+   O tempo passa, a conversa rola em volta e a amizade cresce. Quem virou “de casa” tem uma coisa para dizer antes */
+const MOMENTO = {
+  kaikin:
+    'Sabe por que eu grito “eeeeeee” pra tudo, Téo? Teve um tempo em que ninguém me chamava pra nada. Agora chamam. Aí eu grito, pra garantir que escutaram que eu vou.',
+  maryjene:
+    'Todo mundo acha que eu mando no Kaikin. Eu só lembro ele das coisas, do jeito que eu queria que tivessem lembrado de mim. E ele deixa, porque sabe disso. Não espalha.',
+  anthrax:
+    'Não espalha: estas noites aqui são a melhor parte da minha semana. Pronto, falei. Agora esquece e me passa o amendoim.',
+};
+async function sentaTurma() {
+  if (P.ato || mode != 'walk') return;
+  const solo = !turmaOn();
+  if (solo && !anthraxSo()) return;
+  if (solo && amNivel('anthrax') < 1)
+    return balao(
+      pes('anthrax', 262, { y: -108 }),
+      'A banqueta do lado é do meu casaco. Quando a gente se conhecer melhor, eu tiro.',
+    );
+  largaMao();
   local = '';
-  await say(q[2], q[1], q[1] == 'anthrax' ? -0.5 : 1);
+  const k3 = (solo ? ['anthrax'] : AMK).find((k) => amNivel(k) >= 3 && !S.fe['mom' + k]);
+  if (k3) {
+    S.fe['mom' + k3] = 1;
+    await say(MOMENTO[k3], k3, k3 == 'anthrax' ? 0 : 1, 'Guardar isso');
+    gasta(10, 0, 12);
+  }
+  const ja = S.done.pebar || 0,
+    alc = !expediente() && (S.done.bebe || 0) < 3;
+  let xi = S.done.txi || 'guarana';
+  if (ja < 3) {
+    const L = alc
+        ? [
+            [solo ? 'Uma cerveja para cada um: R$ 14' : 'Uma rodada para a mesa: R$ 14', 14, 'cerveja'],
+            ['Só um guaraná: R$ 5', 5, 'guarana'],
+          ]
+        : [
+            [solo ? 'Dois guaranás: R$ 10' : 'Rodada de guaraná para a mesa: R$ 10', 10, 'guarana'],
+            ['Só um guaraná: R$ 5', 5, 'guarana'],
+          ],
+      fala = solo
+        ? alc
+          ? 'Senta. A banqueta tá vaga desde 2009. Vai pedir alguma coisa ou veio só me ver reclamar?'
+          : 'Senta. Você ainda atende hoje, então nada de cerveja. Eu bebo por nós dois.'
+        : alc
+          ? ja
+            ? 'Mais uma rodada? Kaikin, a sua é a última, amor.'
+            : 'Senta, Téo! Kaikin, puxa a banqueta pra ele. O que vai ser?'
+          : expediente()
+            ? 'Senta, Téo! Você ainda atende hoje, né? Então é guaraná, que eu conheço a sua agenda.'
+            : 'Senta, Téo! Por hoje chega de cerveja pra você. Guaraná?',
+      i = await ask(
+        fala,
+        [...L.map((l) => l[0]), 'Só sentar um pouco', 'Agora não'],
+        solo ? 'anthrax' : 'maryjene',
+        solo ? -0.4 : 1,
+      );
+    fecha();
+    if (i == L.length + 1) return;
+    if (i < L.length) {
+      if (S.m < L[i][1]) toast('Dinheiro curto para pedir. Dá para sentar do mesmo jeito.');
+      else {
+        S.m -= L[i][1];
+        pop('m', -L[i][1]);
+        xi = S.done.txi = L[i][2];
+        S.done.pebar = ja + 1;
+        if (xi == 'cerveja') {
+          S.done.bebe = (S.done.bebe || 0) + 1;
+          S.an = cl(S.an + 6, 0, 100);
+          pop('an', 6);
+        }
+        // pagar a rodada conta para todo mundo que está na mesa
+        if (!i) (solo ? ['anthrax'] : AMK).forEach((k) => amigo(k, 1));
+        snd(900, 0.05, 'sine', 0.05);
+      }
+    }
+  }
+  if (!S.done.turma) {
+    S.done.turma = 1;
+    S.tur = (S.tur || 0) + 1;
+    fato('turma');
+  }
+  P.sit = { o: solo ? 'anthrax' : 'turma', t: 0, g: 0, com: '', xi, n: S.tur % 8, ini: S.t, ja, pr: 4, am: 0 };
+  S.x = solo ? 206 : QUEENS.mesa - (ondeDay() == 'queens' ? 12 : 4);
+  P.f = 1;
+  P.alvo = null;
+  mode = 'sit';
+  $('pad').classList.add('so');
+  $('A').textContent = 'Levantar';
+  $('A').disabled = false;
+  hud();
+}
+// o Anthrax tem uma reclamação nova por noite; ouvir é a forma de amizade que ele aceita
+const RECLAMA = [
+  'Do preço da cerveja. E da cerveja. E do copo.',
+  'Do baterista. Tá dois compassos atrasado desde 2011.',
+  'Da previsão do tempo. Disseram que ia chover e não choveu. Nem pra isso servem.',
+  'Do Kaikin, que tá feliz de novo. Não tem motivo. Me irrita.',
+  'De música nova. Toda música nova é uma música velha tocada pior.',
+  'Da escada desse porão. Um dia alguém cai. Provavelmente eu.',
+  'Do meu joelho, do meu vizinho e do meu time. Nessa ordem.',
+  'De nada. Hoje tá tudo bem. Isso me preocupa.',
+];
+function reclama() {
+  const p = turmaOn() ? turmaP('anthrax') : pes('anthrax', 262, { y: -108 });
+  balao(p, RECLAMA[(S.rcl || 0) % RECLAMA.length]);
+  if (S.done.rcl) return;
+  S.done.rcl = 1;
+  S.rcl = (S.rcl || 0) + 1;
+  amigo('anthrax', 2);
+  gasta(6, 0, 3);
 }
 function gatosMary() {
   const p = turmaP('maryjene');
   if (S.done.gatm) return balao(p, 'Chega de mão por hoje. O Fuzz não gosta de fã grudento.');
   S.done.gatm = 1;
+  amigo('maryjene', 2);
   gasta(8, 0, 8);
   if (fuzzFora()) {
     balao(
@@ -2568,6 +2687,8 @@ function conviteTurma(k) {
   if (ja) return;
   S.done['cv' + k] = 1;
   if (k == 'festa') S.fe.turmaF = 1;
+  amigo('kaikin', 1);
+  amigo('maryjene', 1);
   gasta(3, 0, 5);
   save();
 }
@@ -2585,14 +2706,16 @@ const convitesTurma = () => [
 /* Sinuca do Queens: seis tacadas para encaçapar cinco bolas. Arrasta para trás da branca, mira e solta. */
 async function sinuca() {
   if ((S.done.sin || 0) >= 2) return toast('Duas partidas por noite. A mesa é disputada.');
-  if (caro(4)) return;
-  const kai = turmaOn();
+  const kai = turmaOn(),
+    gratis = kai && amNivel('kaikin') >= 1 && !S.done.sin;
+  if (!gratis && caro(4)) return;
   await ask(
-    `<h2>Sinuca</h2><p>${kai ? 'O Kaikin passa giz no taco: “Seis tacadas cada um! Quem encaçapar mais, ganha!” Da mesa, a Maryjene avisa: “Sem subir na sinuca, amor.”' : 'A mesa está livre e o giz está novo.'}</p><p>Arraste o dedo para trás da bola branca e solte: quanto mais longe, mais forte. No teclado, as setas giram a mira e Enter dá a tacada. Ficha: R$ 4.${S.rec2 ? ' Seu recorde: ' + S.rec2 + ' de 5.' : ''}</p>`,
+    `<h2>Sinuca</h2><p>${kai ? 'O Kaikin passa giz no taco: “Seis tacadas cada um! Quem encaçapar mais, ganha!” Da mesa, a Maryjene avisa: “Sem subir na sinuca, amor.”' : 'A mesa está livre e o giz está novo.'}</p><p>Arraste o dedo para trás da bola branca e solte: quanto mais longe, mais forte. No teclado, as setas giram a mira e Enter dá a tacada. ${gratis ? 'A primeira ficha da noite é do Kaikin.' : 'Ficha: R$ 4.'}${S.rec2 ? ' Seu recorde: ' + S.rec2 + ' de 5.' : ''}</p>`,
     ['Dar a saída'],
   );
   S.done.sin = (S.done.sin || 0) + 1;
-  S.m -= 4;
+  if (!gratis) S.m -= 4;
+  if (kai) amigo('kaikin', 2);
   hud();
   P.jogo = 1;
   trilha();
@@ -2827,7 +2950,7 @@ async function sinuca() {
           ? `O Kaikin fez ${kn}. “Deixei você ganhar. Mentira, mas vou falar isso pra todo mundo.”`
           : n == kn
             ? `O Kaikin também fez ${kn}. “Empate. Desempata na próxima ficha.”`
-            : `O Kaikin fez ${kn} e saiu correndo para contar à Maryjene. Do balcão, o Anthrax: “Eu sabia que você ia perder.”`
+            : `O Kaikin fez ${kn} e saiu correndo para contar à Maryjene. Da mesa, o Anthrax: “Eu sabia que você ia perder.”`
         : rec
           ? 'Recorde novo na mesa do Queens.'
           : 'A mesa fica para o próximo.'
@@ -3224,6 +3347,7 @@ const VIT = [
   ['Porta aberta', 'a primeira alta de alguém que você acompanhou', () => Object.keys(S.alta).some((k) => !S.saiu[k])],
   ['O que fica', '5 conversas que voltaram dias depois', () => Object.keys(S.eco).length >= 5],
   ['Sexta de rock', 'um show inteiro no Queens', () => S.fe.show],
+  ['Turma do porão', 'virar amigo do Kaikin, da Maryjene e do Anthrax', () => AMK.every((k) => amNivel(k) >= 2)],
   ['Dia de feira', 'comprar em 3 bancas na mesma manhã', () => S.fe.feira3],
   ['Freguês da casa', '5 dias de mesa de ferro no Bar do Russo', () => (S.btc || 0) >= 5],
   ['Coleira na mão', '5 passeios com a Pipoca', () => (S.pass || 0) >= 5],
@@ -3282,6 +3406,13 @@ function celular() {
             `<div class="pac"><canvas data-k="${k == 'grupo' ? 'nair' : k}"></canvas><div><b>${NM[k]}</b><span>${BIO[k]}</span>${S.saiu[k] ? '<em class="st fria">Pediu um tempo</em>' : S.alta[k] != null ? '<em class="st boa">Alta · porta aberta</em>' : k != 'grupo' && boa(k) ? '<em class="st boa">Vínculo firme</em>' : k != 'grupo' && fria(k) ? '<em class="st fria">Vínculo frágil: pode faltar</em>' : ''}<i><u style="width:${Math.min(100, (S.livre && k != 'grupo' ? razao(k) : S.b[k] / mx[k]) * 100)}%"></u></i></div></div>`,
         )
         .join('') +
+      (S.lg.queens || AMK.some((k) => amiz(k))
+        ? '<h2 class="h3">Turma do Queens</h2>' +
+          AMK.map(
+            (k) =>
+              `<div class="pac"><canvas data-k="${k}"></canvas><div><b>${curto(k)}</b><span>${AMBIO[k]}</span><em class="st ${amNivel(k) >= 2 ? 'boa' : ''}">${AMT[amNivel(k)]}</em><i><u style="width:${Math.min(100, (amiz(k) / AMN[3]) * 100)}%"></u></i></div></div>`,
+          ).join('')
+        : '') +
       `<h2 class="h3">Pequenas vitórias · ${VIT.filter((v) => v[2]()).length} de ${VIT.length}</h2><div class="vit">${VIT.map((v) => `<p class="${v[2]() ? 'ok' : ''}"><b>${v[0]}</b>${v[1]}</p>`).join('')}</div>`;
   if (aba == 'som') {
     const l = [
@@ -4674,6 +4805,7 @@ function hojeTem() {
     l.push('palco aberto no Queens à noite');
   }
   if ([3, 4, 5].includes(w)) l.push('a turma no Queens depois das 19h');
+  if (w == 4 && S.done.dayq) l.push('a Day te encontra no Queens depois da aula, às 20h');
   const [v, , , nome] = conta(),
     falta = v - S.m - S.rec - bonusNivel(),
     n = LUG.filter((q) => S.lg[q[0]]).length;
@@ -4828,6 +4960,8 @@ async function wake(got, end, out) {
   await fade(() => {
     D = null;
     P.r = false;
+    // chamou a Day para o show e não apareceu no Queens: ela comenta no café da manhã
+    if (S.done.dayq && !S.done.dayvi) S.bolo = S.day + 1;
     S.day++;
     S.t = wd() > 4 ? 540 : 420;
     S.done = {};
@@ -5469,7 +5603,8 @@ function quadro(ts) {
     const k = S.sc == 'home' ? 'casa' : 'teo';
     const hum = S.en < 25 || S.an < 20 ? -0.8 : 1,
       rua = S.sc == 'street';
-    if (P.sit) {
+    if (P.sit && S.sc == 'bar') sentadoQueens(P.sit);
+    else if (P.sit) {
       const q = P.sit,
         mx = MESA[S.sc].x;
       person(c, 'teo', mx - 34, FL - 4, 1, {
@@ -5525,25 +5660,35 @@ function quadro(ts) {
       const at = P.ato,
         ae = atoEnv();
       if (!(at && at.some))
-        person(c, k, S.x, FL + 9 - (P.festa > T && !P.mv ? Math.abs(Math.sin((P.festa - T) * 8.2)) * 8 : 0), 1, {
-          guit: P.gt > T && !P.mv && k == 'casa',
-          arm: (P.festa > T || P.aceno > T) && !P.mv ? 1 : 0,
-          f: P.f,
-          walk: P.w,
-          mv: P.mv,
-          mood: hum,
-          badge: S.sc == 'caps',
-          chuva: fora && chuva(),
-          mao: at ? 0 : mao,
-          idle: ge && ge.k != 'cel' ? [ge.k, env] : 0,
-          ler: (at && at.mexe == 'foto' && ae > 0.5) || (ge && ge.k == 'cel' && e0 > 0.4) ? 'cel' : 0,
-          // cansado, o corpo pende um pouco; agindo, ele se inclina para a coisa
-          inc: (S.en < 25 ? 0.07 : 0) + (at ? at.inc * ae : 0),
-          // para sentar, ele dobra os joelhos até a altura do banco e então assenta
-          sit: at && at.senta && ae > 0.96 ? 1 : 0,
-          ag: at ? (at.senta ? (ae > 0.96 ? 0 : 0.9 * ae) : at.ag * ae) : 0,
-          mira: at && !at.semMao ? atoMira(at, ae) : 0,
-        });
+        person(
+          c,
+          k,
+          S.x,
+          FL +
+            9 -
+            (P.festa > T && !P.mv ? Math.abs(Math.sin((P.festa - T) * 8.2)) * 8 : 0) -
+            (at && at.danca ? Math.abs(Math.sin(T * 6.4 + 1.2)) * 3.6 : 0),
+          1,
+          {
+            guit: P.gt > T && !P.mv && k == 'casa',
+            arm: (P.festa > T || P.aceno > T) && !P.mv ? 1 : 0,
+            f: P.f,
+            walk: P.w,
+            mv: P.mv,
+            mood: hum,
+            badge: S.sc == 'caps',
+            chuva: fora && chuva(),
+            mao: at ? 0 : mao,
+            idle: ge && ge.k != 'cel' ? [ge.k, env] : 0,
+            ler: (at && at.mexe == 'foto' && ae > 0.5) || (ge && ge.k == 'cel' && e0 > 0.4) ? 'cel' : 0,
+            // cansado, o corpo pende um pouco; agindo, ele se inclina para a coisa
+            inc: (S.en < 25 ? 0.07 : 0) + (at ? at.inc * ae : 0),
+            // para sentar, ele dobra os joelhos até a altura do banco e então assenta
+            sit: at && at.senta && ae > 0.96 ? 1 : 0,
+            ag: at ? (at.senta ? (ae > 0.96 ? 0 : 0.9 * ae) : at.ag * ae) : 0,
+            mira: at && !at.semMao ? atoMira(at, ae) : 0,
+          },
+        );
       if (at && at.item) atoItem(at, ae);
     }
     if (rua && !P.r) moto(c, S.moto.x, FL + 38, S.moto.f || 1);

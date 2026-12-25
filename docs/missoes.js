@@ -617,7 +617,7 @@ const MIS = [
     fim: 'O Fuzz voltou para o colo da Maryjene, mas só de quinta a sábado. No resto da semana, ele atravessa o bairro sozinho para dormir no sol com a Maya.',
     xp: 30,
     premio: 'o Fuzz visita a pousada',
-    ganha: () => (S.fe.fuzz = 1),
+    ganha: () => ((S.fe.fuzz = 1), amigo('maryjene', 6, 1), amigo('kaikin', 2, 1)),
   },
   {
     id: 'rot',
@@ -1003,6 +1003,7 @@ async function festaPraca() {
     'O maestro deixou eu puxar o último dobrado. Puxei errado, e a praça bateu palma do mesmo jeito.',
   );
   await diz('russo', 'Cinquenta torresmos para cem pessoas. Fiz o milagre da multiplicação e ninguém anotou.');
+  if (S.fe.turmaF) AMK.forEach((k) => amigo(k, 3, 1));
   if (S.fe.turmaF)
     await diz(
       'maryjene',

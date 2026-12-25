@@ -269,6 +269,8 @@ function ondeDay() {
   const t = S.t,
     w = wd();
   if (t >= 1350 || t < 405) return 'dorme';
+  // sexta de show: se ele chamou, ela dá a última aula e encontra a turma no Queens
+  if (w == 4 && S.done.dayq && t >= 1200) return 'queens';
   if (w == 5 && t >= 1140) return 'boteco';
   // domingo de manhã ela leva a Pipoca para ouvir a banda no coreto
   if (w == 6 && t >= 570 && t < 720) return 'banda';
@@ -292,6 +294,57 @@ const cadelaFase = () =>
 const fuzzNaPousada = () =>
     S.mi?.fuzz?.e == 1 || (!!S.fe?.fuzz && (S.day == S.mi?.fuzz?.fim || ![3, 4, 5].includes(wd()))),
   fuzzFora = fuzzNaPousada;
+/* Amizade com a turma do Queens: cresce com o tempo passado junto, um pouco por noite.
+   De “conhecido” a “de casa”, cada degrau muda alguma coisa no jeito de cada um tratar o Téo */
+const AMK = ['kaikin', 'maryjene', 'anthrax'],
+  AMN = [0, 6, 16, 30],
+  AMT = ['Conhecido do Queens', 'Colega de mesa', 'Amigo', 'De casa'],
+  AMBIO = {
+    kaikin: 'Topa tudo. Para convite de festa, só tem uma resposta.',
+    maryjene: 'Namorada do Kaikin, dona de três gatos e da agenda dele.',
+    anthrax: 'Rabugento de carteirinha. Vem toda noite, para reclamar de perto.',
+  },
+  AMGANHO = {
+    kaikin: [
+      '',
+      'A primeira ficha de sinuca da noite agora é por conta dele.',
+      'Ele passa a te receber aos gritos quando você chega perto da mesa.',
+      'Na próxima vez que você sentar à mesa, ele tem uma coisa para te contar.',
+    ],
+    maryjene: [
+      '',
+      'O Riff passa a subir no seu colo quando você senta à mesa.',
+      'Ela passa a te chamar para a mesa assim que te vê.',
+      'Na próxima vez que você sentar à mesa, ela tem uma coisa para te contar.',
+    ],
+    anthrax: [
+      '',
+      'Nas noites sem turma, dá para sentar com ele no balcão.',
+      'Ele passa a resmungar quando você chega. É o jeito dele de dar boas-vindas.',
+      'Na próxima vez que você sentar com ele, ele tem uma coisa para te dizer.',
+    ],
+  },
+  amiz = (k) => (S.am && S.am[k]) || 0,
+  amNivel = (k) => AMN.filter((v) => amiz(k) >= v).length - 1;
+// n pontos de amizade com k. Por noite, cada um ganha no máximo 6: amizade é coisa de várias noites
+function amigo(k, n = 1, livre) {
+  if (!AMK.includes(k)) return;
+  S.am = S.am || {};
+  const n0 = amNivel(k),
+    hoje = S.done['am' + k] || 0;
+  if (!livre) n = Math.min(n, 6 - hoje);
+  if (n <= 0) return;
+  if (!livre) S.done['am' + k] = hoje + n;
+  S.am[k] = amiz(k) + n;
+  const n1 = amNivel(k);
+  if (n1 > n0)
+    setTimeout(() => {
+      if (mode == 'title') return;
+      good();
+      if (n1 == 3) festa();
+      toast(`Amizade: ${curto(k)} agora é “${AMT[n1]}”. ${AMGANHO[k][n1]}`, 6400, 'mis');
+    }, 2400);
+}
 // Roteiro da pousada: os lugares que o Téo pode indicar, onde os hóspedes param e para que lado olham.
 // O Queens é o único programa de noite; os outros cabem no dia
 const ROTE = {
@@ -389,6 +442,15 @@ const brotou = (se, d) => S.sem[se] != null && S.day - S.sem[se] >= d,
 const CAMT = {
   daypip: 'A Day passeia com a Pipoca. A Pipoca te vê primeiro e quase arranca a coleira.',
   daybanda: 'A Day guardou lugar na frente do coreto. A Pipoca late no contratempo, e ninguém reclama.',
+  pedrinhoqueens:
+    'O Pedrinho fechou o café e veio ouvir a banda. “Passo o dia servindo. De noite, eu quero é que me sirvam.”',
+  iaraqueens:
+    'A Iara, sua supervisora, toma uma água com gás na mesa ao lado. “Quarta eu corro e depois venho escutar barulho. Faz bem.”',
+  bluesqueens:
+    'O violeiro da ponte desceu a escada com o amplificador de pilha. Hoje é palco aberto, e ele toca ligado na tomada.',
+  luqueens: 'A Lu, da loja de discos, encostou perto da mesa de som. Ela ouve a banda de olho fechado, conferindo.',
+  dayqueens:
+    'A Day chegou da aula e já está de papo com a Maryjene. As duas falam de você e do Kaikin como quem compara boletim.',
   daybar: 'A Day guardou a mesa de ferro. “Sábado é dia de torresmo e de não falar de verbo irregular.”',
   arnaldo: 'Seu Arnaldo fechou o carrinho e veio tomar a dele. “Pastel eu não como, doutor. Sei como é feito.”',
   lucafe: 'Lu toma um coado antes de abrir a loja. “Chegou uma caixa de rock nacional dos anos 80. Passa lá depois.”',
@@ -422,6 +484,10 @@ const CAMT = {
   marygatos: 'A Maryjene leva os gatos para tomar sol. Eles vão no colo; quem anda é ela.',
   pao: 'Seu Joaquim pede dois pães. “Um é para a conversa”, explica à Dona Neide.',
 };
+// a mesa ao lado da turma: terça, o Pedrinho fecha o café e vem ouvir a banda; quarta, a Iara vem depois da corrida
+const vizinhoQueens = () => (S.sc == 'bar' && S.t >= 1160 ? (wd() == 1 ? 'pedrinho' : wd() == 2 ? 'iara' : '') : ''),
+  // a Day fica de pé atrás da mesa; com o Téo sentado, ela chega para o lado da Maryjene
+  dayQX = () => QUEENS.mesa + (P.sit && S.sc == 'bar' && P.sit.o == 'turma' ? 19 : 8);
 function cameos() {
   const l = [],
     t = S.t,
@@ -436,6 +502,16 @@ function cameos() {
   // a Day: no fim da tarde, passeando com a Pipoca perto de casa; no sábado à noite, na mesa de ferro
   if (S.sc == 'street' && ondeDay() == 'passeio') l.push({ k: 'day', x: 330 + Math.sin(T * 0.25) * 90, tp: 'daypip' });
   if (S.sc == 'boteco' && ondeDay() == 'boteco') l.push({ k: 'day', x: 524, tp: 'daybar' });
+  // sexta de show, convidada: ela fica de pé atrás da mesa da turma (quem desenha é a cena do pub)
+  if (S.sc == 'bar' && ondeDay() == 'queens') l.push({ k: 'day', x: dayQX(), tp: 'dayqueens' });
+  // o Queens tem um encontro por noite: terça o Pedrinho e quarta a Iara, na mesa ao lado da turma;
+  // quinta o violeiro da ponte espera a vez no palco aberto; sábado a Lu confere o som
+  if (S.sc == 'bar') {
+    const v = vizinhoQueens();
+    if (v) l.push({ k: v, x: v == 'pedrinho' ? 440 : 468, tp: v + 'queens' });
+    if (w == 3 && t >= 1160) l.push({ k: 'musico', x: 902, tp: 'bluesqueens' });
+    if (w == 5 && t >= 1200) l.push({ k: 'lu', x: 780, tp: 'luqueens' });
+  }
   if (S.sc == 'praca' && ondeDay() == 'banda') l.push({ k: 'day', x: 786 + PRC, tp: 'daybanda' });
   // depois de fechar o carrinho, Seu Arnaldo toma a dele no balcão do boteco
   if (S.sc == 'boteco' && t >= 1215 && w < 5) l.push({ k: 'seu', x: 306, tp: 'arnaldo' });
@@ -560,6 +636,33 @@ function drawCameos(dt) {
       c.quadraticCurveTo(x + 18 * f, FL - 6, x + 30 * f, FL - 12);
       c.stroke();
       pipoca(x + 34 * f, FL + 5, f, { mv: 1, w: T * 17, feliz: 1 });
+    } else if (q.tp == 'dayqueens' || q.tp == 'pedrinhoqueens' || q.tp == 'iaraqueens') {
+      // desenhados pela cena do pub, atrás das mesas
+    } else if (q.tp == 'bluesqueens') {
+      // o violeiro da ponte, com o violão no estojo e o amplificador de pilha no chão
+      person(c, 'musico', x, FL + 3, 0.98, { f: 1, mood: 1, arm: Math.sin(T * 0.8) > 0.9 });
+      R(c, x - 31, FL - 16, 15, 16, 2, '#3a2a22');
+      O(c, x - 23.5, FL - 8, 4.4, '#1b1a1f');
+      R(c, x - 27, FL - 19, 7, 3, 1.5, '#c9ced4');
+      Pt(c, '#2a2028', [
+        'M',
+        x + 13,
+        FL - 62,
+        'L',
+        x + 19,
+        FL - 62,
+        'L',
+        x + 23,
+        FL - 14,
+        'Q',
+        x + 16,
+        FL - 4,
+        x + 9,
+        FL - 14,
+        'Z',
+      ]);
+    } else if (q.tp == 'luqueens') {
+      person(c, 'lu', x, FL + 2, 0.98, { f: 1, gole: Math.sin(T * 0.6) > 0.7 ? 'cerveja' : 0, mood: 1 });
     } else if (q.tp == 'daybanda') {
       person(c, 'day', x, FL + 4, 1, { f: 1, arm: Math.sin(T * 3.3) > 0.2, mood: 1 });
       if (!S.pas) pipoca(x - 30, FL + 6, 1, { pose: 'senta', feliz: 1, torce: 1 });

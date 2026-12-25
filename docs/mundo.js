@@ -2624,6 +2624,33 @@ function queensFachada(x, n) {
   txt('SEX 20h', x - 87, FL - 54, 9, '#2b2320');
   txt('Fuzz da Serra', x - 87, FL - 42, 6.4, '#2b2320');
 }
+// o Téo sentado no Queens: na ponta de cá da mesa da turma, ou na banqueta ao lado do Anthrax, no balcão
+function sentadoQueens(q) {
+  const solo = q.o == 'anthrax',
+    x = S.x,
+    y = solo ? FL - 9 : FL + 8;
+  if (!solo) {
+    // a banqueta que o Kaikin puxou
+    R(c, x - 2, y - 27, 4, 27, 1, '#8c9199');
+    R(c, x - 9, y - 3, 18, 3.4, 1.7, '#8c9199');
+    R(c, x - 11, y - 33, 22, 6.5, 3, '#2a1c18');
+  }
+  person(c, 'teo', x, y, 1, { sit: 1, f: 1, gole: q.gole ? q.xi : 0, mood: 1, air: 1 });
+  if (!q.gole) xic(c, x + (solo ? 21 : 19), solo ? FL - 67 : FL - 60, q.xi || 'guarana');
+  // colega de mesa da Maryjene ganha um gato no colo
+  if (!solo && amNivel('maryjene') >= 1) {
+    const gx = x + 13,
+      gy = y - 37,
+      cor = '#e0872c';
+    O(c, gx, gy, 8, cor, 4.6);
+    O(c, gx + 6.4, gy - 3.4, 3.9, cor, 3.5);
+    Pt(c, cor, ['M', gx + 3.4, gy - 5.4, 'L', gx + 4.2, gy - 10, 'L', gx + 6.6, gy - 6.6, 'Z']);
+    Pt(c, cor, ['M', gx + 9.6, gy - 5.4, 'L', gx + 9, gy - 10, 'L', gx + 6.8, gy - 6.6, 'Z']);
+    Ln(c, 0.9, '#7a4a1c', gx + 4.8, gy - 3.6, gx + 6, gy - 3.3);
+    Ln(c, 0.9, '#7a4a1c', gx + 7.6, gy - 3.3, gx + 8.8, gy - 3.6);
+    Pt(c, 0, ['M', gx - 7, gy + 1, 'Q', gx - 12, gy + 3 + Math.sin(T * 1.4) * 1.2, gx - 9, gy + 5], cor, 2.2);
+  }
+}
 // escada de concreto que desce da rua para o porão, com a porta lá em cima
 function escadaPorao() {
   const nk = nightK(S.t);
@@ -5411,7 +5438,7 @@ const SC = {
       R(c, 112, FL - 57, 202, 8, 3, '#3a2420');
       R(c, 118, FL - 49, 190, 2.6, 1, '#55b4ff');
       glow(212, FL - 38, 120, '#3f8cff55', 0.9);
-      for (const x of [142, 228, 262, 294]) banqueta(x);
+      for (const x of [142, 206, 262, 298]) banqueta(x);
       // fora das noites da turma, o Anthrax bebe a dele no balcão
       if (anthraxSo()) {
         person(c, 'anthrax', 262, FL - 9, 1, { sit: 1, f: -1, mood: 1 });
@@ -5468,14 +5495,26 @@ const SC = {
         glow(x, 66, 60, k + '55', 0.8);
       }
       // mesas de madeira escura
+      // a mesa ao lado: terça senta o Pedrinho, quarta a Iara
+      const viz = vizinhoQueens();
       cadeiraPub(432);
       cadeiraPub(476, -1);
+      if (viz == 'pedrinho')
+        person(c, 'pedrinho', 440, FL - 4, 1, { sit: 1, f: 1, mood: 1, arm: Math.sin(T * 0.8 + 2) > 0.85 });
+      if (viz == 'iara') person(c, 'iara', 468, FL - 4, 1, { sit: 1, f: -1, mood: 1 });
       mesaPub(454);
-      cadeiraPub(M - 43);
-      cadeiraPub(M + 43, -1);
+      if (viz) xic(c, viz == 'pedrinho' ? 461 : 447, FL - 60, viz == 'pedrinho' ? 'cerveja' : 'guarana');
+      // com ele sentado na ponta de cá, ou com a Day de pé atrás da mesa, os dois afastam um pouco as cadeiras
+      const dq = tur && ondeDay() == 'queens',
+        ab = (P.sit && P.sit.o == 'turma') || dq ? 12 : 0;
+      cadeiraPub(M - 43 - ab);
+      cadeiraPub(M + 43 + ab, -1);
       if (tur) {
-        person(c, 'anthrax', M - 35, FL - 4, 1, { sit: 1, f: 1, mood: 1, arm: Math.sin(T * 0.7) > 0.8 });
-        person(c, 'maryjene', M + 35, FL - 4, 1, { sit: 1, f: -1, mood: 1 });
+        person(c, 'anthrax', M - 35 - ab, FL - 4, 1, { sit: 1, f: 1, mood: 1, arm: Math.sin(T * 0.7) > 0.8 });
+        person(c, 'maryjene', M + 35 + ab, FL - 4, 1, { sit: 1, f: -1, mood: 1 });
+        // sexta de show, a Day chega da aula e fica de pé atrás da mesa (dançando, ela sai para a frente: ver abaixo)
+        if (dq && !(P.ato && P.ato.danca))
+          person(c, 'day', dayQX(), FL - 7, 1, { f: 1, mood: 1, arm: Math.sin(T * 0.6 + 1) > 0.86 });
       }
       mesaPub(M);
       if (tur) {
@@ -5489,6 +5528,13 @@ const SC = {
         Pt(c, '#fff6e6', ['M', M - 8, FL - 52, 'L', M, FL - 61, 'L', M + 8, FL - 52, 'Z']);
         txt('turma', M, FL - 53.6, 4.6, '#2b2320');
       }
+      // a dança: a Day sai de trás da mesa, vira para ele, levanta o braço e marca o compasso
+      if (dq && P.ato && P.ato.danca)
+        person(c, 'day', dayQX(), FL + 6 - Math.abs(Math.sin(T * 6.4)) * 3.4, 1, {
+          f: Math.sign(S.x - dayQX()) || -1,
+          mood: 1,
+          arm: 1,
+        });
       // sinuca: luminária verde, porta-tacos na parede e a mesa de pano verde
       const X = QUEENS.sinuca;
       Ln(c, 1.4, '#111015', X, 58, X, 94);
@@ -5653,6 +5699,8 @@ const SC = {
                 'A turma desce de quinta a sábado. Eu venho todo dia, que em casa é pior.',
               ),
           },
+          { t: 'Do que você tá reclamando hoje?', fala: 1, f: () => reclama() },
+          { t: 'Posso sentar aqui do lado?', fala: 1, f: () => sentaTurma() },
         ],
       },
       { x: 341, l: 'Jogar fliperama', f: () => arcade() },
@@ -5662,7 +5710,10 @@ const SC = {
         l: 'Falar com o Anthrax',
         p: 'anthrax',
         if: () => turmaOn(),
-        ops: () => [{ t: 'Cabe mais um nessa mesa?', fala: 1, f: () => mesaTurma() }],
+        ops: () => [
+          { t: 'Cabe mais um nessa mesa?', fala: 1, f: () => sentaTurma() },
+          { t: 'Do que você tá reclamando hoje?', fala: 1, f: () => reclama() },
+        ],
       },
       {
         x: QUEENS.mesa + 35,
@@ -5672,7 +5723,7 @@ const SC = {
         if: () => turmaOn(),
         ops: () => [
           { t: 'Posso fazer um carinho neles?', fala: 1, f: () => gatosMary() },
-          { t: 'Cabe mais um nessa mesa?', fala: 1, f: () => mesaTurma() },
+          { t: 'Cabe mais um nessa mesa?', fala: 1, f: () => sentaTurma() },
         ],
       },
       {
