@@ -292,6 +292,34 @@ const cadelaFase = () =>
 const fuzzNaPousada = () =>
     S.mi?.fuzz?.e == 1 || (!!S.fe?.fuzz && (S.day == S.mi?.fuzz?.fim || ![3, 4, 5].includes(wd()))),
   fuzzFora = fuzzNaPousada;
+// Roteiro da pousada: os lugares que o Téo pode indicar, onde os hóspedes param e para que lado olham.
+// O Queens é o único programa de noite; os outros cabem no dia
+const ROTE = {
+  pele: { sc: 'street', x: () => RUA.estatua - 76, f: 1, em: 'na Praça Pelé' },
+  russo: { sc: 'street', x: () => RUA.boteco + 54, f: -1, em: 'no Bar do Russo' },
+  cultura: { sc: 'street', x: () => RUA.cultura + 60, f: -1, em: 'na Casa da Cultura' },
+  calc: { sc: 'praca', x: () => CALC.discos + 98, f: -1, em: 'no Calçadão da 18' },
+  cafe: { sc: 'praca', x: () => CALC.cafe + 66, f: -1, em: 'no Café do Pedrinho' },
+  queens: { sc: 'avenida', x: () => AV.pub + 86, f: -1, em: 'no Queens Pub', noite: 1 },
+  odilon: { sc: 'praca', x: () => CALC.praca + 274, f: 1, em: 'na Praça Odilon Rezende' },
+  matriz: { sc: 'street', x: () => RUA.matriz + 86, f: -1, em: 'na Matriz' },
+  ponte: { sc: 'street', x: () => RUA.ponte + 72, f: 1, em: 'na Ponte dos Boiadeiros' },
+  parque: { sc: 'street', x: () => RUA.parque + 602, f: 1, em: 'no Parque Dondinho' },
+  br: { sc: 'street', x: () => RUA.divisa + 96, f: 1, em: 'na beira da Fernão Dias' },
+};
+// tem hóspede na rua com o roteiro: durante o pedido, todo dia; depois, quarta, sábado e domingo
+const rotAtivo = () => (S.mi?.rot?.e == 1 && S.mi.rot.p >= 2) || (!!S.fe?.rotok && [2, 5, 6].includes(wd()));
+// onde os hóspedes estão agora (a chave do lugar) ou nada: seguem a ordem do roteiro ao longo do dia
+function hospedes() {
+  const r = S.fe?.rot;
+  if (!r || !rotAtivo()) return null;
+  const t = S.t,
+    dia = r.filter((k) => !ROTE[k].noite),
+    noite = r.find((k) => ROTE[k].noite);
+  if (noite && t >= 1080 && t < 1230) return noite;
+  if (t < 540 || t >= 1050 || chuva() || !dia.length) return null;
+  return dia[Math.min(dia.length - 1, Math.floor(((t - 540) / 510) * dia.length))];
+}
 // a Sil serve o café no deck até 10h30; depois fica na recepção, ao lado do Vinci
 const silX = () => (S.t < 630 ? POU.bufe : POU.sil);
 function cadelaVive() {
@@ -378,6 +406,17 @@ const CAMT = {
   ler: 'Bia lê no parque, sem celular por perto.',
   carrinho: 'Dani passeia com o bebê, café quente na mão. Ela levanta o copo para você.',
   plateia: 'Rafael veio ver o palco aberto. Trouxe o pandeiro, por via das dúvidas.',
+  tur_pele: 'Os hóspedes da pousada tiram foto com o bronze. Ele faz a pose do Rei; ela, a do goleiro.',
+  tur_russo: 'Os hóspedes da pousada saem do Bar do Russo devagar, com cara de quem pediu torresmo duas vezes.',
+  tur_cultura: 'Os hóspedes da pousada leem a placa da Casa da Cultura em voz alta, um para o outro.',
+  tur_calc: 'Os hóspedes da pousada descem o Calçadão da 18 olhando vitrine por vitrine.',
+  tur_cafe: 'Os hóspedes da pousada dividem um bolo de fubá na porta do Café do Pedrinho.',
+  tur_queens: 'Os hóspedes da pousada esperam na porta do Queens, de camiseta de banda recém-comprada.',
+  tur_odilon: 'Os hóspedes da pousada dão a volta no coreto procurando o melhor ângulo.',
+  tur_matriz: 'Os hóspedes da pousada olham a torre da Matriz de boca aberta, com a mão fazendo sombra.',
+  tur_ponte: 'Os hóspedes da pousada contam os balaústres da ponte. Já perderam a conta duas vezes.',
+  tur_parque: 'Os hóspedes da pousada caminham no Parque Dondinho de papel na mão. O papel é o seu roteiro.',
+  tur_br: 'Os hóspedes da pousada tentam fazer o bronze de doze metros caber numa foto só.',
   kaidisco: 'O Kaikin garimpa a caixa de usados da Lado B. Já separou três discos e a mesada só dá para meio.',
   anthcafe: 'O Anthrax lê no Café do Pedrinho, de cara fechada. O café esfriou, e ele acha que foi de propósito.',
   marygatos: 'A Maryjene leva os gatos para tomar sol. Eles vão no colo; quem anda é ela.',
@@ -411,6 +450,9 @@ function cameos() {
       l.push({ k: 'recruta', x: 500 + ((T * 64) % (RUA.parque - 300)), tp: 'esa' });
     if (w == 3 && t >= 930 && t < 1150) l.push({ k: 'musico', x: RUA.ponte - 80, tp: 'blues' });
   }
+  // os hóspedes da pousada, seguindo o roteiro que o Téo montou com a Sil
+  const hp = hospedes();
+  if (hp && S.sc == ROTE[hp].sc) l.push({ k: 'turA', x: ROTE[hp].x(), tp: 'tur_' + hp, anon: 1, f: ROTE[hp].f });
   // a turma fora do Queens: o Kaikin na loja de discos, o Anthrax no café e a Maryjene passeando com os gatos
   if (S.sc == 'discos' && ((w == 5 && t >= 600 && t < 780) || (w == 2 && t >= 960 && t < 1080)))
     l.push({ k: 'kaikin', x: 322, tp: 'kaidisco' });
@@ -539,6 +581,13 @@ function drawCameos(dt) {
       person(c, 'nair', x, FL + 2, 0.98, { f: -1, mood: 1 });
       Pt(c, '#e8d3a6', ['M', x - 16, FL - 38, 'L', x - 4, FL - 38, 'L', x - 5, FL - 20, 'L', x - 15, FL - 20, 'Z']);
       for (const k of [-13, -8]) O(c, x + k, FL - 41, 3, '#d9a05c', 5);
+    } else if (q.tp.startsWith('tur_')) {
+      // o casal de hóspedes: ela aponta, com o roteiro dobrado na mão; ele fotografa
+      const f = q.f || 1,
+        ap = Math.sin(T * 0.7 + 1) > 0.1;
+      person(c, 'turB', x - 26 * f, FL + 3, 0.96, { f, arm: ap, mood: 1 });
+      if (!ap) R(c, x - 26 * f + f * 9 - 4, FL - 50, 8, 11, 1, '#fff6e6');
+      person(c, 'turA', x, FL + 3, 0.98, { f, ler: 'cel', mood: 1 });
     } else if (q.tp == 'kaidisco') {
       // um disco na mão, olhando a capa
       person(c, 'kaikin', x, FL + 2, 0.98, { f: -1, arm: 1, mood: 1 });
@@ -600,6 +649,8 @@ function encontro() {
       S.done[id] = 1;
       gasta(0, 0, 5);
       toast(CAMT[q.tp], 4600, 'nota');
+      // encontrar os hóspedes com o roteiro na mão faz o pedido da pousada andar
+      if (q.tp.startsWith('tur_')) fato('tur');
       part('cor', q.x, FL - 96, 3, { c: '#f6b93b', s: 0.6 });
       return;
     }

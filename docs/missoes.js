@@ -37,6 +37,8 @@ const NIVEIS = [
   capsAberto = () => util() && S.t >= 450 && S.t < 1020,
   dayFala = () => !!DAYX[ondeDay()] && ondeDay() != 'aula',
   dayX = () => DAYX[ondeDay()] || -999,
+  // na mesa de trabalho, a Day fica debaixo do quadro branco: o aviso desce para não cobrir o que está escrito
+  dayH = () => (['aula', 'plano'].includes(ondeDay()) ? -89 : -150),
   val = (v, st) => (typeof v == 'function' ? v(st) : v),
   CAPIT = ['', 'Chegar', 'Fazer parte', 'Gente daqui'];
 
@@ -125,7 +127,7 @@ const MIS = [
     cap: 1,
     de: 'day',
     nome: 'Volta completa',
-    onde: { sc: 'home', x: dayX },
+    onde: { sc: 'home', x: dayX, h: dayH },
     lugar: 'em casa',
     quando: dayFala,
     pre: () => S.day >= 1,
@@ -187,7 +189,7 @@ const MIS = [
       },
       {
         t: 'Contar para a Day',
-        em: { sc: 'home', x: dayX, l: 'Contar para a Day' },
+        em: { sc: 'home', x: dayX, h: dayH, l: 'Contar para a Day' },
         quando: dayFala,
         faz: () =>
           diz(
@@ -524,7 +526,7 @@ const MIS = [
     cap: 2,
     de: 'day',
     nome: 'Aula aberta',
-    onde: { sc: 'home', x: dayX },
+    onde: { sc: 'home', x: dayX, h: dayH },
     lugar: 'em casa',
     quando: dayFala,
     pede: 'Marquei uma aula aberta de inglês na Casa da Cultura. Dar aula eu sei; o que eu não sei é ficar calma com a sala cheia. Ensaia comigo uns dias? Você faz o aluno, eu ensino, e a Pipoca julga.',
@@ -542,7 +544,7 @@ const MIS = [
       },
       {
         t: 'Perguntar à Day como foi a aula aberta',
-        em: { sc: 'home', x: dayX, l: 'Perguntar da aula aberta' },
+        em: { sc: 'home', x: dayX, h: dayH, l: 'Perguntar da aula aberta' },
         quando: dayFala,
         faz: async () => {
           await diz(
@@ -616,6 +618,60 @@ const MIS = [
     xp: 30,
     premio: 'o Fuzz visita a pousada',
     ganha: () => (S.fe.fuzz = 1),
+  },
+  {
+    id: 'rot',
+    cap: 2,
+    de: 'sil',
+    nome: 'Roteiro de vizinho',
+    onde: { sc: 'pousada', x: () => silX() },
+    lugar: 'na Pousada Bougainville',
+    quando: () => S.t >= 420 && S.t < 1260,
+    // ela só pede a quem já conhece a pousada e um pouco da cidade
+    pre: () => S.day >= 4 && !!S.lg.pousada && LUG.filter((q) => ROTE[q[0]] && S.lg[q[0]]).length >= 4,
+    pede: 'Téo, hóspede vive me perguntando o que tem para fazer na cidade, e eu só sei mandar para a padaria. Você roda isso tudo de motinha. Escolhe três lugares para mim? Eu escrevo à mão e deixo na recepção.',
+    passos: [
+      {
+        t: 'Escolher três lugares para o roteiro da pousada',
+        em: { sc: 'pousada', x: () => silX(), l: 'Montar o roteiro com a Sil' },
+        quando: () => S.t >= 420 && S.t < 1260,
+        dica: 'montar o roteiro com a Sil, na pousada',
+        faz: () => montaRoteiro(),
+      },
+      {
+        t: 'Esperar o roteiro ir para a recepção, amanhã',
+        ok: (st) => S.day > st.d0,
+        dica: 'amanhã o roteiro vai para a recepção da pousada',
+      },
+      {
+        t: 'Encontrar os hóspedes num dos lugares do roteiro',
+        ok: (st) => desde(st, 'tur') > 0,
+        quando: () => !!hospedes(),
+        ir: () => {
+          const h = hospedes();
+          return h ? { sc: ROTE[h].sc, x: ROTE[h].x() } : null;
+        },
+        dica: () =>
+          hospedes()
+            ? 'encontrar os hóspedes da pousada, que agora estão ' + ROTE[hospedes()].em
+            : 'encontrar os hóspedes da pousada num dos lugares do roteiro, entre 9h e 17h30',
+      },
+      {
+        t: 'Contar para a Sil que o roteiro funcionou',
+        em: { sc: 'pousada', x: () => silX(), l: 'Contar do roteiro' },
+        quando: () => S.t >= 420 && S.t < 1260,
+        dica: 'contar para a Sil que o roteiro funcionou',
+        faz: () =>
+          diz(
+            'sil',
+            'Voltaram contando tudo, Téo! Um casal já quer ficar mais uma noite. Roteiro de vizinho é outra coisa. Leva este bolo de fubá para você e para a Day.',
+          ),
+      },
+    ],
+    fim: 'O roteiro escrito à mão ficou na recepção da pousada. De vez em quando, tem hóspede com ele na mão nos lugares que você escolheu.',
+    xp: 40,
+    premio: 'hóspedes da pousada pela cidade',
+    ganha: () => (S.fe.rotok = 1),
   },
   {
     id: 'show',
@@ -723,6 +779,7 @@ const CONV = [
     n: 'a Day',
     sc: 'home',
     x: dayX,
+    h: dayH,
     de: 'day',
     f: 'Eu traduzo o cartaz para o inglês, caso apareça um turista. E levo a Pipoca de bandana.',
     quando: dayFala,
@@ -872,7 +929,7 @@ function misMeta() {
 (function misPontos() {
   const poe = (em, o) => {
     Object.defineProperty(o, 'x', { get: () => val(em.x), enumerable: true });
-    if (em.h) o.h = em.h;
+    if (em.h) Object.defineProperty(o, 'h', { get: () => val(em.h), enumerable: true });
     SC[em.sc].spots.unshift(o);
   };
   // de trás para a frente: assim, quando alguém tem dois pedidos, o mais antigo aparece primeiro

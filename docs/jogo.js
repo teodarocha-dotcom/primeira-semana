@@ -2410,6 +2410,38 @@ function carinhoFuzz() {
     setTimeout(() => snd(96, 0.9, 'sawtooth', 0.012, 88), 600);
   });
 }
+// montar o roteiro com a Sil: três perguntas, cada uma com os lugares daquele tipo que ele já conhece pelo Guia da cidade.
+// Se não conhece nenhum de um tipo, ela aceita qualquer outro lugar conhecido
+const ROTEIRO = [
+  ['Para começar o dia: aonde você mandaria um hóspede primeiro?', ['pele', 'calc', 'odilon', 'matriz']],
+  ['Anotado. E para sentar, comer alguma coisa ou ouvir música?', ['cafe', 'russo', 'queens']],
+  ['E para a tarde, um passeio mais comprido?', ['ponte', 'parque', 'cultura', 'br']],
+];
+async function montaRoteiro() {
+  const conhece = LUG.filter((q) => ROTE[q[0]] && S.lg[q[0]]);
+  if (conhece.length < 3) {
+    await diz('sil', 'Você ainda conhece pouco da cidade, vizinho. Roda mais um pouco e volta, que eu espero.');
+    return false;
+  }
+  const esc = [];
+  for (const [perg, tipo] of ROTEIRO) {
+    const livres = conhece.filter((q) => !esc.includes(q[0])),
+      doTipo = livres.filter((q) => tipo.includes(q[0])),
+      ops = (doTipo.length ? doTipo : livres).slice(0, 5),
+      j = await pergunta(
+        'sil',
+        perg,
+        ops.map((q) => q[1]),
+      );
+    esc.push(ops[j][0]);
+  }
+  S.fe.rot = esc;
+  const n = esc.map((k) => LUG.find((q) => q[0] == k)[1]);
+  await diz(
+    'sil',
+    `${n[0]}, ${n[1]} e ${n[2]}. Vou passar a limpo com a letra boa e deixar na recepção. Amanhã o primeiro hóspede já sai com o roteiro na mão.`,
+  );
+}
 // a rede do quintal: meia hora de balanço, uma vez por dia
 function rede() {
   if (P.ato) return;
@@ -5043,7 +5075,7 @@ const marcaMis = (x, y) => {
     {
       cena: { sc: 'caps', x: 916, t: 600, d: 1, eu: -52, fn: () => marcaMis(936, FL - 134) },
       h: 'As missões',
-      t: '<p>Gente da cidade vai te fazer pedidos. Quem tem um aparece com um <b class="ex">!</b>.</p><p>Cada missão tem passos, rende experiência e muda alguma coisa na cidade. São doze, em três capítulos, e a última é uma festa na praça.</p>',
+      t: '<p>Gente da cidade vai te fazer pedidos. Quem tem um aparece com um <b class="ex">!</b>.</p><p>Cada missão tem passos, rende experiência e muda alguma coisa na cidade. São treze, em três capítulos, e a última é uma festa na praça.</p>',
     },
     {
       cena: { sc: 'street', x: RUA.padaria, t: 480, d: 1, eu: -62 },
@@ -5239,6 +5271,7 @@ function quadro(ts) {
     menuTick();
     papoTick();
     chamaTick();
+    turmaTick();
     const A = $('A'),
       l = P.ato ? P.ato.l || 'Ação' : MENU ? 'Fechar' : near ? rotulo(near) : 'Ação';
     if (A.textContent != l) {

@@ -1854,7 +1854,7 @@ const MG1 = {
   ),
   // terminam em "inho" e não são diminutivo
   NAOIM = new Set(
-    'caminho carinho vizinho sobrinho padrinho moinho espinho pinho vinho linho ninho toucinho focinho armarinho pedrinho marinho mesquinho burburinho golfinho adivinho alinho definho sublinho encaminho'.split(
+    'caminho carinho vizinho sobrinho padrinho moinho espinho pinho vinho linho ninho toucinho focinho armarinho pedrinho dondinho marinho mesquinho burburinho golfinho adivinho alinho definho sublinho encaminho'.split(
       ' ',
     ),
   ),

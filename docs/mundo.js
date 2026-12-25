@@ -3533,6 +3533,9 @@ const SC = {
       // canto da Day: quadro branco, estante de dicionários, mesa de trabalho, e a caminha e o pote da Pipoca
       {
         const aula = od == 'aula';
+        // o quadro fica um palmo acima da cabeça dela, para o aviso de pedido caber entre os dois
+        c.save();
+        c.translate(0, -12);
         R(c, 774, 60, 108, 72, 4, '#c9ced4');
         R(c, 778, 64, 100, 64, 2, '#ffffff');
         if (aula) {
@@ -3564,6 +3567,7 @@ const SC = {
           [819, '#3c6fb0'],
           [830, '#2f7d5b'],
         ].forEach((q) => R(c, q[0], 127, 8, 3.4, 1, q[1]));
+        c.restore();
         R(c, 892, 112, 42, 5, 1, '#5b3a2e');
         ['#3c6fb0', '#d8432f', '#fff6e6', '#f6b93b'].forEach((q, i) =>
           R(c, 895 + i * 9.4, 112 - 27 + (i % 2) * 4, 8.4, 27 - (i % 2) * 4, 1, q),
@@ -3652,6 +3656,9 @@ const SC = {
         },
         get py() {
           return ondeDay() == 'cafe' ? -118 : -104;
+        },
+        get h() {
+          return ['aula', 'plano'].includes(ondeDay()) ? -89 : -150;
         },
         ops: () => dayOps(),
         if: () => DAYX[ondeDay()],
@@ -5767,21 +5774,38 @@ const SC = {
                   f: () => balao(pes('sil', silX()), 'Para vizinho tem. Senta na mesa do deck, que eu levo.'),
                 },
               ]
-            : S.fe.fuzz
-              ? [
-                  {
-                    t: 'E o Fuzz, veio hoje?',
-                    fala: 1,
-                    f: () =>
-                      balao(
-                        pes('sil', silX()),
-                        fuzzNaPousada()
-                          ? 'Veio. Chega sozinho, deita no sol da Maya e some na quinta. Hóspede melhor não tem.'
-                          : 'Hoje não. De quinta a sábado ele tem compromisso no Queens.',
-                      ),
-                  },
-                ]
-              : [],
+            : [
+                ...(S.fe.rotok
+                  ? [
+                      {
+                        t: 'E o roteiro, tem saído?',
+                        fala: 1,
+                        f: () =>
+                          balao(
+                            pes('sil', silX()),
+                            hospedes()
+                              ? `Tem. Agora mesmo tem hóspede ${ROTE[hospedes()].em}, com ele na mão.`
+                              : 'Sai todo fim de semana. Já copiei de novo, de tanto que dobram.',
+                          ),
+                      },
+                    ]
+                  : []),
+                ...(S.fe.fuzz
+                  ? [
+                      {
+                        t: 'E o Fuzz, veio hoje?',
+                        fala: 1,
+                        f: () =>
+                          balao(
+                            pes('sil', silX()),
+                            fuzzNaPousada()
+                              ? 'Veio. Chega sozinho, deita no sol da Maya e some na quinta. Hóspede melhor não tem.'
+                              : 'Hoje não. De quinta a sábado ele tem compromisso no Queens.',
+                          ),
+                      },
+                    ]
+                  : []),
+              ],
       },
       // o gato preto no sol: durante a procura, dá para achar antes mesmo de perguntar na padaria
       {

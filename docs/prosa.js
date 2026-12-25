@@ -227,8 +227,8 @@ function gentePerto(lim) {
       ve(
         pes(q.k, () => (cameos().find((z) => z.tp == tp) || q).x, {
           id: 'cm' + tp,
-          r: q.k == 'p3' ? 'gente' : q.k,
-          anon: q.k == 'p3' || q.k == 'recruta',
+          r: q.k == 'p3' || q.anon ? 'gente' : q.k,
+          anon: q.k == 'p3' || q.k == 'recruta' || !!q.anon,
           pac: PACI.has(q.k) && !NOCAPS.has(tp),
           cam: tp,
           y: tp == 'ler' || tp == 'caixote' ? -98 : -118,
@@ -892,6 +892,17 @@ const CAMFALA = {
     caixote: ['Ô, doutor! Tô sentada, ó. Dez minutos, que nem a gente combinou.'],
     croche: ['Ô, doutor! Ó o ponto alto. Quer aprender?', 'Bão, doutor. A agulha hoje tá obediente.'],
     roda: ['Fala, Téo! Tô arrumando as coisas pra roda.'],
+    tur_pele: ['Foi o senhor que montou o roteiro? A praça é uma beleza. O Rei ficou ótimo de bronze.'],
+    tur_russo: ['O roteiro mandou pedir torresmo. Pedimos dois. Agora só rolando até a pousada.'],
+    tur_cultura: ['Museu Terra do Rei! A gente sabia que ele era daqui, mas agora sabe de verdade.'],
+    tur_calc: ['Beco da Fumaça! O moço da loja contou. Roteiro bom é o que vem com história.'],
+    tur_cafe: ['Os senhores da mesa dois já adotaram a gente. Um deles corrigiu o nosso sotaque.'],
+    tur_queens: ['O roteiro dizia “rock toda noite”. A gente achou que era exagero. Não era.'],
+    tur_odilon: ['Disseram que domingo tem banda no coreto. Vamos ficar mais um dia por causa disso.'],
+    tur_matriz: ['Mais de cinquenta metros de torre! Meu pescoço que o diga.'],
+    tur_ponte: ['São cento e sessenta e um mesmo? A gente chegou em cento e quarenta e uma capivara atrapalhou.'],
+    tur_parque: ['Dondinho era o pai do Rei! Está escrito aqui, com a letra da Sil.'],
+    tur_br: ['Doze metros! Não cabe na foto. A gente tirou em três partes.'],
     kaidisco: ['Fala, Téo! Olha esse aqui: prensagem de 82. Me empresta vinte? A Mary não precisa saber.'],
     anthcafe: ['Senta, Téo. Tô relendo um livro ruim, pra confirmar que é ruim. É.'],
     marygatos: [
@@ -1244,6 +1255,61 @@ function falar(s, p = s.p, mais = [], jaAndou) {
   // uma opção só, e é fala: diz logo (um aceno não precisa de menu)
   if (ops.length == 1) return ops[0].f();
   menu(ops);
+}
+// A turma conversa entre si quando ele está por perto: a Maryjene cuida do Kaikin, o Kaikin se anima e o Anthrax reclama
+const PAPOTURMA = [
+  [
+    ['maryjene', 'Kaikin, bebe água.'],
+    ['kaikin', 'Tô bebendo, Mary!'],
+    ['anthrax', 'Essa água é da torneira. Eu vi.'],
+  ],
+  [
+    ['kaikin', 'Mary, posso pedir batata?'],
+    ['maryjene', 'Pode. Mas divide com a mesa.'],
+    ['anthrax', 'A batata daqui já foi melhor.'],
+  ],
+  [
+    ['anthrax', 'Esse baterista tá atrasado.'],
+    ['kaikin', 'Eu acho que tá ótimo!'],
+    ['anthrax', 'Você acha tudo ótimo. É esse o problema.'],
+  ],
+  [
+    ['maryjene', 'Amor, o cadarço.'],
+    ['kaikin', 'Tá amarrado!'],
+    ['maryjene', 'O outro.'],
+  ],
+  [
+    ['kaikin', 'Vai ter festa no sábado?'],
+    ['anthrax', 'Não.'],
+    ['kaikin', 'Eeeeeee!… Ah.'],
+  ],
+  [
+    ['anthrax', 'Vai chover.'],
+    ['maryjene', 'A gente tá num porão, Anthrax.'],
+    ['anthrax', 'Vai alagar.'],
+  ],
+  [
+    ['maryjene', 'Kaikin, tira os óculos escuros. É de noite e é porão.'],
+    ['kaikin', 'Mas é o meu visual!'],
+    ['maryjene', 'Seu visual tropeçou na escada duas vezes.'],
+  ],
+  [
+    ['kaikin', 'Anthrax, me ensina aquele solo?'],
+    ['anthrax', 'Não adianta. Ninguém mais escuta solo.'],
+    ['kaikin', 'Eu escuto!'],
+  ],
+];
+let turmaProx = 0,
+  turmaI = 0;
+function turmaTick() {
+  if (S.sc != 'bar' || !turmaOn()) return (turmaProx = 0);
+  if (!turmaProx || turmaProx > T + 60) turmaProx = T + 5;
+  // não atravessa conversa, menu, gesto nem outra fala que esteja no ar
+  if (mode != 'walk' || MENU || P.papo || P.ato || BAL.length) return (turmaProx = Math.max(turmaProx, T + 5));
+  if (T < turmaProx || Math.abs(S.x - QUEENS.mesa) > 250) return;
+  let t = 0;
+  for (const [k, f] of PAPOTURMA[turmaI++ % PAPOTURMA.length]) t += balao(turmaP(k), f, { t }).d * 0.82;
+  turmaProx = T + t + rnd(15, 24);
 }
 // quem já conhece o Téo cumprimenta primeiro quando ele chega perto
 function chamaTick() {

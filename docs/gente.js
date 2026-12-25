@@ -262,6 +262,32 @@ const LOOK = {
     tom: 135,
   },
   // a banda de sexta no Queens Pub e o violeiro da ponte e da feira
+  // hóspedes da pousada, de passeio pela cidade com o roteiro do Téo na mão
+  turA: {
+    s: '#e9c5a6',
+    h: '#8a6a4a',
+    hs: 'cap',
+    bone: '#efe6d4',
+    c: '#3c8f8a',
+    ct: 'camisa',
+    c2: '#f2c230',
+    p: '#b8a27a',
+    sh: '#ffffff',
+  },
+  turB: {
+    s: '#c98f68',
+    h: '#2a1c18',
+    hs: 'chanel',
+    g: '#2b2320',
+    gs: '#33292a',
+    c: '#e98b6d',
+    ct: 'camiseta',
+    c2: '#ffffff',
+    p: '#efe6d4',
+    sh: '#d8432f',
+    brinco: '#f6b93b',
+    alt: 0.93,
+  },
   // o Trio Capivara, a banda da casa do Queens: toca toda noite
   capV: {
     s: '#8a5a3c',
