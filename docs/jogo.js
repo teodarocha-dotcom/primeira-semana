@@ -2265,6 +2265,54 @@ async function cabine() {
 }
 let previa = '';
 /* Av. Rei Pelé, Queens Pub e a turma do Téo */
+let PAN = null;
+// descer para o Queens: na primeira vez da noite, a câmera mostra a banda no palco antes de voltar para a porta
+async function entraQueens() {
+  if (comAco() || comPipoca()) return;
+  if (S.t < 1080 || S.t >= 1440) return toast('O Queens Pub abre às 18h.');
+  await go('bar', 72);
+  if (S.sc != 'bar' || S.done.qb) return;
+  S.done.qb = 1;
+  const nome = Som.TR[SC.bar.mus]?.n;
+  if (!calm) PAN = { sc: 'bar', x: cl(QUEENS.palco + 93 - vw * 0.5, 0, SC.bar.w - vw), t0: T, d: 3.2 };
+  toast(
+    showOn()
+      ? 'No palco, a Fuzz da Serra. O Queens está lotado e o bumbo bate no peito.'
+      : wd() == 4 && S.t < 1200
+        ? `O Trio Capivara esquenta o palco com “${nome}”. Às 20h entra a Fuzz da Serra.`
+        : `No palco, o Trio Capivara, a banda da casa, toca “${nome}”.`,
+    4400,
+    'nota',
+  );
+}
+// parar na frente do palco e ouvir a banda: uma vez por noite
+function ouvirBanda() {
+  if (P.ato) return;
+  if (S.done.ouv) return toast('Mais uma e ele perde a hora. A banda segue tocando.');
+  S.done.ouv = 1;
+  P.f = 1;
+  ato({
+    l: 'Ouvindo a banda…',
+    d: 3.6,
+    x: S.x + 9,
+    y: 69,
+    mexe: 'pensa',
+    cada: (u, dt) => {
+      if (!calm && Math.random() < dt * 3) part('nota', S.x + rnd(-10, 40), FL - 90, 1, { s: 0.7 });
+    },
+    fim: () => {
+      gasta(20, 0, 7);
+      toast(
+        wd() == 4
+          ? S.t < 1200
+            ? 'O Trio Capivara esquenta a casa. Às 20h entra a Fuzz da Serra. Ânimo +7'
+            : 'O show acabou, mas o Trio Capivara voltou para fechar a noite. Ânimo +7'
+          : `O Trio Capivara emenda “${Som.TR[SC.bar.mus]?.n}” em mais duas sem respirar. Ânimo +7`,
+        4200,
+      );
+    },
+  });
+}
 function irAvenida() {
   if (comAco() || comPipoca()) return;
   go('avenida', AV.volta + 36);
@@ -3365,6 +3413,12 @@ function maximos() {
 }
 // som de ambiente do lugar: vento na estrada, mar na praia, fogo no café, passarinho no mirante e no parque
 function ambiente() {
+  // no Queens, a banda soa mais alto quanto mais perto do palco
+  Som.perto(
+    S.sc == 'bar' && mode != 'title' && mode != 'road' && !D && !E
+      ? 0.45 + 0.55 * cl(1 - (QUEENS.palco - 70 - S.x) / 820, 0, 1)
+      : 1,
+  );
   if (mode == 'road' && V) return Som.amb(tunel(V.x) ? 'tunel' : 'vento', cl(V.vx / VMAX, 0, 1));
   if (mode == 'title' || D || E || !SC[S.sc]) return Som.amb('');
   const k = V && V.pe ? parada(V.pe).k : '',
@@ -3386,7 +3440,7 @@ function trilha() {
   if (S.fone == 'off') return Som.play('');
   if (previa && S.sc == 'discos') return Som.play(previa);
   previa = '';
-  if (S.sc == 'bar') return Som.play('r2');
+  if (S.sc == 'bar') return Som.play(SC.bar.mus);
   if (S.sc == 'matriz') return Som.play('');
   if (S.fone != 'auto') return Som.play(S.fone);
   Som.play(P.r ? S.disc.at(-1) : SC[S.sc].mus);
@@ -3950,17 +4004,18 @@ async function tocaPalco() {
   return r;
 }
 async function palco() {
-  if (wd() == 4)
-    return showOn()
-      ? show()
-      : toast(S.t < 1200 ? 'Sexta tem show: Fuzz da Serra, às 20h.' : 'O show acabou. O palco ainda está quente.');
-  if (![3, 5, 6].includes(wd())) return toast('Palco aberto: quinta, sábado e domingo. Na sexta tem show.');
-  if (S.done.pal) return toast('Já deu o seu show de hoje.');
+  if (showOn()) return show();
+  // palco aberto (quinta, sábado e domingo): o Trio Capivara faz a base para quem subir. Fora disso, é ouvir a banda
+  if (![3, 5, 6].includes(wd()) || S.done.pal) return ouvirBanda();
   if (cansado(15)) return;
-  await ask(
-    '<h2>Palco aberto</h2><p>Três cordas, três botões. Toque na cor certa quando a nota chegar ao círculo. No teclado: A, S e D.</p>',
-    ['Subir no palco'],
+  const i = await ask(
+    '<h2>Palco aberto</h2><p>O Trio Capivara chama quem quiser subir e faz a base.</p><p>Três cordas, três botões. Toque na cor certa quando a nota chegar ao círculo. No teclado: A, S e D.</p>',
+    ['Subir no palco', 'Só ouvir a banda'],
   );
+  if (i) {
+    fecha();
+    return ouvirBanda();
+  }
   const r = await tocaPalco();
   fato('pal');
   S.done.pal = 1;
@@ -5206,6 +5261,15 @@ function quadro(ts) {
             ? (ww - vw) / 2
             : cl(tx - vw * (P.sit ? 0.34 : 0.45), 0, E ? EF - vw : ww - vw);
   cam = cam < -9e3 || calm ? want : cam + (want - cam) * Math.min(1, dt * 7);
+  // chegada com vista: a câmera mostra primeiro o palco e depois volta até ele; qualquer comando interrompe
+  if (PAN) {
+    const u = (T - PAN.t0) / PAN.d;
+    if (u >= 1 || calm || mode != 'walk' || S.sc != PAN.sc || keys.l || keys.r || P.alvo || P.ato || MENU) PAN = null;
+    else {
+      const e = cl((u - 0.38) / 0.62, 0, 1);
+      cam = PAN.x + (want - PAN.x) * e * e * (3 - 2 * e);
+    }
+  }
   const d = cv._d;
   c.setTransform(d * kz, 0, 0, d * kz, -cam * d * kz, KY * d);
   if (E) drawTrilha(E);

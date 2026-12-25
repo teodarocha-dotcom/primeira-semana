@@ -2588,14 +2588,14 @@ function queensFachada(x, n) {
   R(c, x + 58, FL - 92, 54, 62, 3, '#fff6e6');
   txt('ROCK', x + 85, FL - 72, 12, '#7d2335');
   txt('AO VIVO', x + 85, FL - 59, 8.4, '#7d2335');
-  txt('sexta, 20h', x + 85, FL - 44, 7.6, '#2b2320');
+  txt('toda noite', x + 85, FL - 44, 7.6, '#2b2320');
   Pt(c, '#7d2335', ['M', x + 79, FL - 39, 'L', x + 91, FL - 39, 'L', x + 85, FL - 33, 'Z']);
   R(c, x - 112, FL - 96, 50, 66, 2, '#f6b93b');
   R(c, x - 108, FL - 92, 42, 26, 1, '#2b2320');
   O(c, x - 87, FL - 79, 8, '#f6b93b');
   O(c, x - 87, FL - 79, 2.4, '#2b2320');
-  txt('QUI', x - 87, FL - 54, 10, '#2b2320');
-  txt('palco aberto', x - 87, FL - 42, 6.6, '#2b2320');
+  txt('SEX 20h', x - 87, FL - 54, 9, '#2b2320');
+  txt('Fuzz da Serra', x - 87, FL - 42, 6.4, '#2b2320');
 }
 // escada de concreto que desce da rua para o porão, com a porta lá em cima
 function escadaPorao() {
@@ -5328,9 +5328,9 @@ const SC = {
   // cortina vermelha.
   bar: {
     w: 1240,
-    // na sexta de show, a banda toca mais alto que o disco do balcão
+    // tem banda toda noite: o Trio Capivara muda de música a cada dia; na sexta de show, é a Fuzz da Serra
     get mus() {
-      return showOn() ? 'r3' : 'r2';
+      return showOn() ? 'r2' : ['r4', 'r1', 'r3'][S.day % 3];
     },
     draw() {
       const sh = showOn(),
@@ -5513,9 +5513,15 @@ const SC = {
         // retornos na beira do palco
         for (const x of [538, 694])
           Pt(c, '#17181b', ['M', x - 13, FL - 20, 'L', x + 13, FL - 20, 'L', x + 9, FL - 31, 'L', x - 9, FL - 29, 'Z']);
-        if (sh) person(c, 'bandaD', 652, FL - 24 - pulo(2) * 0.4, 0.95, { f: -1, arm: 1, mood: 1 });
+        // a baterista (ou o baterista da Fuzz) marca o tempo com o braço
+        person(c, sh ? 'bandaD' : 'capD', 652, FL - 24 - pulo(2) * 0.4, 0.95, {
+          f: -1,
+          arm: calm || Math.floor(T * (sh ? 6.6 : 5)) & 1,
+          mood: 1,
+        });
         O(c, 650, FL - 40, 19, '#d8432f');
         O(c, 650, FL - 40, 15, '#fff6e6');
+        txt(sh ? 'FS' : 'TC', 650, FL - 35.4, 12.5, '#2b2320');
         for (const x of [624, 676]) O(c, x, FL - 52, 11, '#d8432f', 7);
         for (const x of [612, 690]) {
           Ln(c, 1.6, '#c9ced4', x, FL - 20, x, FL - 76);
@@ -5528,7 +5534,7 @@ const SC = {
           const x = 520 + i * 90,
             a = Math.sin(T * 1.2 + i * 2) * 30;
           c.save();
-          c.globalAlpha = sh ? 0.24 + (calm ? 0 : Math.max(0, Math.sin(T * 5.2 + i * 2)) * 0.14) : 0.15;
+          c.globalAlpha = (sh ? 0.24 : 0.19) + (calm ? 0 : Math.max(0, Math.sin(T * 5.2 + i * 2)) * (sh ? 0.14 : 0.09));
           c.fillStyle = hue[i];
           c.beginPath();
           c.moveTo(x - 4, 66);
@@ -5561,6 +5567,14 @@ const SC = {
               mood: 1,
             }),
           );
+        } else {
+          // nas outras noites, a banda da casa: guitarra e voz na frente, baixo do lado, e dois fregueses batendo o pé
+          person(c, 'capV', 590, FL - 20 - pulo(0) * 0.5, 0.95, { f: -1, guit: 1, mood: 1 });
+          person(c, 'capB', 716, FL - 20 - pulo(1) * 0.5, 0.95, { f: -1, guit: 1, mood: 1 });
+          if (!calm && Math.random() < 0.035) part('nota', 520 + Math.random() * 200, FL - 96, 1, { s: 0.8 });
+          ['p2', 'p4'].forEach((k, i) =>
+            person(c, k, 372 + i * 68, FL + 3 - pulo(i * 1.7) * 0.3, 0.97, { f: 1, mood: 1 }),
+          );
         }
       });
     },
@@ -5570,7 +5584,24 @@ const SC = {
         x: 196,
         l: 'Falar com a Cris',
         p: 'cris',
-        ops: () => [{ t: 'O que tem pra beliscar?', fala: 1, f: () => petisco() }],
+        ops: () => [
+          { t: 'O que tem pra beliscar?', fala: 1, f: () => petisco() },
+          {
+            t: 'Quem toca hoje?',
+            fala: 1,
+            f: () =>
+              balao(
+                pes('cris', 196),
+                showOn()
+                  ? 'Fuzz da Serra, uai. Escuta só o bumbo.'
+                  : wd() == 4 && S.t < 1200
+                    ? 'Agora é o Trio Capivara. Às oito entra a Fuzz da Serra.'
+                    : [3, 5, 6].includes(wd())
+                      ? 'O Trio Capivara, a banda da casa. E hoje o palco é aberto: quem subir, eles acompanham.'
+                      : 'O Trio Capivara, a banda da casa. Toca toda noite, chova ou faça sol.',
+              ),
+          },
+        ],
       },
       {
         x: 262,
@@ -5621,7 +5652,11 @@ const SC = {
       {
         x: QUEENS.palco,
         get l() {
-          return showOn() ? 'Assistir ao show' : 'Ver o palco';
+          return showOn()
+            ? 'Assistir ao show'
+            : [3, 5, 6].includes(wd()) && !S.done.pal
+              ? 'Tocar no palco aberto'
+              : 'Ouvir a banda';
         },
         f: () => palco(),
       },
@@ -5754,7 +5789,7 @@ const SC = {
         x: AV.pub,
         l: 'Descer para o Queens Pub',
         h: -150,
-        f: () => entra('bar', 1080, 1440, 'O Queens Pub abre às 18h.'),
+        f: () => entraQueens(),
       },
     ],
   },

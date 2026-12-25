@@ -12,6 +12,7 @@ const Som = (() => {
     nx = 0,
     st = 0,
     vol = 0.7,
+    prox = 1,
     fxOn = true,
     mot,
     mg2,
@@ -736,7 +737,7 @@ const Som = (() => {
         const t = x.currentTime;
         mg.gain.cancelScheduledValues(t);
         mg.gain.setValueAtTime(0.0001, t);
-        mg.gain.linearRampToValueAtTime(vol, t + 1);
+        mg.gain.linearRampToValueAtTime(vol * prox, t + 1);
       }
     },
     moto(v) {
@@ -766,12 +767,19 @@ const Som = (() => {
         osc(ty, f, t, d, g, f2);
       } catch {}
     },
+    // quão perto da fonte do som ele está (0.4 a 1): banda ao vivo soa mais alto na beira do palco
+    perto(k) {
+      k = Math.round(k * 25) / 25;
+      if (k == prox) return;
+      prox = k;
+      if (x && mg) mg.gain.setTargetAtTime(vol * prox, x.currentTime, 0.35);
+    },
     // volume da música (0.35 a 1) e efeitos ligados ou não
     cfg(m, f) {
       vol = 0.7 * m;
       fxOn = f;
       if (x) {
-        mg.gain.setTargetAtTime(vol, x.currentTime, 0.1);
+        mg.gain.setTargetAtTime(vol * prox, x.currentTime, 0.1);
         fg.gain.setTargetAtTime(f ? 1 : 0, x.currentTime, 0.05);
       }
     },
