@@ -795,10 +795,12 @@ function banca(k) {
   const q = { fvn: 'disco', fcr: 'croche', fpl: 'planta' }[k];
   if (q) come(q);
 }
-/* O que ele compra vai na mão, e o mundo tem regra para isso.
-   Comida some em mordidas (n), bebida em goles. Louça (louca) é do lugar: não passa da porta.
-   Sacola, disco, muda e pão (leva) vão com ele até em casa: na mão a pé, no baú do banco quando ele pilota.
-   Comida tem preferência na mão; a sacola volta a aparecer quando a comida acaba. */
+/* O que ele compra vai na mão, e o mundo tem regra para isso. Nada fica na mão para sempre.
+   Comida some em mordidas (n), bebida em goles, sempre: andando, parado, debaixo do guarda-chuva.
+   Louça (louca) é do lugar: não passa da porta. Comida de rua não entra em lugar fechado, e ninguém pilota comendo.
+   Sacola, disco e muda (leva) ficam na mão só no caminho a pé: na primeira porta ficam guardados,
+   e na moto vão para o baú do banco e seguem lá até em casa. Não voltam para a mão.
+   Comida tem preferência na mão; a sacola aparece quando a comida acaba. */
 const MAO = {
   pipoca: { n: 8, som: 980, cor: '#fff8dc', nm: 'da pipoca' },
   pastel: { n: 5, som: 520, cor: '#e0a94e', nm: 'do pastel' },
@@ -813,7 +815,7 @@ const MAO = {
   disco: { leva: 1, baixo: 1, nm: 'Disco' },
   croche: { leva: 1, baixo: 1, nm: 'Embrulho' },
   planta: { leva: 1, nm: 'Muda' },
-  pao: { leva: 1, nm: 'Pão' },
+  pao: { n: 4, som: 420, cor: '#e8c68a', nm: 'do pão' },
 };
 const AOARLIVRE = ['street', 'praca', 'feira'];
 function come(k, depois) {
@@ -844,6 +846,8 @@ function maoNaPorta(de, para) {
     (MAO[m.k].louca || !((AOARLIVRE.includes(de) || de == para) && (AOARLIVRE.includes(para) || para == 'home')))
   )
     largaMao();
+  // a sacola só anda na mão no caminho: entrou em algum lugar, ficou guardada (em casa, foi para o lugar dela)
+  if (P.leva && !AOARLIVRE.includes(para)) P.leva = null;
 }
 // uma mordida de cada vez: a mão sobe, faz barulho de comida, caem uns farelos, e o saquinho vai esvaziando
 /* Atos: o que o botão diz, o corpo faz. Enquanto dura, ele fica ali; no fim, vem o efeito.
@@ -857,6 +861,20 @@ function ato(o) {
   P.alvo = null;
   if (o.x != null && Math.abs(o.x - S.x) > 2) P.f = Math.sign(o.x - S.x);
   P.ato = { t0: T, d: 2, x: S.x + 22 * P.f, y: 40, ag: 0, inc: 0, ...o };
+  // correndo, sentado ou com o celular na mão, o braço não aponta para lugar nenhum
+  if (o.mexe == 'corre' || o.mexe == 'foto' || o.senta) P.ato.semMao = 1;
+}
+// onde está a coisa em que ele acabou de mexer
+const aquiX = () => (near && Number.isFinite(near.x) ? near.x : S.x);
+// ir até um ponto exato (sentar no banco, por exemplo) e só então agir
+function vaiAte(x, f) {
+  if (Math.abs(S.x - x) < 3) return f();
+  P.alvo = { x, auto: { f }, t: T };
+}
+// olhar uma coisa: ele para, leva a mão ao queixo, e só então vem o que ele viu
+function olha(f, o = {}) {
+  if (P.ato) return;
+  ato({ l: o.l || 'Olhando…', d: o.d || 1.5, x: S.x + 9 * P.f, y: 69, mexe: 'pensa', fim: f });
 }
 // quanto do gesto está armado: entra e sai macio
 const atoEnv = () => {
@@ -889,6 +907,8 @@ function atoMira(a, e) {
   if (a.mexe == 'afaga') {
     dx += Math.sin(t * 7.5) * 4.2;
     y += Math.cos(t * 15) * 1.1;
+  } else if (a.mexe == 'pensa') {
+    y += Math.sin(t * 5) * 0.8;
   } else if (a.mexe == 'gira') {
     dx += Math.cos(t * 8) * 3.2;
     y += Math.sin(t * 8) * 1.6;
@@ -1174,6 +1194,9 @@ function petcat() {
   });
 }
 function rio() {
+  olha(() => rio_());
+}
+function rio_() {
   const n = !S.done.rio;
   S.done.rio = 1;
   if (n) gasta(5, 0, 5);
@@ -1256,6 +1279,9 @@ function matrizVela() {
   );
 }
 function matrizVitral() {
+  olha(() => matrizVitral_());
+}
+function matrizVitral_() {
   const n = !S.done.vit;
   S.done.vit = 1;
   if (n) gasta(5, 0, 4);
@@ -1270,6 +1296,9 @@ function matrizVitral() {
   );
 }
 function matrizPia() {
+  olha(() => matrizPia_());
+}
+function matrizPia_() {
   S.fe.pia = 1;
   toast('Pedra gasta e uma plaquinha de bronze: foi nesta pia que batizaram o menino que virou Rei do futebol.', 4600);
 }
@@ -1284,6 +1313,9 @@ function pracaCoreto() {
   );
 }
 function pracaEstatua() {
+  olha(() => pracaEstatua_());
+}
+function pracaEstatua_() {
   const n = !S.fe.es;
   S.fe.es = 1;
   if (n) gasta(5, 0, 4);
@@ -1329,6 +1361,9 @@ async function caixinha() {
 }
 // fonte luminosa da Praça Odilon: de dia, o barulho d'água; à noite, as cores
 function pracaFonte() {
+  olha(() => pracaFonte_());
+}
+function pracaFonte_() {
   const noite = nightK(S.t) > 0.4;
   if (!once('fnt', noite ? 'As cores da fonte se revezam, sem pressa nenhuma.' : 'A água sobe, cai e recomeça.'))
     return;
@@ -1364,16 +1399,41 @@ function prosaCafe() {
 function pracaCanteiro() {
   const ct = S.fe.cant || 0;
   if (ct < 4)
-    return toast(
-      ct
-        ? 'As mudas do CAPS estão pegando. Alguém pôs uma pedrinha em volta de cada uma.'
-        : 'Um canteiro só de terra, com a marca de onde já teve flor.',
+    return olha(() =>
+      toast(
+        ct
+          ? 'As mudas do CAPS estão pegando. Alguém pôs uma pedrinha em volta de cada uma.'
+          : 'Um canteiro só de terra, com a marca de onde já teve flor.',
+      ),
     );
-  if (!once('rcn', 'Os cravos do CAPS já beberam hoje.')) return;
-  gasta(8, 0, 4);
-  toast('Você rega os cravos do CAPS. Uma senhora avisa que “de tarde é melhor”. Ânimo +4');
+  if (S.done.rcn) return toast('Os cravos do CAPS já beberam hoje.');
+  if (P.ato) return;
+  const cx = aquiX();
+  deFrente(cx, 28, (lado) =>
+    ato({
+      l: 'Regando…',
+      x: cx + lado * 12,
+      y: 44,
+      inc: 0.26,
+      ag: 0.25,
+      d: 2.3,
+      item: 'regador',
+      cada: (u, dt) => {
+        if (u > 0.2 && u < 0.88 && Math.random() < dt * 16)
+          part('gota', cx + lado * 1, FL - 44, 1, { w: 2, vy: 30, s: 1, l: 0.4 });
+      },
+      fim: () => {
+        S.done.rcn = 1;
+        gasta(8, 0, 4);
+        toast('Você rega os cravos do CAPS. Uma senhora avisa que “de tarde é melhor”. Ânimo +4');
+      },
+    }),
+  );
 }
 function pracaArmarinho() {
+  olha(() => pracaArmarinho_());
+}
+function pracaArmarinho_() {
   toast(
     'Novelos de todas as cores, botões em potes de vidro e uma fita métrica no pescoço da dona. Você não sabe tricotar. Ainda.',
     4200,
@@ -1393,6 +1453,9 @@ function culturaLivro() {
   );
 }
 function culturaFotos() {
+  olha(() => culturaFotos_());
+}
+function culturaFotos_() {
   toast(
     [
       'A locomotiva da Minas & Rio, em 1884. O trem chegou, e a vila virou cidade no mesmo ano.',
@@ -1411,6 +1474,9 @@ function culturaParede() {
   );
 }
 function culturaRei() {
+  olha(() => culturaRei_());
+}
+function culturaRei_() {
   toast('Uma camisa 10 amarela, uma bola de capotão e uma taça. A legenda diz só: “Daqui saiu o Rei”.', 4200);
 }
 // o sino da Matriz bate a hora cheia para quem está por perto, na rua
@@ -2122,14 +2188,14 @@ function levanta() {
 // pedir o pão para levar: ele pede, a Dona Neide responde dali do balcão
 function paoLevar() {
   const p = pes('neide', 206),
-    b = balao('eu', 'Me vê um pão pra levar, Dona Neide.'),
+    b = balao('eu', 'Me vê um pão quentinho, Dona Neide.'),
     t = b.d * 0.6;
   P.f = -1;
   P.aceno = T + 1;
-  if (S.done.pao) return balao(p, 'O de hoje o senhor já levou, meu filho. Tá na mochila.', { t });
+  if (S.done.pao) return balao(p, 'O de hoje o senhor já comeu, meu filho. Amanhã tem mais.', { t });
   if (S.m < 5) return balao(p, 'Hoje tá faltando um troquinho, meu filho. Amanhã o senhor leva.', { t });
   S.done.pao = 1;
-  balao(p, 'Tá quentinho, cuidado. Embrulhei no papel.', { t });
+  balao(p, 'Saiu agora, cuidado que queima. Vai comendo no caminho.', { t });
   setTimeout(() => {
     gasta(5, 8, 3, -5);
     good();
@@ -2435,15 +2501,16 @@ function sobe() {
   if (S.aco) return toast('Dona Lurdes não sobe em moto. “Nem amarrada, doutor.”');
   if (S.done.bebe) return toast('Bebeu, não pilota. A moto dorme aqui hoje, e você volta a pé.');
   // ninguém pilota comendo: ele termina o que tem na mão, e a sacola vai para o baú do banco
-  const q = P.mao && MAO[P.mao.k],
-    antes = q
-      ? (q.bebe ? 'Último gole ' : 'Última mordida ') + (q.nm || '') + '. '
-      : P.leva
-        ? MAO[P.leva].nm + ' no baú do banco. '
-        : '';
+  const q = P.mao && MAO[P.mao.k];
+  let antes = q ? (q.bebe ? 'Último gole ' : 'Última mordida ') + (q.nm || '') + '. ' : '';
   if (q) {
     q.bebe ? snd(240, 0.09, 'sine', 0.018, 180) : snd(q.som || 300, 0.035, 'square', 0.014, (q.som || 300) * 0.6);
     largaMao();
+  }
+  // a sacola vai para o baú do banco e segue lá até em casa: não volta para a mão quando ele desce
+  if (P.leva) {
+    antes += MAO[P.leva].nm + ' no baú do banco. ';
+    P.leva = null;
   }
   P.r = true;
   P.v = 0;
@@ -4715,7 +4782,8 @@ function quadro(ts) {
     } else {
       // parado há um tempo, ele ajeita os óculos, coça a barba, olha o celular ou se espreguiça
       const fora = rua || S.sc == 'praca',
-        mao = P.gt > T || (fora && chuva()) ? 0 : maoAnda(),
+        m0 = maoAnda(),
+        mao = P.gt > T || (fora && chuva()) ? 0 : m0,
         solto =
           mode == 'walk' &&
           !P.ato &&
@@ -4760,11 +4828,13 @@ function quadro(ts) {
           chuva: fora && chuva(),
           mao: at ? 0 : mao,
           idle: ge && ge.k != 'cel' ? [ge.k, env] : 0,
-          ler: ge && ge.k == 'cel' && e0 > 0.4 ? 'cel' : 0,
+          ler: (at && at.mexe == 'foto' && ae > 0.5) || (ge && ge.k == 'cel' && e0 > 0.4) ? 'cel' : 0,
           // cansado, o corpo pende um pouco; agindo, ele se inclina para a coisa
           inc: (S.en < 25 ? 0.07 : 0) + (at ? at.inc * ae : 0),
-          ag: at ? at.ag * ae : 0,
-          mira: at && at.mexe != 'corre' ? atoMira(at, ae) : 0,
+          // para sentar, ele dobra os joelhos até a altura do banco e então assenta
+          sit: at && at.senta && ae > 0.96 ? 1 : 0,
+          ag: at ? (at.senta ? (ae > 0.96 ? 0 : 0.9 * ae) : at.ag * ae) : 0,
+          mira: at && !at.semMao ? atoMira(at, ae) : 0,
         });
       if (at && at.item) atoItem(at, ae);
     }

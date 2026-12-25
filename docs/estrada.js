@@ -142,6 +142,9 @@ async function pegaEstrada() {
     cam = -1e4;
     padEstrada();
   });
+  // na estrada, nada na mão: o que ele comia ficou para trás
+  largaMao();
+  P.leva = null;
   mode = 'road';
   toast('Segure → para acelerar. Toque na tela para desviar dos buracos.', 4600);
 }
@@ -536,6 +539,8 @@ async function partida() {
     mode = 'ui';
     voltaPista(i ? -1 : 1);
   });
+  largaMao();
+  P.leva = null;
   mode = 'road';
   toast(i ? 'Na volta, é ← que acelera e → que freia.' : 'Segure → para acelerar.', 3200);
 }
@@ -2197,10 +2202,30 @@ function entraCafe() {
   go('cafeserra', 72);
 }
 function caoEstrada() {
-  marca('c');
-  gasta(2, 0, 4);
-  snd(520, 0.1, 'triangle', 0.05, 380);
-  toast('O cachorro abre um olho, aprova o carinho e volta a dormir. Ânimo +4', 3800);
+  if (P.ato) return;
+  const x = aquiX();
+  // ele se agacha ao lado do cachorro deitado e faz o carinho de verdade
+  deFrente(x, 30, (lado) =>
+    ato({
+      l: 'Fazendo carinho…',
+      x: x + 4 * lado,
+      y: 14,
+      ag: 1.35,
+      inc: 0.6,
+      d: 2.4,
+      mexe: 'afaga',
+      cada: (u, dt) => {
+        if (u > 0.2 && Math.random() < dt * 2.4)
+          part('cor', x - lado * rnd(0, 12), FL - 30, 1, { s: 0.5, l: 0.9, w: 3 });
+      },
+      fim: () => {
+        marca('c');
+        gasta(2, 0, 4);
+        snd(520, 0.1, 'triangle', 0.05, 380);
+        toast('O cachorro abre um olho, aprova o carinho e volta a dormir. Ânimo +4', 3800);
+      },
+    }),
+  );
 }
 async function balcaoSerra() {
   const cheia = S.moto.bat >= 99 || feito('b'),
@@ -2238,9 +2263,23 @@ async function balcaoSerra() {
 }
 function fogaoLenha() {
   if (feito('f')) return toast('A chaleira chia. O fogo vai bem.');
-  marca('f');
-  gasta(5, 2, 5);
-  toast('Mãos no calor do fogão. Ânimo +5');
+  if (P.ato) return;
+  const x = aquiX();
+  deFrente(x, 27, () =>
+    ato({
+      l: 'Esquentando as mãos…',
+      x,
+      y: 50,
+      inc: 0.14,
+      d: 2.2,
+      mexe: 'pensa',
+      fim: () => {
+        marca('f');
+        gasta(5, 2, 5);
+        toast('Mãos no calor do fogão. Ânimo +5');
+      },
+    }),
+  );
 }
 async function luneta() {
   const f = V.vis[V.pe],
@@ -2277,18 +2316,49 @@ async function bancoMirante() {
 }
 function fotoMae() {
   if (feito('m')) return toast('A foto já foi. A mãe respondeu com três corações.');
-  marca('m');
-  gasta(5, 0, 4);
-  snd(1200, 0.05, 'square', 0.04);
-  toast('Foto enviada. Mãe: “Que lindo, filho! Está de capacete?” Ânimo +4', 4400);
+  if (P.ato) return;
+  let clique = 0;
+  // ele ergue o celular, enquadra e só então a foto vai
+  ato({
+    l: 'Tirando a foto…',
+    mexe: 'foto',
+    d: 2.1,
+    cada: (u) => {
+      if (u > 0.62 && !clique) {
+        clique = 1;
+        snd(1200, 0.05, 'square', 0.04);
+        part('brilho', S.x + P.f * 16, FL - 66, 3, { s: 0.5, l: 0.5 });
+      }
+    },
+    fim: () => {
+      marca('m');
+      gasta(5, 0, 4);
+      toast('Foto enviada. Mãe: “Que lindo, filho! Está de capacete?” Ânimo +4', 4400);
+    },
+  });
 }
 function cargaPosto() {
   if (S.moto.bat >= 99) return toast('Bateria cheia.');
-  if (caro(6)) return;
-  carga(100);
-  gasta(25, 0, 0, -6);
-  good();
-  toast('Carga rápida: 25 minutos e a bateria está em 100%.');
+  if (S.m < 6) return caro(6);
+  if (P.ato) return;
+  const x = aquiX();
+  // ele pega o cabo e liga na tomada antes de a carga contar
+  deFrente(x, 24, () =>
+    ato({
+      l: 'Ligando na tomada…',
+      x,
+      y: 52,
+      inc: 0.08,
+      d: 1.7,
+      fim: () => {
+        snd(180, 0.25, 'square', 0.03, 240);
+        carga(100);
+        gasta(25, 0, 0, -6);
+        good();
+        toast('Carga rápida: 25 minutos e a bateria está em 100%.');
+      },
+    }),
+  );
 }
 async function lojinha() {
   const i = await ask(
@@ -2315,9 +2385,20 @@ async function lojinha() {
 }
 function bancoPosto() {
   if (feito('a')) return toast('O banco continua na sombra.');
-  marca('a');
-  gasta(15, 6, 3);
-  toast('Quinze minutos de sombra. Energia +6');
+  if (P.ato) return;
+  // ele vai até o banco e senta de verdade
+  vaiAte(aquiX(), () =>
+    ato({
+      l: 'Descansando…',
+      senta: 1,
+      d: 3.2,
+      fim: () => {
+        marca('a');
+        gasta(15, 6, 3);
+        toast('Quinze minutos de sombra. Energia +6');
+      },
+    }),
+  );
 }
 async function quiosque() {
   const i = await ask(
@@ -2342,22 +2423,57 @@ async function quiosque() {
 }
 function guardaSol() {
   if (feito('g')) return toast('A cadeira já tem o seu formato.');
-  marca('g');
-  gasta(25, 10, 6);
-  toast('Cadeira de praia, pé na areia. Energia +10');
+  if (P.ato) return;
+  vaiAte(aquiX(), () =>
+    ato({
+      l: 'Descansando…',
+      senta: 1,
+      d: 3.4,
+      fim: () => {
+        marca('g');
+        gasta(25, 10, 6);
+        toast('Cadeira de praia, pé na areia. Energia +10');
+      },
+    }),
+  );
 }
 function conchas() {
   if (feito('h')) return toast('O bolso da jaqueta já está cheio.');
-  marca('h');
-  gasta(10, 0, 6);
-  toast('Três conchas no bolso da jaqueta. Uma é para a Nair. Ânimo +6', 4200);
+  if (P.ato) return;
+  // ele se abaixa e cata as conchas na areia
+  ato({
+    l: 'Catando conchas…',
+    x: S.x + 18 * P.f,
+    y: 3,
+    ag: 1.35,
+    inc: 0.62,
+    d: 2.4,
+    mexe: 'afaga',
+    fim: () => {
+      marca('h');
+      gasta(10, 0, 6);
+      toast('Três conchas no bolso da jaqueta. Uma é para a Nair. Ânimo +6', 4200);
+    },
+  });
 }
 function marPes() {
   if (feito('a')) return toast('A calça ainda está molhada da primeira vez.');
-  marca('a');
-  gasta(30, 5, 16);
-  good();
-  toast('Água fria até o tornozelo. Ânimo +16');
+  if (P.ato) return;
+  // ele fica um tempo ali, com a água batendo nos pés
+  ato({
+    l: 'Molhando os pés…',
+    d: 2.8,
+    semMao: 1,
+    cada: (u, dt) => {
+      if (Math.random() < dt * 9) part('gota', S.x + rnd(-10, 10), FL + 4, 1, { w: 3, vy: -70, s: 0.7, l: 0.5 });
+    },
+    fim: () => {
+      marca('a');
+      gasta(30, 5, 16);
+      good();
+      toast('Água fria até o tornozelo. Ânimo +16');
+    },
+  });
 }
 function cao(x, y, n = 0) {
   const cor = mix('#c98d57', '#3a3430', n),

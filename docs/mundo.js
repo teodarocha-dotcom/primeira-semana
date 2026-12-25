@@ -3738,7 +3738,7 @@ const SC = {
         px: 206,
         l: 'Falar com Dona Neide',
         p: 'neide',
-        ops: () => [{ t: 'Me vê um pão pra levar.', fala: 1, sub: 'R$ 5', f: () => paoLevar() }],
+        ops: () => [{ t: 'Me vê um pão quentinho.', fala: 1, sub: 'R$ 5', f: () => paoLevar() }],
       },
       { x: 432, l: 'Sentar', f: () => sentar() },
     ],
@@ -3933,7 +3933,7 @@ const SC = {
         l: 'Entrar na loja',
         f: () => entra('discos', 600, 1200, 'A Discos Lado B abre das 10h às 20h.'),
       },
-      { x: CALC.armarinho, l: 'Entrar no armarinho', f: () => pracaArmarinho() },
+      { x: CALC.armarinho, l: 'Olhar a vitrine do armarinho', f: () => pracaArmarinho() },
       {
         x: CALC.cafe,
         l: 'Entrar no café',
@@ -4305,7 +4305,7 @@ const SC = {
         },
         f: () => culturaParede(),
       },
-      { x: 620, l: 'Entrar na sala do futebol', f: () => culturaRei() },
+      { x: 620, l: 'Ver a sala do futebol', f: () => culturaRei() },
     ],
   },
   boteco: {
