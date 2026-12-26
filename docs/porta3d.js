@@ -1417,20 +1417,29 @@ float k=max(L.y-w.y,.16);vec2 g=vec2(L.x*k+(w.x-L.x)*L.y,L.z*k+(w.z-L.z)*L.y);gl
 
   /* ---------- interface por cima ---------- */
   const UI = {};
-  function painel(vp) {
-    const t = `${DAYS[wd()]}, ${hm(S.t)}`,
-      m = abertoPub() ? `${showOn() ? 'Fuzz da Serra' : 'Trio Capivara'} no palco` : 'O Queens abre às 18h',
-      p = (k, v, f) => {
-        if (UI[k] !== v) {
-          UI[k] = v;
-          f(v);
-        }
-      };
-    p('t', t, (v) => ($('h3t').textContent = v));
-    p('m', m + ' · R$ ' + Math.round(S.m), (v) => ($('h3m').textContent = v));
+  const poeUI = (k, v, f) => {
+    if (UI[k] !== v) {
+      UI[k] = v;
+      f(v);
+    }
+  };
+  // hora, lugar, dinheiro e os dois anéis do retrato: verde é energia, âmbar é ânimo
+  function topo(m) {
+    const p = poeUI;
+    p('t', `${DAYS[wd()]}, ${hm(S.t)}`, (v) => ($('h3t').textContent = v));
+    p(
+      'm',
+      (S.en < 25 ? 'Energia baixa' : S.an < 20 ? 'Ânimo baixo' : m) + ' · R$ ' + Math.round(S.m),
+      (v) => ($('h3m').textContent = v),
+    );
+    p('b', S.en < 25 || S.an < 20, (v) => $('h3m').classList.toggle('baixo', v));
     p('e', Math.round(S.en), (v) => ($('h3e').style.strokeDasharray = `${v * 0.72} 200`));
     p('a', Math.round(S.an), (v) => ($('h3a').style.strokeDasharray = `${v * 0.72} 200`));
     p('n', recados() > (S.done.rc || 0), (v) => $('c3cel').classList.toggle('novo', v));
+  }
+  function painel(vp) {
+    const p = poeUI;
+    topo(abertoPub() ? `${showOn() ? 'Fuzz da Serra' : 'Trio Capivara'} no palco` : 'O Queens abre às 18h');
     p('s', mode == 'walk' && !trava && !MENU, (v) => ($('c3sai').hidden = !v));
     // balões: grudados na cabeça de quem fala, sem sair da tela
     const cx = $('c3bal'),
@@ -1642,7 +1651,7 @@ float k=max(L.y-w.y,.16);vec2 g=vec2(L.x*k+(w.x-L.x)*L.y,L.z*k+(w.z-L.z)*L.y);gl
     addEventListener(
       'keydown',
       (e) => {
-        if (!on || mode != 'walk' || MENU || e.target.tagName == 'INPUT') return;
+        if (!(on || M3.on) || mode != 'walk' || MENU || e.target.tagName == 'INPUT') return;
         const k = e.key.toLowerCase();
         if (k == 'arrowup' || k == 'w') tec.u = 1;
         else if (k == 'arrowdown' || k == 's') tec.d = 1;
@@ -1739,6 +1748,14 @@ float k=max(L.y-w.y,.16);vec2 g=vec2(L.x*k+(w.x-L.x)*L.y,L.z*k+(w.z-L.z)*L.y);gl
       }
       return on;
     },
+    get dir() {
+      return dir;
+    },
+    get tec() {
+      return tec;
+    },
+    topo,
+    retrato,
     prepara,
     passo,
     perto,

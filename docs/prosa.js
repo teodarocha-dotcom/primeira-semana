@@ -75,9 +75,9 @@ function drawBaloes() {
       b.h = b.L.length * 12.6 + 10;
     }
     vozBalao(b);
-    const px = b.fx(),
+    const [px, py] = M3.leva(b.fx(), FL + b.y, b.eu ? 'eu' : b.k || 'eu'),
       x = cl(px, cam + b.w / 2 + 5, cam + vw - b.w / 2 - 5);
-    let y = FL + b.y - b.h,
+    let y = Math.max(py - b.h, (M3.on ? 84 - KY : -1e4) / KZ),
       subiu = 0;
     for (const p of postos)
       if (Math.abs(p.x - x) < (p.w + b.w) / 2 + 4 && y < p.y + p.h + 4 && y + b.h > p.y - 4) {
@@ -93,9 +93,9 @@ function drawBaloes() {
     c.translate(x, y + b.h);
     c.scale(e, e);
     c.translate(-x, -(y + b.h));
-    R(c, x - b.w / 2 + 1, y + 2.6, b.w, b.h, 9, '#2b232030');
-    c.fillStyle = b.eu ? '#fff1c2' : '#ffffff';
-    c.strokeStyle = '#2b2320';
+    R(c, x - b.w / 2 + 1, y + 2.6, b.w, b.h, 9, M3.on ? '#0d0a1455' : '#2b232030');
+    c.fillStyle = b.eu ? (M3.on ? '#ffe3a1' : '#fff1c2') : M3.on ? '#fff6e6' : '#ffffff';
+    c.strokeStyle = M3.on ? '#00000000' : '#2b2320';
     c.lineWidth = 1.4;
     c.beginPath();
     c.roundRect(x - b.w / 2, y, b.w, b.h, 9);

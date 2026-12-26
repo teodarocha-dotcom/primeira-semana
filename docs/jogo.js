@@ -3457,7 +3457,7 @@ function celular() {
   let h = '';
   if (aba == 'mis') h = misTela();
   if (aba == 'hoje') {
-    h = `<h2>${DAYS[wd()]}, ${hm(S.t)}</h2><ul class="ag">${li('rit', 'até 11h', 'Café da manhã sentado')}${S.livre ? li('acolh', 'CAPS', tipoAt(quem('caps')) + LOOK[quem('caps')].n) + ['art', 'mus', 'hor'].map((k) => li(k, 'CAPS', { art: 'Oficina de arte', mus: 'Roda de música', hor: 'Horta' }[k])).join('') + li('on', 'em casa', LOOK[quem('on')].n + ', online') + li('vis', 'na rua', 'Visitar a casa da Dona Lurdes') + li('feira', 'na praça', 'Feira livre') + li('show', 'Queens', 'Show da Fuzz da Serra') + li('pal', 'Queens', 'Palco aberto') : `${util() ? li('acolh', 'CAPS', S.done.facolh ? curto(quem('caps')) + ' não veio hoje' : tipoAt(quem('caps')) + LOOK[quem('caps')].n) + li(ofHoje(), 'CAPS', nomeOf()) + (wd() == 3 ? li('vis', 'até 18h', 'Visitar a casa da Dona Lurdes') : '') + li('on', '18h às 22h', S.done.fon ? LOOK[quem('on')].n + ' desmarcou' : LOOK[quem('on')].n + ', online') : ''}${[3, 5, 6].includes(wd()) ? li('pal', 'após 18h', 'Palco aberto no Queens') : ''}${wd() == 4 ? li('show', '20h', 'Show no Queens: Fuzz da Serra') : ''}${util() ? '' : li('feira', 'até 13h', 'Feira livre')}${util() ? '' : li('tri', 'de dia', 'Trilha do mirante') + li('ped', 'R$ 12', 'Pedalinho')}`}${!util() || S.livre ? li('est', 'de moto', 'Pegar a estrada') : ''}</ul><div class="din"><p><b>R$ ${Math.round(S.m)}</b>na conta</p><p><b>R$ ${S.rec}</b>do CAPS, cai na sexta</p><p><b>R$ ${conta()[0] || 0}</b>${conta()[0] ? conta()[2] : 'contas em dia'}</p></div>${S.livre ? `<p class="sm">Modo livre · semana ${Math.floor(S.day / 7) + 1} · ${Math.round(S.km || 0)} km de estrada</p>` : ''}<div class="cfg">${podeCasa() ? '<button id="bcasa" class="casa">Voltar para casa</button>' : ''}${S.sc == 'home' && podePedir() ? '<button id="brango" class="casa">Pedir comida: Rango Já</button>' : ''}<button id="bdica">Aviso dourado: ${S.dica ? 'ligado' : 'desligado'}</button><button id="binicio">Tela inicial</button></div>`;
+    h = `<h2>${DAYS[wd()]}, ${hm(S.t)}</h2><div class="cfg" style="margin:0 0 6px">${podeCasa() ? '<button id="bcasa" class="casa">Voltar para casa</button>' : ''}${S.sc == 'home' && podePedir() ? '<button id="brango" class="casa">Pedir comida: Rango Já</button>' : ''}</div><ul class="ag">${li('rit', 'até 11h', 'Café da manhã sentado')}${S.livre ? li('acolh', 'CAPS', tipoAt(quem('caps')) + LOOK[quem('caps')].n) + ['art', 'mus', 'hor'].map((k) => li(k, 'CAPS', { art: 'Oficina de arte', mus: 'Roda de música', hor: 'Horta' }[k])).join('') + li('on', 'em casa', LOOK[quem('on')].n + ', online') + li('vis', 'na rua', 'Visitar a casa da Dona Lurdes') + li('feira', 'na praça', 'Feira livre') + li('show', 'Queens', 'Show da Fuzz da Serra') + li('pal', 'Queens', 'Palco aberto') : `${util() ? li('acolh', 'CAPS', S.done.facolh ? curto(quem('caps')) + ' não veio hoje' : tipoAt(quem('caps')) + LOOK[quem('caps')].n) + li(ofHoje(), 'CAPS', nomeOf()) + (wd() == 3 ? li('vis', 'até 18h', 'Visitar a casa da Dona Lurdes') : '') + li('on', '18h às 22h', S.done.fon ? LOOK[quem('on')].n + ' desmarcou' : LOOK[quem('on')].n + ', online') : ''}${[3, 5, 6].includes(wd()) ? li('pal', 'após 18h', 'Palco aberto no Queens') : ''}${wd() == 4 ? li('show', '20h', 'Show no Queens: Fuzz da Serra') : ''}${util() ? '' : li('feira', 'até 13h', 'Feira livre')}${util() ? '' : li('tri', 'de dia', 'Trilha do mirante') + li('ped', 'R$ 12', 'Pedalinho')}`}${!util() || S.livre ? li('est', 'de moto', 'Pegar a estrada') : ''}</ul><div class="din"><p><b>R$ ${Math.round(S.m)}</b>na conta</p><p><b>R$ ${S.rec}</b>do CAPS, cai na sexta</p><p><b>R$ ${conta()[0] || 0}</b>${conta()[0] ? conta()[2] : 'contas em dia'}</p></div>${S.livre ? `<p class="sm">Modo livre · semana ${Math.floor(S.day / 7) + 1} · ${Math.round(S.km || 0)} km de estrada</p>` : ''}<div class="cfg"><button id="bdica">Aviso dourado: ${S.dica ? 'ligado' : 'desligado'}</button><button id="binicio">Tela inicial</button></div>`;
   }
   if (aba == 'rec') {
     const n = recados(),
@@ -3522,7 +3522,7 @@ function celular() {
       ['off', 'Silêncio', 'só os sons do jogo'],
     ];
     h =
-      `<div class="cfg" style="margin:0 0 12px"><button id="bvol">Música: ${S.vol >= 1 ? 'alta' : S.vol >= 0.65 ? 'média' : 'baixa'}</button><button id="bsfx">Efeitos: ${S.sfx ? 'ligados' : 'desligados'}</button>${window.WebGL2RenderingContext ? `<button id="b3d" style="grid-column:1/-1">Visual novo na porta do Queens: ${C3.quer ? 'ligado' : 'desligado'}</button>` : ''}${TV ? '<button id="btv" style="grid-column:1/-1">Modo TV ligado: tocar desliga</button>' : ''}</div><p class="sm">O que toca no seu fone:</p>` +
+      `<div class="cfg" style="margin:0 0 12px"><button id="bvol">Música: ${S.vol >= 1 ? 'alta' : S.vol >= 0.65 ? 'média' : 'baixa'}</button><button id="bsfx">Efeitos: ${S.sfx ? 'ligados' : 'desligados'}</button>${window.WebGL2RenderingContext ? `<button id="b3d" style="grid-column:1/-1">Visual em 3D: ${C3.quer ? 'ligado' : 'desligado'}</button>` : ''}${TV ? '<button id="btv" style="grid-column:1/-1">Modo TV ligado: tocar desliga</button>' : ''}</div><p class="sm">O que toca no seu fone:</p>` +
       l
         .map(
           (q) =>
@@ -5374,7 +5374,7 @@ const marcaMis = (x, y) => {
       cena: { sc: 'street', x: RUA.padaria, t: 480, d: 1, eu: -62 },
       h: 'Como se joga',
       t:
-        '<ul class="ctl"><li><span class="ck"><i><svg viewBox="0 0 10 10"><path d="M7.5 1 2 5l5.5 4z"/></svg></i><i><svg viewBox="0 0 10 10" class="dir"><path d="M7.5 1 2 5l5.5 4z"/></svg></i></span><span><b>Andar</b>Toque no cenário ou segure as setas.</span></li>' +
+        '<ul class="ctl"><li><span class="ck"><i><svg viewBox="0 0 10 10"><path d="M7.5 1 2 5l5.5 4z"/></svg></i><i><svg viewBox="0 0 10 10" class="dir"><path d="M7.5 1 2 5l5.5 4z"/></svg></i></span><span><b>Andar</b>Arraste o direcional ou toque no cenário.</span></li>' +
         '<li><span class="ck"><i class="a">Ação</i></span><span><b>Agir e falar</b>O botão vermelho mostra o que dá para fazer ali. Perto de gente, abre o que dizer.</span></li>' +
         '<li><span class="ck"><i class="g"><svg viewBox="0 0 10 10" class="dir"><path d="M7.5 1 2 5l5.5 4z"/></svg>Guia</i></span><span><b>Aviso dourado</b>No alto da tela: o próximo passo e para que lado ele fica. Toque nele para pular.</span></li>' +
         '<li><span class="ck"><i>Celular</i></span><span><b>Celular</b>Agenda do dia, missões, recados e mapa.</span></li></ul>' +
@@ -5521,7 +5521,8 @@ function quadro(ts) {
   trilha();
   ambiente();
   if (mode == 'walk') {
-    let v = P.ato ? 0 : (keys.r ? 1 : 0) - (keys.l ? 1 : 0);
+    let v = P.ato ? 0 : (keys.r ? 1 : 0) - (keys.l ? 1 : 0) || M3.lado;
+    if (v && MENU && M3.lado) fechaMenu();
     if (v || P.ato) P.alvo = null;
     else if (P.alvo) {
       const d = P.alvo.x - S.x,
@@ -5570,6 +5571,7 @@ function quadro(ts) {
         }
       }
     }
+    M3.anda(dt);
     atoTick(dt);
     S.t += dt * 0.8;
     lugares(dt);
@@ -5749,12 +5751,18 @@ function quadro(ts) {
     }
   }
   if (em3) {
+    M3.abre();
     if (C3.on) C3.quadro(dt, bruto);
     if (mode != 'walk' && !$('hud').hidden) hud();
     return;
   }
   const d = cv._d;
-  c.setTransform(d * kz, 0, 0, d * kz, -Math.round(cam * d * kz), Math.round(KY * d));
+  const em = M3.abre();
+  if (em) {
+    c2d.setTransform(1, 0, 0, 1, 0, 0);
+    c2d.clearRect(0, 0, cv.width, cv.height);
+  }
+  c2d.setTransform(d * kz, 0, 0, d * kz, -Math.round(cam * d * kz), Math.round(KY * d));
   if (E) drawTrilha(E);
   else if (naPista() && !D) drawEstrada(V);
   else if (inD) drawDream();
@@ -5767,7 +5775,7 @@ function quadro(ts) {
     if (S.aco && (S.sc == 'street' || S.sc == 'praca')) acoSegue(dt);
     {
       const nk = nightK(S.t);
-      if (sc.luz && nk > 0) {
+      if (sc.luz && nk > 0 && !em) {
         c.save();
         c.globalCompositeOperation = 'multiply';
         c.globalAlpha = nk;
@@ -5777,20 +5785,21 @@ function quadro(ts) {
         for (const [lx, ly, lr, lc] of sc.luz) if (vis(lx, lr)) glow(lx, ly, lr * 1.1, (lc || '#ffc27a') + '55', nk);
       }
     }
+    M3.capa();
     if (mode == 'walk') {
       if (gx != null && Math.abs(gx - S.x) > 36 && vis(gx, 30)) {
         const sp = sc.spots.find((q) => q.x == gx),
-          y = FL + (sp && sp.h ? sp.h - 4 : -152) + Math.sin(T * 3.4) * 5;
-        glow(gx, y, 30, '#f6b93b99');
-        Pt(c, '#f6b93b', ['M', gx, y - 12, 'L', gx + 9, y, 'L', gx, y + 12, 'L', gx - 9, y, 'Z'], '#fff6e6', 2);
+          [gX, y] = M3.leva(gx, FL + (sp && sp.h ? sp.h - 4 : -152) + Math.sin(T * 3.4) * 5, sp && sp.p);
+        glow(gX, y, 30, '#f6b93b99');
+        Pt(c, '#f6b93b', ['M', gX, y - 12, 'L', gX + 9, y, 'L', gX, y + 12, 'L', gX - 9, y, 'Z'], '#fff6e6', 2);
       }
       // quem tem um pedido, ou um passo de missão esperando, ganha um ponto de exclamação
       for (const q of sc.spots)
         if (q.mis && q.if() && q.x != gx && vis(q.x, 30) && Math.abs(q.x - S.x) > 34) {
-          const y = FL + (q.h || -150) - 26 + Math.sin(T * 4 + q.x) * 3;
-          O(c, q.x, y, 11.5, '#2b2320');
-          O(c, q.x, y, 9.4, '#f6b93b');
-          txt('!', q.x, y + 6.4, 18, '#2b2320');
+          const [x, y] = M3.leva(q.x, FL + (q.h || -150) - 26 + Math.sin(T * 4 + q.x) * 3, q.p);
+          O(c, x, y, 11.5, '#2b2320');
+          O(c, x, y, 9.4, '#f6b93b');
+          txt('!', x, y + 6.4, 18, '#2b2320');
         }
       if (P.alvo) {
         const a = Math.max(0.35, 1 - (T - P.alvo.t) * 2.2),
@@ -5806,20 +5815,17 @@ function quadro(ts) {
       }
     }
     if (near && !near.m && mode == 'walk') {
-      const y = FL + (near.h || -128) + Math.sin(T * 4) * 3;
-      c.fillStyle = '#fff';
-      c.beginPath();
-      c.moveTo(near.x - 10, y - 2);
-      c.lineTo(near.x + 10, y - 2);
-      c.lineTo(near.x, y + 12);
-      c.fill();
-      c.fillStyle = '#d8432f';
-      c.beginPath();
-      c.moveTo(near.x - 7, y);
-      c.lineTo(near.x + 7, y);
-      c.lineTo(near.x, y + 9);
-      c.fill();
+      let [x, y] = M3.leva(near.x, FL + (near.h || -128) + Math.sin(T * 4) * 3, near.p);
+      if (M3.on && Math.abs(x - S.x) < 24) y = Math.min(y, FL - 128 + Math.sin(T * 4) * 3);
+      Pt(
+        c,
+        M3.on ? '#ff2f63' : '#d8432f',
+        ['M', x - 8.4, y - 2, 'L', x + 8.4, y - 2, 'L', x, y + 9.4, 'Z'],
+        M3.on ? '#fff6e6' : '#ffffff',
+        2.2,
+      );
     }
+    M3.cena();
     const k = S.sc == 'home' ? 'casa' : 'teo';
     const hum = S.en < 25 || S.an < 20 ? -0.8 : 1,
       rua = S.sc == 'street';
@@ -5867,7 +5873,12 @@ function quadro(ts) {
             chuva: fora && chuva(),
             mao: at ? 0 : mao,
             idle: ge && ge.k != 'cel' ? [ge.k, env] : 0,
-            ler: (at && at.mexe == 'foto' && ae > 0.5) || (ge && ge.k == 'cel' && e0 > 0.4) ? 'cel' : 0,
+            ler:
+              at && at.mexe == 'livro' && ae > 0.4
+                ? 'livro'
+                : (at && at.mexe == 'foto' && ae > 0.5) || (ge && ge.k == 'cel' && e0 > 0.4)
+                  ? 'cel'
+                  : 0,
             // cansado, o corpo pende um pouco; agindo, ele se inclina para a coisa
             inc: (S.en < 25 ? 0.07 : 0) + (at ? at.inc * ae : 0),
             // para sentar, ele dobra os joelhos até a altura do banco e então assenta
@@ -5882,11 +5893,15 @@ function quadro(ts) {
     if (P.gt > T && Math.random() < dt * 7) part('nota', S.x + 20, FL - 56, 1, { s: 0.7 });
     if (S.sc == 'home' && Som.TR[S.fone]?.rk && Math.random() < dt * 2)
       part('nota', 432, FL - 70, 1, { s: 0.5, l: 1.3 });
+    M3.capa();
     drawFx(dt);
+    M3.cena();
     sc.frente?.();
+    M3.capa();
     if ((rua || S.sc == 'praca' || S.sc == 'avenida' || S.sc == 'pousada') && chuva()) rain();
     drawBaloes();
   }
+  if (em) M3.fecha(bruto);
   drawIris(d);
   if (P.fire) {
     const a = P.fire;

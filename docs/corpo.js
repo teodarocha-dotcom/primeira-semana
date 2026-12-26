@@ -5,7 +5,10 @@ const CORPO = (() => {
   const CAM = new Map(),
     d2 = (s) => {
       let p = CAM.get(s);
-      if (!p) CAM.set(s, (p = new Path2D(s)));
+      if (!p) {
+        CAM.set(s, (p = new Path2D(s)));
+        p.s = s; // o motor 3D mede o traçado pelo texto
+      }
       return p;
     };
   // preenche e/ou contorna um traçado SVG guardado
@@ -1756,5 +1759,5 @@ const CORPO = (() => {
     n: () => SPR.size,
   };
 })();
-const person = CORPO.person,
+const person = (g, ...a) => (g.eh3 ? g.gente(a) : CORPO.person(g, ...a)),
   cabeca = CORPO.cabeca;

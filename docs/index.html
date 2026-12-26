@@ -37,7 +37,7 @@ h1,h2{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;margin:0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #game{position:fixed;inset:0;height:100vh;height:100dvh;overflow:hidden;background:#0f4d50}
 @media(min-width:700px) and (min-height:560px){#game{margin:0 auto;width:min(100vw,56.25vh);width:min(100vw,56.25dvh);box-shadow:0 0 0 3px #072629,0 0 90px #0009}}
-#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#cv,#cvm{position:absolute;inset:0;width:100%;height:100%;display:block}
 #cv3{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}#c3ui{position:absolute;inset:0;z-index:1;pointer-events:none;color:#fff6e6}#c3ui>button,#c3jy{pointer-events:auto}
 .c3top{position:absolute;left:calc(14px + var(--sl));top:max(14px,calc(var(--st) + 4px));display:flex;align-items:center;gap:11px}.c3av{position:relative;width:58px;height:58px;flex:none}.c3av svg{position:absolute;inset:0;width:58px;height:58px}.c3av canvas{position:absolute;inset:6px;width:46px;height:46px;border-radius:50%;background:#24406e}
 .c3hr b{display:block;font:700 21px/1.05 "Baloo 2",sans-serif;text-shadow:0 1px 7px #000b}.c3hr small{display:block;font:800 13px/1.35 Nunito,sans-serif;text-shadow:0 1px 6px #000c}
@@ -46,12 +46,13 @@ h1,h2{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;margin:0}
 #c3jy{position:absolute;left:calc(22px + var(--sl));bottom:calc(26px + var(--sb));width:108px;height:108px;border-radius:50%;border:2px solid #fff6e64d;background:#0d0a1440;touch-action:none}#c3jy.on{border-color:#fff6e699}#c3jy i{position:absolute;left:29px;top:29px;width:46px;height:46px;border-radius:50%;background:#fff6e6e6;box-shadow:0 4px 12px #0009}
 #c3bal{position:absolute;inset:0;overflow:hidden}.b3{position:absolute;left:0;top:0;width:max-content;max-width:min(236px,72vw);padding:8px 13px 7px;border-radius:17px 17px 17px 6px;background:#fff6e6;color:#1c1318;font:700 16px/1.18 "Baloo 2",Nunito,sans-serif;box-shadow:0 5px 18px #0008;text-wrap:balance}.b3::after{content:'';position:absolute;left:var(--r,24px);bottom:-8px;margin-left:-7px;border:solid transparent;border-width:9px 9px 0 4px;border-top-color:#fff6e6}.b3 em{display:block;font:800 11.5px/1.3 Nunito,sans-serif;color:#b3264d;font-style:normal}.b3.eu{border-radius:17px 17px 6px 17px;background:#ffe3a1}.b3.eu::after{border-top-color:#ffe3a1}.b3.eu em{color:#7a4a10}
 #c3al{position:absolute;left:-13px;top:-20px;width:26px;height:18px}#c3al svg{width:26px;height:18px;display:block;overflow:visible}#c3al path{fill:#ff2f63;stroke:#fff6e6;stroke-width:3;stroke-linejoin:round;filter:drop-shadow(0 2px 4px #0009)}
-#game.c3 #hud,#game.c3 #guia,#game.c3 #L,#game.c3 #R,#game.c3 #cv{display:none!important}#game.c3::after{display:none}
-#game.c3 #A{height:58px;min-width:0;border-radius:29px;padding:0 22px;background:#ff2f63!important;border:1.5px solid #ffd0dc88;box-shadow:0 6px 18px #0008;max-width:calc(100% - 172px);bottom:calc(48px + var(--sb))}#game.c3 #A:disabled{opacity:0;pointer-events:none}#game.c3 #A:active{transform:scale(.96)}
-#game.c3 #esc{left:auto;right:calc(12px + var(--sr));bottom:calc(20px + var(--sb));justify-items:end;gap:7px;max-width:calc(100% - 24px)}#game.c3 #esc button{background:#14101cd9;color:#fff6e6;border:1.5px solid #fff6e633;border-radius:22px;padding:9px 16px;min-height:42px;font:800 14.5px/1.2 Nunito,sans-serif;box-shadow:0 4px 14px #0007;width:max-content;max-width:min(300px,82vw)}#game.c3 #esc button.go{background:#ff2f63;border-color:#ffd0dc88}#game.c3 #esc button.x{background:#14101c99;min-height:34px;font-size:13px;justify-self:end}#game.c3 #esc small{color:#ffe3a1}
-#game.c3 #toast{top:calc(max(14px,var(--st)) + 74px)}
+#game.c3 #hud,#game.c3 #guia,#game.c3 #L,#game.c3 #R,#game.c3 #cv,#game.m3 #hud,#game.m3 #L,#game.m3 #R,#game.m3 #c3bal,#game.m3 #c3al,#game.m3 #c3sai{display:none!important}#game.c3::after,#game.m3::after{display:none}#h3m.baixo{color:#ffb23e}
+#game.m3 #guia{top:calc(max(14px,var(--st) + 4px) + 70px);left:calc(12px + var(--sl));background:#14101cc9;color:#fff6e6;border:1.5px solid #ffb23e88;border-radius:20px;box-shadow:0 4px 14px #0006}#game.m3 #guia svg{fill:#ffb23e}#game.m3 #gpu{background:#fff6e622;color:#ffe3a1}#game.m3 #bat{background:#14101cc9}
+#game:is(.c3,.m3) #A{height:58px;min-width:0;border-radius:29px;padding:0 22px;background:#ff2f63!important;border:1.5px solid #ffd0dc88;box-shadow:0 6px 18px #0008;max-width:calc(100% - 172px);bottom:calc(48px + var(--sb))}#game:is(.c3,.m3) #A:disabled{opacity:0;pointer-events:none}#game:is(.c3,.m3) #A:active{transform:scale(.96)}
+#game:is(.c3,.m3) #esc{left:auto;right:calc(12px + var(--sr));bottom:calc(20px + var(--sb));justify-items:end;gap:7px;max-width:calc(100% - 24px)}#game:is(.c3,.m3) #esc button{background:#14101cd9;color:#fff6e6;border:1.5px solid #fff6e633;border-radius:22px;padding:9px 16px;min-height:42px;font:800 14.5px/1.2 Nunito,sans-serif;box-shadow:0 4px 14px #0007;width:max-content;max-width:min(300px,82vw)}#game:is(.c3,.m3) #esc button.go{background:#ff2f63;border-color:#ffd0dc88}#game:is(.c3,.m3) #esc button.x{background:#14101c99;min-height:34px;font-size:13px;justify-self:end}#game:is(.c3,.m3) #esc small{color:#ffe3a1}
+#game:is(.c3,.m3) #toast{top:calc(max(14px,var(--st)) + 74px)}#game.m3:has(#guia:not([hidden])) #toast{top:calc(max(14px,var(--st)) + 124px)}
 </style></head><body>
-<main id="game"><canvas id="cv" aria-label="Cenário do jogo"></canvas><canvas id="cv3" aria-label="Porta do Queens" hidden></canvas>
+<main id="game"><canvas id="cvm" hidden></canvas><canvas id="cv" aria-label="Cenário do jogo"></canvas><canvas id="cv3" aria-label="Porta do Queens" hidden></canvas>
 <div id="c3ui" hidden><div id="c3bal"></div><i id="c3al" hidden><svg viewBox="0 0 26 18"><path d="M3 3h20L13 16z"/></svg></i>
 <div class="c3top"><span class="c3av"><svg viewBox="0 0 58 58" fill="none" stroke-width="4" stroke-linecap="round"><circle cx="29" cy="29" r="26" stroke="#0b0812a8" stroke-width="5.5"/><path id="h3e" d="M29 3a26 26 0 0 1 0 52" stroke="#35d6a6"/><path id="h3a" d="M29 3a26 26 0 0 0 0 52" stroke="#ffb23e"/></svg><canvas id="c3ret"></canvas></span><span class="c3hr"><b id="h3t"></b><small id="h3m"></small></span></div>
 <button id="c3cel" aria-label="Abrir celular"><svg viewBox="0 0 24 24" fill="none" stroke="#fff6e6" stroke-width="2.2"><rect x="6.5" y="2.5" width="11" height="19" rx="2.6"/><path d="M10.5 18.4h3" stroke-linecap="round"/></svg></button>
@@ -254,7 +255,7 @@ CanvasRenderingContext2D.prototype.roundRect || (CanvasRenderingContext2D.protot
 <script src="falas.js"></script>
 <script src="vida.js"></script>
 <script src="estrada.js"></script>
-<script src="missoes.js"></script><script src="prosa.js"></script><script src="mike.js"></script><script src="porta3d.js"></script><script src="jogo.js"></script>
+<script src="missoes.js"></script><script src="prosa.js"></script><script src="mike.js"></script><script src="porta3d.js"></script><script src="motor3d.js"></script><script src="escritor.js"></script><script src="jogo.js"></script>
 <script src="controle.js"></script>
 <script src="elo.js"></script>
 </body></html>
