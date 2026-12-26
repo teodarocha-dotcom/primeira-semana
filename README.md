@@ -63,7 +63,9 @@ Roda direto no navegador, sem instalar nada e sem servidor: é só HTML, JavaScr
   - `jogo.js`: regras, minijogos, celular e laço principal.
   - `controle.js`: modo TV (o celular como controle), foco navegável nos menus e teclado.
   - `elo.js` e `tv.html`: transmissão para a TV pelo botão de Cast, com o celular de controle.
+  - `porta3d.js` e `porta/`: a porta do Queens com o visual novo (WebGL 2). O cenário parado vem iluminado em três fotos por período (noite e dia), projetadas na geometria; as pessoas são os desenhos do jogo, iluminados na hora. Sem WebGL 2, no modo TV ou em aparelho lento, vale a avenida desenhada em `mundo.js`.
   - `som.js`: trilha sonora de rock e efeitos, gerados na hora.
+  - `banda.js`: o repertório das bandas do Queens, tocado ao vivo pelo motor de `som.js`.
   - `sw.js` e `manifest.json`: instalar na tela inicial e jogar sem internet.
 - `wrangler.jsonc`: configuração opcional, só para quem quiser publicar como Worker; o Cloudflare Pages não usa este arquivo.
 

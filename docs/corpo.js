@@ -1086,13 +1086,13 @@ const CORPO = (() => {
       ct = L.ct,
       cor = L.c,
       sent = o.sit,
-      fala = o.zz ? 0 : falaAgora(k, x) || (o.canta ? T + 0.01 : 0),
+      fala = o.zz ? 0 : o.fala != null ? Math.max(0, o.fala) : falaAgora(k, x) || (o.canta ? T + 0.01 : 0),
       // postura: o tronco inclina em torno do quadril (positivo = para a frente); sentado, inclina menos
       inc = o.ride ? 0 : ((L.inc || 0) + (o.inc || 0)) * (sent ? 0.5 : 1) + (mv ? 0.035 : 0);
     g.save();
     g.translate(x, y);
     g.scale(s * (o.f || 1) * 0.97 * (0.5 + al / 2), s * al * 0.97);
-    if (!o.air && !o.ride) {
+    if (!o.air && !o.ride && !o.ns) {
       O(g, sent ? 5 : 1, 0.6, sent ? 24 : 20, '#0000001f', 4.4);
       O(g, sent ? 13 : 1, 0.4, sent ? 12 : 13, '#0000002b', 2.6);
     }
@@ -1480,7 +1480,7 @@ const CORPO = (() => {
     if (L.bolsa && !sent && S.sc != 'home') guarda(g, 'bolsa' + k, -20, -33, 28, 48, (q) => bolsa(q, L.bolsa));
     if (o.badge || L.cra) guarda(g, 'cracha', -6, -33, 18, 28, cracha);
     g.restore();
-    if (L.gatos) gatosNoColo(g, hy, typeof fuzzFora == 'function' && fuzzFora());
+    if (L.gatos) gatosNoColo(g, hy, o.semFuzz || (typeof fuzzFora == 'function' && fuzzFora()));
     // cabeça
     g.save();
     g.translate(1.6, hy + ty - 44.6);

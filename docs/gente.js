@@ -555,7 +555,7 @@ const LOOK = {
     sh: '#17171a',
     lona: 1,
     magro: 1,
-    n: 'Kaikin',
+    n: 'Kaikin, psicólogo',
     bg: '#5a3358',
     tom: 170,
   },

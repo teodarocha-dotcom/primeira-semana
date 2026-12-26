@@ -417,6 +417,7 @@ async function go(sc, x) {
   mode = 'walk';
   P.prc = 0;
   misTick();
+  if ((sc == 'bar' || sc == 'street') && !navigator.connection?.saveData) setTimeout(() => C3.prepara(), 900);
 }
 function cansado(n) {
   if (S.en < n) {
@@ -2419,8 +2420,14 @@ function ouvirBanda() {
     },
   });
 }
-function irAvenida() {
+async function irAvenida() {
   if (comAco() || comPipoca()) return;
+  // a porta do Queens tem o visual novo: espera ele chegar, sem prender ninguém na esquina
+  const av = setTimeout(() => toast('Virando a esquina da Av. Rei Pelé…', 3000), 500);
+  mode = 'ui';
+  await Promise.race([C3.prepara(), new Promise((r) => setTimeout(r, 7000))]);
+  clearTimeout(av);
+  mode = 'walk';
   go('avenida', AV.volta + 36);
 }
 /* Pousada Bougainville: meia quadra antes de casa. Café no deck até 10h30, rede no quintal e a Maya, a cadela preta */
@@ -3502,7 +3509,7 @@ function celular() {
       ['off', 'Silêncio', 'só os sons do jogo'],
     ];
     h =
-      `<div class="cfg" style="margin:0 0 12px"><button id="bvol">Música: ${S.vol >= 1 ? 'alta' : S.vol >= 0.65 ? 'média' : 'baixa'}</button><button id="bsfx">Efeitos: ${S.sfx ? 'ligados' : 'desligados'}</button>${TV ? '<button id="btv" style="grid-column:1/-1">Modo TV ligado: tocar desliga</button>' : ''}</div><p class="sm">O que toca no seu fone:</p>` +
+      `<div class="cfg" style="margin:0 0 12px"><button id="bvol">Música: ${S.vol >= 1 ? 'alta' : S.vol >= 0.65 ? 'média' : 'baixa'}</button><button id="bsfx">Efeitos: ${S.sfx ? 'ligados' : 'desligados'}</button>${window.WebGL2RenderingContext ? `<button id="b3d" style="grid-column:1/-1">Visual novo na porta do Queens: ${C3.quer ? 'ligado' : 'desligado'}</button>` : ''}${TV ? '<button id="btv" style="grid-column:1/-1">Modo TV ligado: tocar desliga</button>' : ''}</div><p class="sm">O que toca no seu fone:</p>` +
       l
         .map(
           (q) =>
@@ -3614,6 +3621,12 @@ function celular() {
     $('btv').onclick = () => {
       click();
       tvLiga(!TV);
+      celular();
+    };
+  if ($('b3d'))
+    $('b3d').onclick = () => {
+      C3.troca(!C3.quer);
+      click();
       celular();
     };
   if ($('bsfx'))
@@ -3749,6 +3762,7 @@ function mapa(m) {
   g.fillStyle = '#2b2320';
   g.fillText('moto', 66, h - 8);
 }
+$('c3cel').onclick = () => $('ag').click();
 $('ag').onclick = () => {
   if (mode == 'road') return toast('Pilotando não dá. Desça numa parada para olhar o celular.');
   if (mode != 'walk' || P.ato || (P.r && Math.abs(P.v) > 20)) return;
@@ -5404,6 +5418,43 @@ function intro(aoFim, soVer, outras, rotulo) {
   $('nome').onkeydown = (e) => e.key == 'Enter' && $('isegue').click();
   mostra();
 }
+function poseTeo(dt) {
+  // parado há um tempo, ele ajeita os óculos, coça a barba, olha o celular ou se espreguiça
+  const fora = S.sc == 'street' || S.sc == 'praca' || S.sc == 'avenida' || S.sc == 'pousada',
+    m0 = maoAnda(),
+    mao = P.gt > T || (fora && chuva()) ? 0 : m0,
+    solto =
+      mode == 'walk' &&
+      !P.ato &&
+      !P.mv &&
+      !calm &&
+      !(P.festa > T) &&
+      !(P.aceno > T) &&
+      !P.papo &&
+      !MENU &&
+      !(P.gt > T) &&
+      !(fora && chuva()) &&
+      !mao;
+  if (!solto) {
+    P.oc = 0;
+    P.ges = null;
+  } else if (P.ges) {
+    if (T > P.ges.t + P.ges.d) {
+      P.ges = null;
+      P.oc = 0;
+    }
+  } else if ((P.oc = (P.oc || 0) + dt) > (P.ocN || 5)) {
+    const l = S.en < 35 ? ['alonga', 'alonga', 'barba'] : ['oculos', 'barba', 'cel', 'oculos', 'alonga'],
+      q = l[(Math.random() * l.length) | 0];
+    P.ges = { k: q, t: T, d: q == 'cel' ? 4.2 : q == 'alonga' ? 2.6 : 2.1 };
+    P.ocN = rnd(5, 9);
+  }
+  const ge = P.ges,
+    gu = ge ? (T - ge.t) / ge.d : 0,
+    e0 = ge ? cl(Math.min(gu, 1 - gu) * 5, 0, 1) : 0,
+    env = e0 * e0 * (3 - 2 * e0);
+  return { fora, mao, ge, e0, env };
+}
 function quadro(ts) {
   const bruto = ts - (frame.l || ts);
   if (bruto > 0 && bruto < 250) {
@@ -5441,7 +5492,8 @@ function quadro(ts) {
     LIFT = calm || Math.abs(sobe - LIFT) < 0.5 ? sobe : LIFT + (sobe - LIFT) * Math.min(1, dt * 10);
     if (mode != 'title') KY -= LIFT;
   }
-  const sc = SC[S.sc];
+  const sc = SC[S.sc],
+    em3 = C3.tick();
   trilha();
   ambiente();
   if (mode == 'walk') {
@@ -5457,7 +5509,8 @@ function quadro(ts) {
         P.alvo = null;
       } else if (Math.abs(P.v) < 30) P.alvo = null;
     }
-    if (P.r) {
+    if (em3) C3.passo(dt);
+    else if (P.r) {
       const mx = S.moto.bat > 0 ? (chuva() ? 260 : 340) : 70;
       P.v += (v * mx - P.v) * Math.min(1, dt * (v ? 2.2 : 3.4));
       if (Math.abs(P.v) < 4 && !v) P.v = 0;
@@ -5498,7 +5551,8 @@ function quadro(ts) {
     lugares(dt);
     near = null;
     let bd = 34;
-    if (P.r)
+    if (em3) near = C3.perto();
+    else if (P.r)
       near =
         S.x > RUA.estrada - 20 && S.sc == 'street'
           ? { x: S.x, l: 'Pegar a estrada', f: () => pegaEstrada(), m: 1 }
@@ -5667,6 +5721,11 @@ function quadro(ts) {
       cam = PAN.x + (want - PAN.x) * e * e * (3 - 2 * e);
     }
   }
+  if (em3) {
+    if (C3.on) C3.quadro(dt, bruto);
+    if (mode != 'walk' && !$('hud').hidden) hud();
+    return;
+  }
   const d = cv._d;
   c.setTransform(d * kz, 0, 0, d * kz, -Math.round(cam * d * kz), Math.round(KY * d));
   if (E) drawTrilha(E);
@@ -5756,40 +5815,7 @@ function quadro(ts) {
       person(c, 'teo', S.x - 9 * P.f, y - 15.5, 0.95, { f: P.f, sit: 1, ride: 1, arm: 'bar', helm: 1, mood: hum });
       c.restore();
     } else {
-      // parado há um tempo, ele ajeita os óculos, coça a barba, olha o celular ou se espreguiça
-      const fora = rua || S.sc == 'praca' || S.sc == 'avenida' || S.sc == 'pousada',
-        m0 = maoAnda(),
-        mao = P.gt > T || (fora && chuva()) ? 0 : m0,
-        solto =
-          mode == 'walk' &&
-          !P.ato &&
-          !P.mv &&
-          !calm &&
-          !(P.festa > T) &&
-          !(P.aceno > T) &&
-          !P.papo &&
-          !MENU &&
-          !(P.gt > T) &&
-          !(fora && chuva()) &&
-          !mao;
-      if (!solto) {
-        P.oc = 0;
-        P.ges = null;
-      } else if (P.ges) {
-        if (T > P.ges.t + P.ges.d) {
-          P.ges = null;
-          P.oc = 0;
-        }
-      } else if ((P.oc = (P.oc || 0) + dt) > (P.ocN || 5)) {
-        const l = S.en < 35 ? ['alonga', 'alonga', 'barba'] : ['oculos', 'barba', 'cel', 'oculos', 'alonga'],
-          q = l[(Math.random() * l.length) | 0];
-        P.ges = { k: q, t: T, d: q == 'cel' ? 4.2 : q == 'alonga' ? 2.6 : 2.1 };
-        P.ocN = rnd(5, 9);
-      }
-      const ge = P.ges,
-        gu = ge ? (T - ge.t) / ge.d : 0,
-        e0 = ge ? cl(Math.min(gu, 1 - gu) * 5, 0, 1) : 0,
-        env = e0 * e0 * (3 - 2 * e0);
+      const { fora, mao, ge, e0, env } = poseTeo(dt);
       const at = P.ato,
         ae = atoEnv();
       if (!(at && at.some))

@@ -45,6 +45,14 @@ function quebra(s, w) {
   if (l) L.push(l);
   return L;
 }
+// o murmúrio de quem fala, uma vez por balão
+function vozBalao(b) {
+  if (b.voz) return;
+  b.voz = 1;
+  const n = Math.min(5, 2 + (b.s.length >> 4));
+  for (let j = 0; j < n; j++)
+    setTimeout(() => snd(b.tom * (0.92 + Math.random() * 0.16), 0.05, 'triangle', 0.03), j * 72);
+}
 function drawBaloes() {
   if (!BAL.length) return;
   c.save();
@@ -66,12 +74,7 @@ function drawBaloes() {
       b.w = Math.max(30, ...b.L.map((l) => c.measureText(l).width)) + 18;
       b.h = b.L.length * 12.6 + 10;
     }
-    if (!b.voz) {
-      b.voz = 1;
-      const n = Math.min(5, 2 + (b.s.length >> 4));
-      for (let j = 0; j < n; j++)
-        setTimeout(() => snd(b.tom * (0.92 + Math.random() * 0.16), 0.05, 'triangle', 0.03), j * 72);
-    }
+    vozBalao(b);
     const px = b.fx(),
       x = cl(px, cam + b.w / 2 + 5, cam + vw - b.w / 2 - 5);
     let y = FL + b.y - b.h,
@@ -605,9 +608,11 @@ const GENTE = {
       ],
     ],
   },
-  // o Kaikin é o caçula da turma em espírito: topa tudo, e para convite de festa só tem uma resposta
+  // o Kaikin também é psicólogo recém-formado e acabou de alugar uma sala por hora. Fora dela, é o caçula da turma em
+  // espírito: topa tudo, e para convite de festa só tem uma resposta
   kaikin: {
     oi: [
+      'Téééo! Meu colega de profissão!',
       'Téééo! Chegou quem faltava!',
       'E aí, doutor do rock! A Mary deixou eu ficar até mais tarde hoje.',
       'Opa, Téo! Hoje eu tô imbatível na sinuca. A Mary diz que não, mas ela não entende de sinuca.',
@@ -616,6 +621,24 @@ const GENTE = {
     chama: ['Eeeeeee! O Téo chegou!', 'Téééo! Vem cá, que hoje eu tô ganhando!'],
     ab: 'E essa camisa xadrez, nunca vai vestir?',
     papo: [
+      [
+        'Aluguei a sala, Téo! Por hora. Tem uma poltrona, uma planta e eu. A planta parece mais formada que eu.',
+        ['Bem-vindo ao time, colega.', 'Eeeeeee! Colega! Fala de novo.'],
+        ['Deu frio na barriga?', 'Deu. A Mary falou pra respirar fundo. Falei: amor, essa fala é minha.'],
+        'E o consultório, colega?',
+      ],
+      [
+        'Difícil mesmo é não dar conselho. Eu mordo a língua a sessão inteira.',
+        ['Troca o conselho por uma pergunta.', 'Boa! Vou anotar. Onde tá minha caneta? Mary!'],
+        ['Eu também mordo.', 'Então é normal? Ufa. Achei que era defeito de fábrica.'],
+        'Como tá sendo atender, Kaikin?',
+      ],
+      [
+        'Lá dentro eu não grito nem uma vez. Cinquenta minutos calado, só escutando. Aí eu saio na rua e…',
+        ['E?', 'Eeeeeeeeeee!'],
+        ['Isso se chama pausa entre sessões.', 'A supervisora chama de “Kaikin, por favor”.'],
+        'E na sessão, você grita também?',
+      ],
       [
         'A Mary que amarra. Diz que, se eu levar na mão, eu perco, e, se eu vestir, eu sujo.',
         ['E se esfriar?', 'Aí ela desamarra e me veste. Eu só levanto os braços.'],
@@ -700,6 +723,12 @@ const GENTE = {
     ab: 'Qual foi o melhor show da sua vida, Anthrax?',
     papo: [
       [
+        'Dois psicólogos na mesma mesa. Venho aqui pra beber e saio me sentindo observado.',
+        ['A gente tá de folga.', 'Vocês tiram folga de escutar? Sorte de vocês. Eu não tiro de reclamar.'],
+        ['Quer marcar um horário?', 'Com quem? Com o que acha tudo ótimo ou com o que pergunta como eu me senti?'],
+        'Que cara é essa, Anthrax?',
+      ],
+      [
         'Nenhum. Mas teve um, em 1989, que foi o menos ruim.',
         ['O que teve de bom?', 'Chovia, o som falhou e eu perdi um sapato. De lá pra cá, só piorou.'],
         ['E os shows daqui?', 'Barulho com boa vontade. Eu venho pra reclamar de perto.'],
@@ -730,6 +759,12 @@ const GENTE = {
     chama: ['Téo! Senta com a gente. Kaikin, dá espaço.', 'Téo! Guardei sua banqueta. O Fuzz tentou pegar.'],
     ab: 'Como é que você dá conta de três gatos e um Kaikin?',
     papo: [
+      [
+        'Na sala dele o Kaikin é outro, sabia? Escuta quietinho, com a mão no joelho. Tenho um orgulho que nem cabe.',
+        ['Já falou isso pra ele?', 'Falei. Ele gritou. Os gatos sumiram por duas horas.'],
+        ['Ele vai ser um bom psicólogo.', 'Já é. Só esquece o casaco.'],
+        'E o Kaikin, tá gostando de atender?',
+      ],
       [
         'Gato é fácil: come, dorme e some. O Kaikin é que precisa de horário.',
         ['Horário de quê?', 'De comer, de dormir e de parar de gritar “eeeeeee” na janela.'],
@@ -1456,6 +1491,22 @@ const PAPOTURMA = [
     ['maryjene', 'Kaikin, tira os óculos escuros. É de noite e é porão.'],
     ['kaikin', 'Mas é o meu visual!'],
     ['maryjene', 'Seu visual tropeçou na escada duas vezes.'],
+  ],
+  [
+    ['anthrax', 'Dois psicólogos na mesa e ninguém me explica essa banda.'],
+    ['kaikin', 'E como você se sente com isso?'],
+    ['anthrax', 'Arrependido de ter falado.'],
+  ],
+  [
+    ['kaikin', 'Téo, um caso hipotético…'],
+    ['maryjene', 'Amor. Sigilo.'],
+    ['kaikin', 'É hipotético!'],
+    ['anthrax', 'O hipotético sou eu. Eu sei que sou.'],
+  ],
+  [
+    ['maryjene', 'Kaikin, amanhã você atende às nove. Última cerveja.'],
+    ['kaikin', 'Mas o Téo também atende!'],
+    ['maryjene', 'O Téo já pediu a água dele, amor.'],
   ],
   [
     ['kaikin', 'Anthrax, me ensina aquele solo?'],

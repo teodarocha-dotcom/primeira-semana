@@ -302,7 +302,7 @@ const AMK = ['kaikin', 'maryjene', 'anthrax'],
   AMN = [0, 6, 16, 30],
   AMT = ['Conhecido do Queens', 'Colega de mesa', 'Amigo', 'De casa'],
   AMBIO = {
-    kaikin: 'Topa tudo. Para convite de festa, só tem uma resposta.',
+    kaikin: 'Psicólogo recém-formado, colega do Téo. Para convite de festa, só tem uma resposta.',
     maryjene: 'Namorada do Kaikin, dona de três gatos e da agenda dele.',
     anthrax: 'Rabugento de carteirinha. Vem toda noite, para reclamar de perto.',
   },
@@ -481,7 +481,8 @@ const CAMT = {
   tur_ponte: 'Os hóspedes da pousada contam os balaústres da ponte. Já perderam a conta duas vezes.',
   tur_parque: 'Os hóspedes da pousada caminham no Parque Dondinho de papel na mão. O papel é o seu roteiro.',
   tur_br: 'Os hóspedes da pousada tentam fazer o bronze de doze metros caber numa foto só.',
-  kaidisco: 'O Kaikin garimpa a caixa de usados da Lado B. Já separou três discos e a mesada só dá para meio.',
+  kaidisco:
+    'O Kaikin garimpa a caixa de usados da Lado B. Já separou três discos. O dinheiro das primeiras sessões só dá para um.',
   anthcafe: 'O Anthrax lê no Café do Pedrinho, de cara fechada. O café esfriou, e ele acha que foi de propósito.',
   marygatos: 'A Maryjene leva os gatos para tomar sol. Eles vão no colo; quem anda é ela.',
   pao: 'Seu Joaquim pede dois pães. “Um é para a conversa”, explica à Dona Neide.',

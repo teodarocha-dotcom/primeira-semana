@@ -596,7 +596,9 @@ const SENTA = {
     'A Maryjene limpa a boca do Kaikin com o guardanapo, sem parar de falar.',
     'O Riff sobe na mesa, cheira o seu copo e decide que não é para ele.',
     'A mesa vota a melhor banda de todos os tempos. Dá empate. O Anthrax vota em branco, por protesto.',
+    'Os dois psicólogos da mesa disputam quem faz a melhor cara de “hum, e depois?”. A Maryjene dá nota. O Anthrax anula a prova.',
     'O Kaikin conta que quase montou uma banda. Faltaram baterista, baixista, ensaio e música. O nome já estava pronto.',
+    'Você e o Kaikin trocam nome de livro de psicanálise em guardanapo. A Maryjene guarda o dele, para não perder.',
     'O Anthrax tira do bolso um ingresso de 1989, dobrado em quatro. Passa de mão em mão; no Kaikin, a Maryjene segura junto.',
     'Na mesa ao lado, alguém fala em aniversário. O Kaikin nem foi convidado e já levantou os dois braços.',
     'Ninguém olha o relógio. A banda emenda outra, e a conversa também.',
@@ -637,6 +639,10 @@ const SENTA = {
 const REC = [
   ['Mãe', 'Almoçou? Quero foto do prato.'],
   ['Kaikin', 'Téo, tem festa? Se tiver festa: eeeeeee. Se não tiver, me avisa quando tiver.'],
+  [
+    'Kaikin',
+    'Colega! Hoje eu fiz uma pergunta aberta tão boa que quase gritei. Não gritei. Eeeeeee! Pronto, agora sim.',
+  ],
   ['Maryjene', 'Foto dos quatro dormindo no sofá: Riff, Fuzz, Dó Maior e Kaikin. Só um deles ronca.'],
   ['Anthrax', 'Achei a fita daquele show de 89. Mofou. Eu sabia que ia mofar.'],
   ['Sil, da pousada', 'Hoje tem bolo de fubá no café. A Maya já está de plantão do lado da mesa.'],
