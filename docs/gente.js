@@ -215,20 +215,29 @@ const LOOK = {
     mania: 'postura',
     inc: -0.04,
   },
-  // Day, a namorada: professora de inglês, dá aula em casa
+  // Day, a namorada: professora de inglês, dá aula em casa. Patricinha assumida: blazer rosa, pantalona clara,
+  // salto, tiara, argola dourada e, na rua, a bolsa de corrente
   day: {
     s: '#f4d6bd',
     h: '#17120f',
     hs: 'medio',
     olho: '#221815',
-    c: '#8f7fc4',
-    ct: 'camisa',
-    c2: '#ffffff',
-    p: '#3b3b46',
-    sh: '#efe6d4',
-    alt: 0.88,
+    c: '#e8799f',
+    ct: 'blazer',
+    c2: '#fffaf2',
+    p: '#f1e6d2',
+    sh: '#d9a07c',
+    salto: 1,
+    pantalona: 1,
+    tiara: '#fff1e2',
+    argola: '#eebf4a',
+    colar: '#eebf4a',
+    bolsa: '#8f2f4f',
+    unha: '#d83a72',
+    batom: '#d5587c',
+    alt: 0.9,
     n: 'Day',
-    bg: '#cdbfe8',
+    bg: '#f3c3d2',
     tom: 335,
   },
   // o boteco da esquina
@@ -534,7 +543,7 @@ const LOOK = {
     s: '#e2b48e',
     h: '#17120f',
     hs: 'meio',
-    // boné preto por cima do cabelo repartido e óculos escuros
+    // cabelo curto repartido no meio, boné preto por cima e óculos escuros
     bone: '#1b1b20',
     g: '#111114',
     gs: '#16161b',
@@ -773,6 +782,19 @@ function R(g, x, y, w, h, r, f) {
   g.beginPath();
   g.roundRect(x, y, w, h, r);
   g.fill();
+  // no cenário, toda peça opaca ganha um fio de luz em cima e um de sombra embaixo: madeira, metal e reboco com espessura
+  if (w >= 9 && h >= 4 && h < 320 && w < 480 && f && f.length == 7 && typeof c != 'undefined' && g === c && !R.liso) {
+    const q = Math.min(w / 3, h / 2, Array.isArray(r) ? Math.max(...r) : +r || 0) * 0.7,
+      e = Math.min(1.3, h * 0.16);
+    g.fillStyle = parseInt(f.slice(1, 3), 16) < 70 ? '#ffffff16' : '#ffffff30';
+    g.fillRect(x + q, y, w - 2 * q, e);
+    g.fillStyle = '#1a10202e';
+    g.fillRect(x + q, y + h - e, w - 2 * q, e);
+    if (h > 14 && w > 14) {
+      g.fillStyle = '#1a10201a';
+      g.fillRect(x + w - Math.min(2.4, w * 0.06), y + q, Math.min(2.4, w * 0.06), h - 2 * q);
+    }
+  }
 }
 function O(g, x, y, r, f, ry) {
   g.fillStyle = f;
@@ -831,591 +853,6 @@ function junta(x0, y0, x1, y1, a, b, dir) {
     ux = dx / d,
     uy = dy / d;
   return [x0 + ux * q - uy * h * dir, y0 + uy * q + ux * h * dir];
-}
-
-function person(g, k, x, y, s, o = {}) {
-  const L = LOOK[k],
-    w = o.walk || 0,
-    mv = !!o.mv,
-    al = L.alt || 1,
-    cor = L.c,
-    cs = esc2(cor, 0.25),
-    sk2 = esc2(L.s, 0.16),
-    sent = o.sit,
-    ct = L.ct,
-    mg = L.magro ? 0.84 : L.cheia ? 1.15 : 1,
-    // postura: o tronco inclina em torno do quadril (positivo = para a frente); sentado, inclina menos
-    inc = o.ride ? 0 : ((L.inc || 0) + (o.inc || 0)) * (o.sit ? 0.5 : 1);
-  g.save();
-  g.translate(x, y);
-  g.scale(s * (o.f || 1) * 0.97, s * al * 0.97);
-  if (!o.air && !o.ride) O(g, 0, 1, 19, '#00000030', 4.2);
-  const bob = mv ? Math.abs(Math.sin(w)) * 1.6 - 0.6 : Math.sin(T * 1.8 + x) * 0.45,
-    hy = (sent ? -26 : mv ? -40.4 : -41.6) - (mv ? bob : 0) + (o.ag || 0) * 17,
-    dy = hy + 41,
-    ty = -(mv ? 0 : bob * 0.6);
-  const pe = (ph) =>
-    mv
-      ? [Math.cos(ph) * 15, Math.max(0, -Math.sin(ph)) * 7, -Math.sin(ph) < 0 ? 0 : Math.cos(ph) * 0.35]
-      : o.air
-        ? [ph ? -8 : 9, ph ? 9 : 4, 0.25]
-        : [ph ? -4 : 4.5, 0, 0];
-  const perna = (ph, c, far) => {
-    let fx, l, r;
-    if (sent) {
-      // sentado em cadeira: coxa deitada e canela a prumo; na moto, os pés ficam recolhidos no assoalho
-      fx = o.ride ? (far ? 15 : 12) : far ? 21.5 : 19;
-      // quem é inquieto balança o calcanhar
-      l = !o.ride && !far && (L.mania == 'inquieto' || L.mania == 'esquiva') ? Math.abs(Math.sin(T * 10)) * 1.5 : 0;
-      r = 0;
-    } else [fx, l, r] = pe(ph);
-    const hx = far ? -1 : 1.5,
-      ay = -4.5 - l,
-      [jx, jy] = junta(hx, hy, fx - 1, ay, sent ? 20.5 : mv ? 19.4 : 18.9, sent ? 19.5 : mv ? 18.7 : 18.4, -1);
-    if (L.saia && !sent) {
-      Ln(g, 5, far ? sk2 : L.s, jx, jy, fx - 1, ay);
-    } else {
-      Ln(g, (far ? 8.6 : 9.4) * mg, c, hx, hy, jx, jy);
-      Ln(g, (far ? 7.2 : 7.8) * mg, c, jx, jy, fx - 1, ay);
-    }
-    g.save();
-    g.translate(fx - 1, -l - 3);
-    g.rotate(-r);
-    Pt(g, L.sh || '#2a2321', [
-      'M',
-      -4.5,
-      -4,
-      'L',
-      3,
-      -4,
-      'Q',
-      5,
-      -2,
-      9.5,
-      -1.2,
-      'Q',
-      11.5,
-      1,
-      10.5,
-      3,
-      'L',
-      -4.5,
-      3,
-      'Z',
-    ]);
-    R(g, -4.8, 1.8, 15.6, 1.9, 1, '#f3ece0');
-    if (L.lona) {
-      // tênis de lona de cano alto: biqueira de borracha branca e cadarço
-      R(g, -4.6, -8.4, 7.4, 5, 1.2, L.sh || '#2a2321');
-      Pt(g, '#f3ece0', ['M', 6.4, -1.9, 'Q', 10, -1.5, 10.9, 1, 'L', 10.8, 1.9, 'L', 6.4, 1.9, 'Z']);
-      Ln(g, 0.9, '#f3ece0', 0.6, -7, 3.2, -3.4);
-      Ln(g, 0.9, '#f3ece0', -1.6, -5.4, 2, -2.6);
-    }
-    g.restore();
-  };
-  // um ponto do cenário, medido a partir dos pés dele, visto de dentro do tronco inclinado
-  const noTronco = (dx, yy) => {
-    const ca = Math.cos(inc),
-      sa = Math.sin(inc),
-      d = yy - hy;
-    return [dx * ca + d * sa, hy - dx * sa + d * ca];
-  };
-  const braco = (far) => {
-    const sx = far ? 6 : -3.5,
-      sy = hy - 28 + ty,
-      c = far ? cs : cor,
-      ph = far ? w : w + Math.PI;
-    // a mão não vai além do braço: o alvo é trazido para dentro do alcance
-    const alcanca = (tx, tyy, k2 = 1) => {
-      const r = solto(-0.08, 0.22),
-        d = Math.hypot(tx - sx, tyy - sy) || 1,
-        q = Math.min(1, 27.6 / d);
-      tx = sx + (tx - sx) * q;
-      tyy = sy + (tyy - sy) * q;
-      return [r[2] + (tx - r[2]) * k2, r[3] + (tyy - r[3]) * k2];
-    };
-    // braço solto: a é o ângulo do ombro (0 = caído, positivo = para a frente) e d a dobra do cotovelo,
-    // que só fecha para a frente, como num braço de verdade
-    const solto = (a, d) => {
-      const ex = sx + Math.sin(a) * 14.5,
-        ey = sy + Math.cos(a) * 14.5;
-      return [ex, ey, ex + Math.sin(a + d) * 14, ey + Math.cos(a + d) * 14];
-    };
-    let hx,
-      hyy,
-      jx,
-      jy,
-      pega = 1; // a mão segura alguma coisa e fica num ponto fixo
-    if (o.arm == 'bar') {
-      hx = far ? 28 : 25;
-      hyy = hy - 17;
-    } else if (o.ler && !(o.gole && !far)) {
-      hx = sx + (far ? 15 : 17);
-      hyy = hy - 27 + Math.sin(T * 1.1) * 0.4;
-    } else if (o.gole && !far) {
-      hx = sx + 15.5;
-      hyy = hy - 37;
-    } else if (o.mao && !far) {
-      // o que comprou vai na mão: sacola pendurada, ou comida na altura do peito, que sobe até a boca a cada mordida
-      if (o.mao[2]) {
-        hx = sx + 7;
-        hyy = hy - 9;
-      } else {
-        hx = sx + 17 - 1.5 * o.mao[1];
-        hyy = hy - 21 - 16 * o.mao[1];
-      }
-    } else if (o.mira && !far) {
-      // gesto de ação: a mão vai até a coisa (o bicho, a planta, a panela) e fica ali enquanto ele age
-      [hx, hyy] = alcanca(...noTronco(o.mira[0], o.mira[1]), o.mira[2] ?? 1);
-      pega = 0;
-    } else if (o.ag > 0.4 && far && !mv) {
-      // agachado, a outra mão apoia no joelho
-      [hx, hyy] = alcanca(...noTronco(12, -13), Math.min(1, o.ag));
-      pega = 0;
-    } else if (L.gatos) {
-      // os dois braços fazem um berço na frente do peito, para os gatos
-      hx = sx + (far ? 12 : 15.5);
-      hyy = hy - 18.5 - (far ? 1.5 : 0);
-    } else if (o.chuva && !far) {
-      hx = sx + 21;
-      hyy = sy + 11;
-    } else if (o.guit) {
-      hx = far ? 25 : 9;
-      hyy = far ? hy - 25 + Math.sin(T * 3) * 1.6 : hy - 13 + Math.sin(T * 15) * 2.4;
-    } else {
-      pega = 0;
-      const gs = !sent && !mv && !o.air && o.idle;
-      if (gs && gs[0] == 'alonga') {
-        // espreguiçar: os dois braços sobem pela frente
-        [jx, jy, hx, hyy] = solto(-0.08 + (far ? 2.75 : 3.02) * gs[1], 0.22 + 0.12 * gs[1]);
-      } else if (gs && !far && (gs[0] == 'oculos' || gs[0] == 'barba')) {
-        // ajeitar os óculos ou coçar a barba: a mão sobe até o rosto e volta
-        const r = solto(-0.08, 0.22),
-          ax = gs[0] == 'oculos' ? 11 : 8.5,
-          ay = gs[0] == 'oculos' ? hy - 47 : hy - 36.5 + Math.sin(T * 9) * 0.9;
-        hx = r[2] + (ax - r[2]) * gs[1];
-        hyy = r[3] + (ay - r[3]) * gs[1];
-      } else if (o.arm && !far) {
-        // gesto de conversa: cotovelo para baixo, mão aberta na altura do peito
-        hx = sx + 21;
-        hyy = sy + 3 + Math.sin(T * 7 + x) * 3.4;
-      } else if (sent) {
-        // mão pousada na coxa
-        hx = sx + 11.5;
-        hyy = hy - 5.5;
-      } else if (mv) {
-        // balanço da caminhada: quase reto atrás, dobrando ao vir para a frente
-        const k = Math.cos(ph);
-        [jx, jy, hx, hyy] = solto(0.03 + k * 0.36, 0.2 + (1 + k) * 0.16);
-      } else if (o.air) [jx, jy, hx, hyy] = far ? solto(1.15, 0.75) : solto(-0.55, 0.45);
-      else [jx, jy, hx, hyy] = solto(-0.08, 0.22);
-    }
-    // o cotovelo fica sempre do lado de trás (ou de baixo) da linha entre ombro e mão
-    if (jx === undefined) [jx, jy] = junta(sx, sy, hx, hyy, 14.5, 14, 1);
-    const curta = ct == 'tee' || ct == 'camiseta' || ct == 'polo' || ct == 'avental',
-      W = (ct == 'puf' ? 9.4 : ct == 'moletom' || ct == 'couro' ? 8.2 : 7.2) * (L.magro ? 0.88 : L.cheia ? 1.1 : 1),
-      ul = Math.hypot(jx - sx, jy - sy) || 1,
-      fl = Math.hypot(hx - jx, hyy - jy) || 1;
-    if (curta) {
-      const pl = far ? sk2 : L.s;
-      Ln(g, 5.4 * mg, pl, sx, sy, jx, jy);
-      Ln(g, 5 * mg, pl, jx, jy, hx, hyy);
-      Ln(g, W + 0.6, c, sx, sy, sx + (jx - sx) * 0.62, sy + (jy - sy) * 0.62);
-    } else {
-      Ln(g, W, c, sx, sy, jx, jy);
-      Ln(g, W - 1.2, c, jx, jy, hx, hyy);
-      if (ct == 'puf' && !far) {
-        // gomos do casaco atravessando o braço
-        const nx = (-(jy - sy) / ul) * 3.6,
-          ny = ((jx - sx) / ul) * 3.6;
-        for (const q of [0.45, 0.95]) {
-          const px = sx + (jx - sx) * q,
-            py = sy + (jy - sy) * q;
-          Ln(g, 1, esc2(cor, 0.32), px - nx, py - ny, px + nx, py + ny);
-        }
-      }
-    }
-    // a mão continua a linha do antebraço
-    if (pega) O(g, hx + 0.3, hyy + 2.2, 3.5, far ? sk2 : L.s);
-    else O(g, hx + ((hx - jx) / fl) * 2.2, hyy + ((hyy - jy) / fl) * 2.2, 3.5, far ? sk2 : L.s);
-  };
-  const tronco = () => {
-    g.translate(0, hy);
-    g.rotate(inc);
-    g.translate(0, -hy);
-  };
-  // ordem: lado de trás, tronco, cabeça, lado da frente
-  g.save();
-  tronco();
-  if (o.arm != 'cabo') braco(1);
-  g.restore();
-  perna(w + Math.PI, esc2(L.p, 0.28), 1);
-  if (L.saia && !sent)
-    Pt(g, L.p, [
-      'M',
-      -10,
-      hy - 8,
-      'L',
-      11,
-      hy - 8,
-      'Q',
-      15,
-      hy + 10,
-      16,
-      hy + 22,
-      'L',
-      -14,
-      hy + 22,
-      'Q',
-      -14,
-      hy + 8,
-      -10,
-      hy - 8,
-      'Z',
-    ]);
-  perna(w, L.p, 0);
-  if (L.saia && !sent)
-    Pt(g, L.p, [
-      'M',
-      -10,
-      hy - 8,
-      'L',
-      10,
-      hy - 8,
-      'Q',
-      13,
-      hy + 8,
-      13,
-      hy + 20,
-      'L',
-      -13,
-      hy + 20,
-      'Q',
-      -13,
-      hy + 6,
-      -10,
-      hy - 8,
-      'Z',
-    ]);
-  g.save();
-  tronco();
-  g.save();
-  g.translate(0, ty);
-  const b = hy + 3,
-    t = hy - 34,
-    vo = ct == 'puf' ? 2 : L.magro ? -1.7 : L.cheia ? 1.9 : 0;
-  if (ct == 'puf')
-    Pt(g, esc2(cor, 0.3), ['M', -14, t + 7, 'Q', -17, t - 5, -7, t - 6, 'L', 4, t - 3, 'L', 2, t + 8, 'Z']);
-  if (ct == 'moletom') Pt(g, cs, ['M', -12, t + 7, 'Q', -14, t - 4, -5, t - 4, 'L', 3, t, 'Z']);
-  const tr = [
-    'M',
-    -6,
-    t,
-    'Q',
-    -13 - vo,
-    t + 1,
-    -12.5 - vo,
-    t + 10,
-    'L',
-    -11 - vo,
-    b,
-    'Q',
-    0,
-    b + 3,
-    11 + vo,
-    b,
-    'L',
-    12 + vo,
-    t + 11,
-    'Q',
-    12,
-    t + 1,
-    6,
-    t,
-    'Z',
-  ];
-  Pt(g, cor, tr);
-  g.save();
-  g.clip();
-  if (ct == 'puf') {
-    R(g, 4, t - 2, 6.5, 17, 3, L.c2);
-    for (let i = 0; i < 4; i++)
-      (Pt(
-        g,
-        0,
-        ['M', -15, t + 11 + i * 7.4, 'Q', -3, t + 13.5 + i * 7.4, 14, t + 10.5 + i * 7.4],
-        esc2(cor, 0.34),
-        1.15,
-      ),
-        Pt(
-          g,
-          0,
-          ['M', -13, t + 13 + i * 7.4, 'Q', -3, t + 15.2 + i * 7.4, 12, t + 12.6 + i * 7.4],
-          cla(cor, 0.16),
-          0.9,
-        ));
-    Ln(g, 1.3, '#aebfd0', 7.6, t + 14, 7.6, b + 2);
-    R(g, -15, b - 2.6, 30, 6, 1, esc2(cor, 0.32));
-  } else if (ct == 'xale') {
-    R(g, 4, t, 7, 40, 0, L.c2);
-    Pt(g, '#f6b93b', ['M', -14, t - 2, 'L', 9, t - 2, 'Q', 5, t + 12, -4, t + 21, 'Q', -12, t + 16, -15, t + 9, 'Z']);
-    for (let i = 0; i < 4; i++) Ln(g, 1, '#d8432f', -12 + i * 4, t + 2 + i * 1.5, -9 + i * 3.2, t + 13 + i * 1.5);
-  } else if (ct == 'camisa') {
-    R(g, 4.5, t - 1, 4, 40, 0, L.c2);
-    for (let i = 0; i < 4; i++) O(g, 6.4, t + 8 + i * 7, 0.8, esc2(L.c2, 0.4));
-  } else if (ct == 'polo') {
-    R(g, 5, t, 3, 11, 1, L.c2);
-    Ln(g, 2.4, L.c2, 0, t + 1, 8, t + 3);
-  } else if (ct == 'susp') {
-    for (const q of [-3, 8]) Ln(g, 2.2, L.c2, q, t - 1, q - 1, b + 3);
-    R(g, -14, b - 2, 30, 6, 0, esc2(L.p, 0.2));
-  } else if (ct == 'avental') {
-    Pt(g, L.c2, ['M', -1, t + 4, 'L', 12, t + 4, 'L', 14, b + 4, 'L', -7, b + 4, 'L', -6, t + 18, 'Z']);
-    R(g, 1, t + 19, 9, 7, 1.5, cla(L.c2, 0.16));
-  } else if (ct == 'couro') {
-    R(g, 4, t - 1, 7, 40, 0, L.c2);
-    Pt(g, cla(cor, 0.18), ['M', 0, t - 1, 'L', 5, t + 12, 'L', -3, t + 6, 'Z']);
-    Ln(g, 1, '#c9ced4', 3.6, t + 12, 3.6, b);
-  } else if (ct == 'moletom') {
-    Ln(g, 1.1, L.c2, 5, t + 2, 4.6, t + 13);
-    Ln(g, 1.1, L.c2, 8.4, t + 2, 8.6, t + 12);
-    Pt(g, cs, ['M', -5, b, 'L', -2, b - 9, 'L', 9, b - 9, 'L', 12, b, 'Z']);
-  }
-  if (L.raio)
-    Pt(g, '#f0921e', [
-      'M',
-      7,
-      t + 7,
-      'L',
-      1.5,
-      t + 17,
-      'L',
-      5,
-      t + 17,
-      'L',
-      2.6,
-      t + 25,
-      'L',
-      9.6,
-      t + 14,
-      'L',
-      6,
-      t + 14,
-      'L',
-      8.6,
-      t + 7,
-      'Z',
-    ]);
-  // estampa de banda inventada: um rabisco claro no peito
-  if (L.estampa) {
-    Ln(g, 1.3, '#e9e4d6', 0.6, t + 13, 2.6, t + 9.6, 4.4, t + 15, 6.4, t + 9, 8.4, t + 14.4);
-    Ln(g, 1, '#e9e4d6aa', 1.4, t + 18.4, 7.8, t + 18.4);
-  }
-  const sg = g.createLinearGradient(-14, 0, 13, 0);
-  sg.addColorStop(0, '#1a102052');
-  sg.addColorStop(0.5, '#1a102000');
-  sg.addColorStop(1, '#ffffff1c');
-  g.fillStyle = sg;
-  g.fillRect(-18, t - 4, 36, 50);
-  g.restore();
-  if (L.xadrez) {
-    // camisa xadrez amarrada na cintura: o pano caindo atrás, a faixa e o nó com as mangas na frente
-    const xc = L.xadrez,
-      xe = esc2(xc, 0.45);
-    Pt(g, xc, ['M', -12.4, b - 5, 'L', -1, b - 3.4, 'L', -2, b + 15, 'Q', -9, b + 18, -14.6, b + 13, 'Z']);
-    for (let i = 0; i < 3; i++) Ln(g, 0.9, xe, -12.6 + i * 4, b - 4, -13.4 + i * 4.4, b + 14.6);
-    Ln(g, 0.9, xe, -13.6, b + 3, -1.6, b + 4.6);
-    Ln(g, 0.9, xe, -14.2, b + 9, -1.8, b + 10.6);
-    R(g, -12.6, b - 6.4, 24.4, 5.8, 2, xc);
-    for (let i = 0; i < 5; i++) Ln(g, 0.9, xe, -9.6 + i * 4.6, b - 6.2, -9.6 + i * 4.6, b - 0.8);
-    O(g, 7.4, b - 3.4, 3, xc);
-    Ln(g, 3.2, xc, 7.4, b - 2.4, 5.6, b + 7.4);
-    Ln(g, 3.2, xc, 8.2, b - 2.4, 10.4, b + 6.4);
-  }
-  if (L.gatos) gatosNoColo(g, hy, typeof fuzzFora == 'function' && fuzzFora());
-  if (o.badge || L.cra) {
-    Ln(g, 1.2, '#f6b93b', -2, t + 1, 4.4, t + 15, 8.6, t + 1);
-    R(g, 1.2, t + 14.5, 7, 9, 1.4, '#fff');
-    R(g, 2.8, t + 16.4, 3.8, 3.4, 0.8, '#0f6b68');
-  }
-  // pescoço e cabeça
-  const X = 1,
-    Y = hy - 46;
-  R(g, -3.2, t - 7, 7.6, 10, 3, sk2);
-  g.translate(X, Y);
-  if (mv) g.rotate(0.03);
-  if (o.ler && !o.gole) g.rotate(0.13);
-  cabeca(g, L, o, x);
-  g.restore();
-  if (o.ler) {
-    const bx = 13,
-      byy = hy - 31 + Math.sin(T * 1.1) * 0.4;
-    if (o.ler == 'livro') {
-      Pt(g, '#d8432f', [
-        'M',
-        bx - 7,
-        byy - 9,
-        'L',
-        bx + 3,
-        byy - 5,
-        'L',
-        bx + 13,
-        byy - 10,
-        'L',
-        bx + 13,
-        byy + 3,
-        'L',
-        bx + 3,
-        byy + 7,
-        'L',
-        bx - 7,
-        byy + 3,
-        'Z',
-      ]);
-      Pt(g, '#fff6e6', [
-        'M',
-        bx - 6,
-        byy - 10,
-        'Q',
-        bx,
-        byy - 10,
-        bx + 3,
-        byy - 6.4,
-        'Q',
-        bx + 7,
-        byy - 11,
-        bx + 12,
-        byy - 11,
-        'L',
-        bx + 12,
-        byy + 1.4,
-        'Q',
-        bx + 7,
-        byy + 1,
-        bx + 3,
-        byy + 5,
-        'Q',
-        bx,
-        byy + 1.4,
-        bx - 6,
-        byy + 2,
-        'Z',
-      ]);
-      Ln(g, 0.6, '#00000033', bx + 3, byy - 6, bx + 3, byy + 5);
-    } else if (o.ler == 'cel') {
-      g.save();
-      g.translate(bx + 5, byy - 2);
-      g.rotate(0.35);
-      R(g, -4.2, -8, 8.4, 15, 1.6, '#17171a');
-      R(g, -3.2, -7, 6.4, 13, 1, '#9ad9e6');
-      g.restore();
-    }
-  }
-  if (o.guit) {
-    g.save();
-    g.translate(4, hy - 9);
-    g.rotate(1.12);
-    R(g, -2, -52, 4, 44, 1, '#d99a4a');
-    for (let i = 0; i < 7; i++) R(g, -2, -48 + i * 5, 4, 0.8, 0, '#8f5a2c');
-    R(g, -3.4, -62, 7, 11, [4, 1, 1, 1], '#17171a');
-    Pt(g, '#d8432f', [
-      'M',
-      -5,
-      -13,
-      'Q',
-      -15,
-      -16,
-      -11,
-      -3,
-      'Q',
-      -17,
-      13,
-      0,
-      14,
-      'Q',
-      17,
-      13,
-      11,
-      -3,
-      'Q',
-      15,
-      -15,
-      5,
-      -11,
-      'Z',
-    ]);
-    R(g, -5, -6, 10, 13, 2.5, '#fff6e6');
-    R(g, -3.4, -4, 6.8, 2, 1, '#17171a');
-    R(g, -3.4, 1.4, 6.8, 2, 1, '#17171a');
-    g.restore();
-    Ln(g, 2, '#17171a', -7, hy - 33, -9, hy - 12);
-  }
-  if (o.arm != 'cabo') braco(0);
-  if (o.gole) xic(g, 13.5, hy - 41, o.gole, 0.8);
-  if (o.mao) {
-    if (o.mao[2]) xic(g, 3.5, hy - 0.5, o.mao[0], 1);
-    else xic(g, 15 - 1.5 * o.mao[1], hy - 25 - 16 * o.mao[1], o.mao[0], 0.82);
-  }
-  if (o.chuva) {
-    const hx = 18,
-      hy2 = hy - 29.6;
-    Ln(g, 1.8, '#3b3b46', hx, hy2 + 14, hx, hy2 - 44);
-    Pt(g, '#d8432f', [
-      'M',
-      hx - 34,
-      hy2 - 30,
-      'Q',
-      hx - 28,
-      hy2 - 58,
-      hx,
-      hy2 - 59,
-      'Q',
-      hx + 28,
-      hy2 - 58,
-      hx + 34,
-      hy2 - 30,
-      'Q',
-      hx + 23,
-      hy2 - 36,
-      hx + 12,
-      hy2 - 31,
-      'Q',
-      hx,
-      hy2 - 37,
-      hx - 12,
-      hy2 - 31,
-      'Q',
-      hx - 23,
-      hy2 - 36,
-      hx - 34,
-      hy2 - 30,
-      'Z',
-    ]);
-    Pt(g, '#ffffff22', [
-      'M',
-      hx - 12,
-      hy2 - 31,
-      'Q',
-      hx - 9,
-      hy2 - 54,
-      hx,
-      hy2 - 59,
-      'Q',
-      hx + 9,
-      hy2 - 54,
-      hx + 12,
-      hy2 - 31,
-      'Q',
-      hx,
-      hy2 - 37,
-      hx - 12,
-      hy2 - 31,
-      'Z',
-    ]);
-    O(g, hx, hy2 + 12.6, 3.6, L.s);
-  }
-  g.restore();
-  g.restore();
 }
 
 // xícara verde de cerâmica do café, ou copo americano de média
@@ -1538,426 +975,10 @@ function xic(g, x, y, tp, s = 1) {
   }
   g.restore();
 }
-function cabeca(g, L, o, x) {
-  const h = L.h,
-    hs = L.hs,
-    sk = L.s,
-    sd = esc2(sk, 0.16),
-    hc = cla(h, 0.13);
-  if (hs == 'afro') {
-    O(g, -3, -3, 18.5, h, 18);
-    O(g, -8, -10, 6, hc);
-  }
-  if (hs == 'long') Pt(g, h, ['M', -9, -13, 'Q', -17, 2, -13, 20, 'Q', -4, 24, 2, 17, 'L', 2, -10, 'Z']);
-  if (hs == 'chanel') Pt(g, h, ['M', -8, -13, 'Q', -15, -2, -11.5, 9, 'Q', -4, 12, 1, 8, 'L', 2, -10, 'Z']);
-  if (hs == 'medio') Pt(g, h, ['M', -8.5, -13, 'Q', -16, 0, -12.6, 14.5, 'Q', -4, 18, 1.5, 12.5, 'L', 2, -10, 'Z']);
-  if (hs == 'meio') Pt(g, h, ['M', -8, -13, 'Q', -15, -2, -11.8, 8.4, 'Q', -4, 11.6, 1, 7.6, 'L', 2, -10, 'Z']);
-  if (hs == 'bun') {
-    O(g, -9, -13, 7, h);
-    O(g, -10.5, -15, 2.6, hc);
-  }
-  if (hs == 'rabo') {
-    Pt(g, h, ['M', -9, -8, 'Q', -22, -6, -17, 13, 'Q', -11, 9, -8, 0, 'Z']);
-  }
-  if (hs == 'tranca') for (let i = 0; i < 4; i++) Ln(g, 4, i % 2 ? hc : h, -9 + i * 2, -4, -13 + i * 2.2, 18 - i * 2);
-  // crânio, nariz e queixo
-  Pt(g, sk, [
-    'M',
-    -10,
-    -3,
-    'C',
-    -12,
-    -18,
-    11,
-    -20,
-    12.6,
-    -5,
-    'Q',
-    12.4,
-    -2.6,
-    13.2,
-    -0.6,
-    'Q',
-    16.6,
-    2.6,
-    13.4,
-    4,
-    'L',
-    13,
-    8,
-    'Q',
-    12.6,
-    14,
-    5,
-    14.2,
-    'Q',
-    -2.5,
-    13.6,
-    -5.4,
-    5,
-    'Q',
-    -9.4,
-    3,
-    -10,
-    -3,
-    'Z',
-  ]);
-  Pt(g, sd, ['M', -5.4, 5, 'Q', -2.5, 13.6, 5, 14.2, 'Q', 10, 14, 12, 11.6, 'Q', 4, 12.4, -1.4, 3, 'Z']);
-  O(g, -5.6, 1, 2.7, sk, 3.5);
-  O(g, -5.2, 1.4, 1.2, sd, 1.9);
-  if (L.bd != 'full') O(g, 7, 5.4, 2.4, '#e0604e2b');
-  // barba
-  if (L.bd == 'full' || L.bd == 'ralo' || L.bd == 'curta') {
-    g.globalAlpha = L.bd == 'ralo' ? 0.42 : L.bd == 'curta' ? 0.78 : 1;
-    Pt(g, L.bc || h, [
-      'M',
-      -6,
-      -3.5,
-      'L',
-      -3.2,
-      -3.5,
-      'Q',
-      -2.4,
-      3.4,
-      2.4,
-      5.3,
-      'Q',
-      7,
-      3.6,
-      12.9,
-      4.2,
-      'L',
-      13.4,
-      8.6,
-      'Q',
-      13.4,
-      15.6,
-      5.4,
-      15.9,
-      'Q',
-      -4,
-      15.4,
-      -6.2,
-      4.4,
-      'Z',
-    ]);
-    g.globalAlpha = 1;
-    if (L.bd == 'full') Pt(g, hc, ['M', -3.6, 4, 'Q', -1, 11, 5, 12.4, 'Q', -2.4, 12.6, -4.6, 4, 'Z']);
-  }
-  if (L.bd == 'cav')
-    Pt(g, h, ['M', 5.6, 5, 'Q', 10, 3.6, 13.4, 5, 'L', 13.2, 10, 'Q', 12.6, 15, 8, 15, 'Q', 4.8, 13, 5.6, 5, 'Z']);
-  if (L.bd == 'big')
-    Pt(g, h, ['M', 4.4, 6.4, 'Q', 6, 3.2, 10.6, 3.8, 'Q', 14.4, 4, 15, 6.6, 'Q', 10, 7.8, 4.4, 6.4, 'Z']);
-  // boca
-  const m = o.mood ?? 1;
-  Pt(
-    g,
-    0,
-    ['M', 6.6, 8.2, 'Q', 9.4, 8.2 + m * 2.1, 12.2, 7.9],
-    L.bd == 'full' || L.bd == 'cav' ? '#c9786c' : esc2(sk, 0.62),
-    1.5,
-  );
-  // cabelo
-  if (hs == 'fade') {
-    Pt(g, h, [
-      'M',
-      10.6,
-      -11.4,
-      'Q',
-      7.6,
-      -17.6,
-      -0.6,
-      -17.2,
-      'C',
-      -11,
-      -17,
-      -12.8,
-      -7,
-      -10.4,
-      2,
-      'Q',
-      -8.6,
-      3,
-      -7.4,
-      0.4,
-      'L',
-      -6.2,
-      -4,
-      'L',
-      -3.2,
-      -3,
-      'L',
-      -3,
-      -8,
-      'Q',
-      1.6,
-      -9,
-      4.6,
-      -12.6,
-      'Q',
-      8,
-      -11.4,
-      10.6,
-      -11.4,
-      'Z',
-    ]);
-    Pt(g, hc, ['M', 7, -13.6, 'Q', 1, -16.6, -5, -13, 'Q', 1, -14.4, 7, -13.6, 'Z']);
-  } else if (hs == 'curto') {
-    Pt(g, h, [
-      'M',
-      12,
-      -9,
-      'Q',
-      9,
-      -18,
-      -1,
-      -17.4,
-      'C',
-      -11.6,
-      -17,
-      -12.6,
-      -7,
-      -10.2,
-      1.4,
-      'L',
-      -7,
-      -1,
-      'L',
-      -3.6,
-      -7,
-      'Q',
-      5,
-      -7.4,
-      12,
-      -9,
-      'Z',
-    ]);
-  } else if (hs == 'cap') {
-    Pt(g, h, ['M', -10.5, -6, 'Q', -12, 2, -8.4, 6, 'L', -6.4, -1, 'L', -3, -5, 'Z']);
-    Pt(g, L.bone, ['M', -11, -6.4, 'C', -12, -20, 11, -20, 12.4, -7.4, 'Z']);
-    Pt(g, esc2(L.bone, 0.25), ['M', 5, -8.6, 'L', 19.5, -6.8, 'Q', 21, -5.4, 18, -5, 'L', 5, -6, 'Z']);
-    O(g, 0, -17, 1.2, esc2(L.bone, 0.3));
-  } else if (hs == 'boina') {
-    Pt(g, h, ['M', -10.4, -6, 'Q', -11.4, 1, -8, 3, 'L', -5.6, -4, 'Z']);
-    Pt(g, '#6b5a44', ['M', -13, -7, 'C', -13, -19, 6, -19, 13, -10.6, 'L', 17, -7.8, 'Q', 4, -9.6, -13, -7, 'Z']);
-    Pt(g, '#57482f', ['M', 5, -9.4, 'L', 18, -8.2, 'Q', 17, -6.4, 5, -7.8, 'Z']);
-  } else if (hs == 'meio') {
-    // repartido no meio: duas cortinas caindo dos lados do rosto
-    Pt(g, h, [
-      'M',
-      7,
-      -16.9,
-      'Q',
-      12.8,
-      -15,
-      13.5,
-      -7,
-      'Q',
-      13.9,
-      -2,
-      12.9,
-      2.4,
-      'L',
-      12.1,
-      -1.4,
-      'Q',
-      12.2,
-      -8,
-      7.4,
-      -12.4,
-      'Q',
-      2.6,
-      -9,
-      1.7,
-      -2,
-      'Q',
-      1.5,
-      5,
-      -1.2,
-      10.4,
-      'Q',
-      -5.4,
-      9,
-      -6.6,
-      3.6,
-      'L',
-      -10.8,
-      5,
-      'C',
-      -13.4,
-      -6,
-      -12.6,
-      -17.2,
-      -1,
-      -17.8,
-      'Q',
-      4,
-      -18,
-      7,
-      -16.9,
-      'Z',
-    ]);
-    Ln(g, 0.9, esc2(sk, 0.2), 7, -16.6, 7.3, -12.8);
-    Pt(g, hc, ['M', 0.6, -14.6, 'Q', -6, -13, -8.6, -4, 'Q', -4.4, -10.6, 0.6, -14.6, 'Z']);
-  } else if (hs == 'afro') {
-    Pt(g, h, [
-      'M',
-      12.4,
-      -8.4,
-      'Q',
-      11,
-      -20,
-      -3,
-      -20,
-      'Q',
-      -16,
-      -16,
-      -12,
-      -1,
-      'L',
-      -7,
-      -2,
-      'Q',
-      -4,
-      -9,
-      12.4,
-      -8.4,
-      'Z',
-    ]);
-    if (L.faixa) Pt(g, 0, ['M', -12, -5, 'Q', -2, -13.6, 12.6, -9.6], L.faixa, 3.2);
-  } else {
-    Pt(g, h, [
-      'M',
-      12.4,
-      -7.4,
-      'Q',
-      11,
-      -18.4,
-      -1,
-      -17.6,
-      'C',
-      -12.6,
-      -17,
-      -13,
-      -6,
-      -10.8,
-      hs == 'bun' || hs == 'rabo' || hs == 'tranca' ? 1 : 5,
-      'Q',
-      -6,
-      3,
-      -6,
-      -3,
-      'Q',
-      0,
-      -6,
-      3.6,
-      -12,
-      'Q',
-      7,
-      -8.4,
-      12.4,
-      -7.4,
-      'Z',
-    ]);
-    Pt(g, hc, ['M', 2, -14.6, 'Q', -6, -15, -9, -6, 'Q', -5, -12, 2, -14.6, 'Z']);
-  }
-  if (hs == 'meio' && L.bone) {
-    // boné por cima do cabelo comprido: copa, aba para a frente e o botão no alto
-    Pt(g, L.bone, ['M', -11.4, -6, 'C', -12.6, -20.6, 11.4, -20.6, 12.6, -7.6, 'Z']);
-    Pt(g, cla(L.bone, 0.1), ['M', 4.6, -9, 'L', 20, -7, 'Q', 21.6, -5.4, 18.4, -4.9, 'L', 4.6, -6, 'Z']);
-    Pt(g, 0, ['M', -9.6, -8.4, 'Q', 0, -11.4, 9, -9.6], cla(L.bone, 0.16), 1);
-    O(g, 0, -17.4, 1.2, cla(L.bone, 0.2));
-  }
-  // olhos, sobrancelha e óculos
-  const pisca = (T + Math.abs(x) * 0.13) % 3.9 < 0.12 || o.zz;
-  if (L.g && !L.gs) {
-    Pt(g, '#ffffff9c', ['M', 1.2, -4, 'Q', 5, -5.2, 8.6, -4, 'Q', 9.2, 1.6, 5.4, 2.4, 'Q', 0.8, 2.4, 1.2, -4, 'Z']);
-    Pt(g, '#ffffff9c', ['M', 10, -4, 'Q', 12.4, -4.8, 14.2, -4, 'Q', 14.6, 1.4, 12.4, 1.9, 'Q', 10, 1.6, 10, -4, 'Z']);
-  }
-  for (const [e, r] of [
-    [5.4, 1.5],
-    [11.7, 1.2],
-  ])
-    pisca ? Ln(g, 1.2, '#241d1b', e - 1.5, -1, e + 1.5, -1) : O(g, e, -1.1, r, '#1d1614', 2.1);
-  if (!pisca) {
-    O(g, 5.9, -1.8, 0.5, '#fff');
-    O(g, 12, -1.8, 0.4, '#fff');
-  }
-  const br = m < 0 ? 1 : 0,
-    bc = L.hs == 'bun' || L.velho ? '#a9a29b' : L.hs == 'chanel' ? '#5a3a2a' : esc2(h, 0.1),
-    bw = L.bd && L.bd != 'big' ? 1.9 : 1.35;
-  Ln(g, bw, bc, 2.4, -6.3 - br * 0.8, 5.4, -7.2, 8.4, -6.5 + br * 0.6);
-  Ln(g, bw, bc, 10.8, -6.6 + br * 0.6, 13.4, -6.6 - br * 0.8);
-  if (L.g) {
-    const G = L.g;
-    if (L.gs) {
-      // óculos escuros: a lente cobre o olho
-      Pt(g, L.gs, ['M', 1, -4.2, 'Q', 5, -5.4, 8.7, -4.2, 'Q', 9.4, 1.8, 5.4, 2.6, 'Q', 0.6, 2.6, 1, -4.2, 'Z']);
-      Pt(g, L.gs, ['M', 10, -4.2, 'Q', 12.4, -5, 14.4, -4.2, 'Q', 14.8, 1.6, 12.4, 2.1, 'Q', 9.9, 1.8, 10, -4.2, 'Z']);
-    }
-    Pt(g, 0, ['M', 1, -4.2, 'Q', 5, -5.4, 8.7, -4.2, 'Q', 9.4, 1.8, 5.4, 2.6, 'Q', 0.6, 2.6, 1, -4.2, 'Z'], G, 1.55);
-    Pt(
-      g,
-      0,
-      ['M', 10, -4.2, 'Q', 12.4, -5, 14.4, -4.2, 'Q', 14.8, 1.6, 12.4, 2.1, 'Q', 9.9, 1.8, 10, -4.2, 'Z'],
-      G,
-      1.4,
-    );
-    Ln(g, 1.5, G, 8.7, -3, 10, -3);
-    Ln(g, 1.6, G, 1, -3.4, -5.4, -2.2);
-    Ln(g, 0.8, '#ffffffcc', 2.6, 0.2, 4.2, -3);
-  }
-  if (L.velho) {
-    Ln(g, 0.7, esc2(sk, 0.32), 0.4, -1.8, -1.4, -2.6);
-    Ln(g, 0.7, esc2(sk, 0.32), 0.6, -0.4, -1.2, 0);
-  }
-  if (L.brinco) O(g, -5.4, 5.4, 1.5, L.brinco);
-  if (L.touca) {
-    Pt(g, '#ffffff', ['M', 11.6, -8.4, 'C', 11, -22, -14, -22, -12.6, -4, 'Q', -4, -11, 11.6, -8.4, 'Z']);
-    Pt(g, 0, ['M', -12.4, -4, 'Q', -3, -11, 11.8, -8.4], '#3c6fb0', 2.2);
-  }
-  if (o.helm) {
-    Pt(g, '#25282f', [
-      'M',
-      13.6,
-      -9,
-      'C',
-      10,
-      -23,
-      -15,
-      -22,
-      -14.4,
-      -3,
-      'Q',
-      -14.2,
-      6,
-      -9,
-      9.6,
-      'Q',
-      -5,
-      9.6,
-      -4.4,
-      5,
-      'L',
-      -5,
-      -5,
-      'Q',
-      2,
-      -9.4,
-      13.6,
-      -9,
-      'Z',
-    ]);
-    Pt(g, '#f0921e', ['M', 11.6, -13.6, 'C', 5, -20, -7, -19, -12.6, -10, 'Q', -4, -16.6, 11.6, -13.6, 'Z']);
-    Pt(g, '#ffffff30', ['M', -3, -18, 'Q', -10, -15, -12, -8, 'Q', -8, -14, -3, -18, 'Z']);
-    Pt(g, '#15171c', ['M', 12.6, -11.2, 'Q', 18, -10.4, 18.6, -8.2, 'Q', 12, -9.6, 6, -9, 'Z']);
-    Ln(g, 1.4, '#25282f', -6, 8, 3.6, 15.6);
-  }
-}
-
 /* ---------- retrato grande, de frente; espaço de 240 x 240 ---------- */
 function busto(g, k, m = 0, o = {}) {
   const L = LOOK[k],
+    fem = CORPO.fem(k),
     sk = L.s,
     sd = esc2(sk, 0.17),
     sdd = esc2(sk, 0.34),
@@ -2178,7 +1199,7 @@ function busto(g, k, m = 0, o = {}) {
     ]);
   if (ct == 'moletom')
     Pt(g, cs, ['M', -28, 196, 'C', -54, 174, -38, 152, -18, 158, 'L', 18, 158, 'C', 38, 152, 54, 174, 28, 196, 'Z']);
-  if (ct == 'puf' || ct == 'couro' || ct == 'xale' || ct == 'avental') {
+  if (ct == 'puf' || ct == 'couro' || ct == 'blazer' || ct == 'xale' || ct == 'avental') {
     Pt(g, ct == 'avental' ? cor : L.c2, ['M', -24, 168, 'Q', 0, 192, 24, 168, 'L', 40, 262, 'L', -40, 262, 'Z']);
     if (ct == 'puf') Pt(g, sk, ['M', -17, 164, 'Q', 0, 184, 17, 164, 'L', 17, 158, 'L', -17, 158, 'Z']);
     else Pt(g, sk, ['M', -19, 164, 'Q', 0, 190, 19, 164, 'L', 17, 158, 'L', -17, 158, 'Z']);
@@ -2250,7 +1271,7 @@ function busto(g, k, m = 0, o = {}) {
     Ln(g, 2.2, '#b8c6d4', -9, 214, -7, 262);
     Ln(g, 2.2, '#b8c6d4', 9, 214, 7, 262);
     R(g, -11.5, 216, 5, 10, 2, '#d7dfe7');
-  } else if (ct == 'couro') {
+  } else if (ct == 'couro' || ct == 'blazer') {
     for (const d of [-1, 1]) {
       Pt(g, cor, [
         'M',
@@ -2291,7 +1312,13 @@ function busto(g, k, m = 0, o = {}) {
         166,
         'Z',
       ]);
-      Ln(g, 1.6, '#c9ced4', d * 16, 240, d * 13, 262);
+      if (ct == 'couro') Ln(g, 1.6, '#c9ced4', d * 16, 240, d * 13, 262);
+    }
+    if (ct == 'blazer') {
+      for (const d of [-1, 1])
+        Pt(g, 0, ['M', d * 21, 168, 'L', d * 43, 190, 'L', d * 32, 200, 'L', d * 15, 240], esc2(cor, 0.3), 1.4);
+      O(g, -19, 246, 3.4, '#eebf4a');
+      O(g, -20, 245, 1.1, '#fff6d8');
     }
   } else if (ct == 'xale') {
     Pt(g, cor, [
@@ -2470,6 +1497,11 @@ function busto(g, k, m = 0, o = {}) {
     g.fillRect(-120, 150, 240, 120);
     g.restore();
   }
+  if (L.colar) {
+    Pt(g, 0, ['M', -17, 166, 'Q', 0, 194, 17, 166], L.colar, 1.8);
+    O(g, 0, 183, 3.2, L.colar);
+    O(g, -0.8, 182, 1.1, '#fff6d8');
+  }
   if (L.cra || o.badge) {
     Pt(g, 0, ['M', -26, 172, 'L', -2, 232, 'L', 26, 172], '#f6b93b', 4);
     R(g, -15, 230, 27, 34, 4, '#fff');
@@ -2488,6 +1520,13 @@ function busto(g, k, m = 0, o = {}) {
   for (const d of [-1, 1]) {
     O(g, d * 39, 108, 7.5, sd, 11);
     O(g, d * 39.4, 108, 3.6, sdd, 6);
+    if (L.argola) {
+      g.strokeStyle = L.argola;
+      g.lineWidth = 2.6;
+      g.beginPath();
+      g.ellipse(d * 42, 128, 5.6, 8.6, 0, 0, 7);
+      g.stroke();
+    }
     if (L.brinco) {
       O(g, d * 41, 124, 4, L.brinco);
       O(g, d * 42, 123, 1.3, '#ffffffaa');
@@ -2641,7 +1680,7 @@ function busto(g, k, m = 0, o = {}) {
   );
   O(g, -1.5, 112, 1.8, '#ffffff2b', 7);
   if (L.bd == 'full' || L.bd == 'ralo' || L.bd == 'curta') {
-    g.globalAlpha = L.bd == 'ralo' ? 0.17 : L.bd == 'curta' ? 0.5 : 1;
+    g.globalAlpha = L.bd == 'ralo' ? 0.2 : L.bd == 'curta' ? 0.66 : 1;
     Pt(g, L.bc || h, [
       'M',
       -39,
@@ -2758,7 +1797,7 @@ function busto(g, k, m = 0, o = {}) {
   const by = 140,
     bo = fala * 6,
     cu = m * 4.6,
-    la = L.bd == 'full' ? '#c77f70' : mix(sk, '#b5403a', 0.42);
+    la = L.bd == 'full' ? '#c77f70' : L.batom || mix(sk, '#b5403a', L.bd || !fem ? 0.3 : 0.45);
   if (fala > 0.12) {
     Pt(g, '#4a1a1c', [
       'M',
@@ -2984,8 +2023,8 @@ function busto(g, k, m = 0, o = {}) {
     ])
       O(g, a, b, 5, h);
     Pt(g, L.bone, ['M', -41, 82, 'C', -46, 24, 46, 24, 41, 82, 'Q', 0, 66, -41, 82, 'Z']);
-    Pt(g, 0, ['M', -14, 70, 'Q', -14, 42, 0, 34, 'Q', 14, 42, 14, 70], esc2(L.bone, 0.24), 1.8);
-    O(g, 0, 34, 3.4, esc2(L.bone, 0.24));
+    Pt(g, 0, ['M', -14, 70, 'Q', -14, 42, 0, 39.4, 'Q', 14, 42, 14, 70], esc2(L.bone, 0.24), 1.8);
+    O(g, 0, 38.4, 3.6, esc2(L.bone, 0.24), 2.2);
     Pt(g, esc2(L.bone, 0.2), [
       'M',
       -42,
@@ -3161,6 +2200,37 @@ function busto(g, k, m = 0, o = {}) {
       'Z',
     ]);
     Pt(g, hc, ['M', -28, 56, 'Q', -8, 38, 16, 44, 'Q', -8, 47, -25, 66, 'Z']);
+    if (L.tiara) {
+      Pt(g, L.tiara, [
+        'M',
+        -46,
+        80,
+        'C',
+        -50,
+        20,
+        50,
+        20,
+        46,
+        80,
+        'Q',
+        43,
+        78,
+        40,
+        76,
+        'C',
+        40,
+        36,
+        -40,
+        36,
+        -40,
+        76,
+        'Z',
+      ]);
+      Pt(g, 0, ['M', -43, 74, 'C', -44, 30, 44, 30, 43, 74], esc2(L.tiara, 0.14), 1.2);
+      Pt(g, '#ffffff88', ['M', -26, 41, 'Q', -8, 29, 14, 34, 'Q', -8, 35, -23, 45, 'Z']);
+    }
+    // escova: as pontas viradas, com brilho
+    for (const d of [-1, 1]) Pt(g, 0, ['M', d * 45, 110, 'Q', d * 50, 140, d * 44, 164], hc, 2.2);
   } else if (H == 'bun' || H == 'rabo' || H == 'tranca') {
     Pt(g, h, [
       'M',
@@ -3199,7 +2269,7 @@ function busto(g, k, m = 0, o = {}) {
     if (H == 'tranca')
       for (const d of [-1, 1])
         for (let i = 0; i < 2; i++) Ln(g, 8, i ? hc : h, d * (39 + i * 5), 88, d * (45 + i * 5), 190);
-  } else {
+  } else if (H != 'meio') {
     Pt(g, h, [
       'M',
       -41,
@@ -3245,12 +2315,43 @@ function busto(g, k, m = 0, o = {}) {
       Pt(g, 0, ['M', 6 + i * 2, 56 - i * 3, 'Q', 18 + i * 3, 76 - i * 2, 38 + i, 88 - i * 4], hc, 1.4);
     }
   }
+  if (H == 'meio') {
+    // curto, repartido no meio: laterais aparadas e as duas pontas da franja saindo por baixo do boné
+    for (const d of [-1, 1]) {
+      Pt(g, h, [
+        'M',
+        d * 40,
+        104,
+        'Q',
+        d * 45,
+        84,
+        d * 38,
+        70,
+        'L',
+        d * 30,
+        74,
+        'Q',
+        d * 34,
+        86,
+        d * 34.6,
+        104,
+        'Q',
+        d * 37,
+        108,
+        d * 40,
+        104,
+        'Z',
+      ]);
+      Pt(g, h, ['M', d * 1, 72, 'Q', d * 10, 91, d * 27, 92, 'Q', d * 36, 90, d * 37, 74, 'Z']);
+      Pt(g, 0, ['M', d * 6, 78, 'Q', d * 14, 88, d * 26, 89], hc, 1.4);
+    }
+  }
   if (H == 'meio' && L.bone) {
     const bn = L.bone,
       bl = cla(bn, 0.12);
     Pt(g, bn, ['M', -42, 83, 'C', -47, 23, 47, 23, 42, 83, 'Q', 0, 66, -42, 83, 'Z']);
-    Pt(g, 0, ['M', -14, 70, 'Q', -14, 42, 0, 34, 'Q', 14, 42, 14, 70], bl, 1.8);
-    O(g, 0, 34, 3.4, bl);
+    Pt(g, 0, ['M', -14, 70, 'Q', -14, 42, 0, 39.4, 'Q', 14, 42, 14, 70], bl, 1.8);
+    O(g, 0, 38.4, 3.6, bl, 2.2);
     Pt(g, bl, ['M', -43, 82, 'Q', 0, 60, 43, 82, 'Q', 47, 92, 35, 90, 'Q', 0, 77, -35, 90, 'Q', -47, 92, -43, 82, 'Z']);
   }
   if (L.touca) {

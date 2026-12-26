@@ -13,6 +13,7 @@ function balao(de, s, o = {}) {
       eu,
       fx,
       id: eu ? 'eu' : de.id || de.k,
+      k: eu ? 'teo' : de.k,
       y: eu ? -118 : (de.y ?? -118),
       s: mineires(String(s)),
       t0: T + (o.t || 0),
@@ -263,7 +264,10 @@ const CAMOPS = {
 function juntoDe(s) {
   // quem anda pela casa (a Pipoca) não entra no menu dos outros: com ela, ganha quem está mais perto
   if (s.solto || s.m || s.x == null || s.so) return [];
-  return SC[S.sc].spots.filter((q) => q != s && !q.so && (!q.if || q.if()) && Math.abs(q.x - s.x) < 22);
+  const L = SC[S.sc].spots,
+    // nas paradas da estrada a lista nasce de novo a cada leitura: ali o mesmo ponto se reconhece pelo nome e pelo lugar
+    eu = L.includes(s) ? (q) => q == s : (q) => q.l == s.l && q.x == s.x;
+  return L.filter((q) => !eu(q) && !q.so && (!q.if || q.if()) && Math.abs(q.x - s.x) < 22);
 }
 const pessoaDoPonto = (s) => {
   const k =
@@ -986,6 +990,7 @@ function dayOi(p) {
       'Chegou, amor! Como foi a aula?',
       [
         'Acabou! Agora só verbo regular: beber, cantar e dançar.',
+        'Vim de salto pro rock. Se a escada do porão me derrubar, finge que é parte do show.',
         'A Maryjene já me contou tudo de você. Tudo. Depois a gente conversa.',
         'Guardou meu lugar? Guardou nada. A Maryjene guardou.',
       ],
@@ -1067,6 +1072,16 @@ function dayPapo() {
 }
 const DAYP = [
   [
+    'Love, essa jaqueta azul de novo? Eu amo. Mas ela já pediu férias.',
+    ['É meu uniforme.', 'Então eu sou a diretora de moda, e aprovo por mais uma semana. Uma.'],
+    ['Escolhe outra pra mim?', 'Já escolhi. Tá em cima da cama desde terça.'],
+  ],
+  [
+    'Fui na padaria rapidinho. Só passei batom, blush, perfume e troquei de brinco duas vezes.',
+    ['Rapidinho mesmo.', 'Quarenta minutos! Recorde pessoal.'],
+    ['Reparei. Ficou linda.', 'Eu sei. Mas repete, que eu tava distraída com o espelho.'],
+  ],
+  [
     'Dei aula pra um engenheiro que fala “dificulty” com tanta confiança que eu quase aceitei.',
     ['Confiança é metade do idioma.', 'É. A outra metade é não inventar palavra.'],
     ['E você corrigiu?', 'Com carinho. Ele agradeceu e disse “thanks very muchly”.'],
@@ -1110,6 +1125,21 @@ const DAYP = [
     'Sábado tem Bar do Russo? Eu pago o torresmo. Você paga o resto.',
     ['Fechado.', 'Fechado e registrado. A Pipoca é testemunha.'],
     ['Negócio ruim pra mim.', 'Negócio ótimo: você ganha a minha companhia.'],
+  ],
+  [
+    'Comprei uma tiara. É investimento: combina com quatro blazers.',
+    ['E com a conta do mês?', 'A conta do mês a gente discute em inglês, que dói menos.'],
+    ['Combina com você.', 'Resposta certa. Dez, com estrelinha.'],
+  ],
+  [
+    'Dou aula on-line de salto. O aluno num vê, mas a postura muda até o som do “th”.',
+    ['Isso tem base científica?', 'Tem base, batom e blush, love.'],
+    ['Vou atender de sapato social, então.', 'Vai nada. Eu te conheço. É tênis e meia furada.'],
+  ],
+  [
+    'A Maryjene quer me levar no Queens de coturno. Eu disse que vou, mas o coturno tem que ser rosa.',
+    ['Isso existe?', 'Se num existe, a gente pinta. Punk de butique.'],
+    ['Vou pagar pra ver.', 'Vai mesmo. Coturno rosa num é barato.'],
   ],
 ];
 

@@ -5037,6 +5037,7 @@ async function ending() {
 
 /* laço principal */
 let QD = 2,
+  ZG = false, // câmera no meio de um zoom
   fMed = 16,
   fN = 0;
 function size(manter) {
@@ -5126,6 +5127,7 @@ function capa() {
     cx = cam + vw * vitCx(),
     y0 = FL - 8;
   matriz(cx + 76, y0, 0.62, n);
+  ponteiros(cx + 76, y0 - 178 * 0.62, 0.62);
   for (const [dx, z] of [
     [-124, 0.9],
     [132, 0.72],
@@ -5303,6 +5305,9 @@ function quadro(ts) {
         ? cl(W / sk / 520, 0.68, 1) * (1 - 0.1 * cl(V.vx / VMAX, 0, 1))
         : 1;
   Z = calm || Math.abs(alvo - Z) < 0.002 ? alvo : Z + (alvo - Z) * Math.min(1, dt * 2.4);
+  ZG = Z != alvo;
+  if (++blocoQ % 40 == 0) limpaBlocos();
+  refeitos = 0;
   const kz = sk * Z;
   vw = W / kz;
   KZ = kz;
@@ -5535,7 +5540,7 @@ function quadro(ts) {
     }
   }
   const d = cv._d;
-  c.setTransform(d * kz, 0, 0, d * kz, -cam * d * kz, KY * d);
+  c.setTransform(d * kz, 0, 0, d * kz, -Math.round(cam * d * kz), Math.round(KY * d));
   if (E) drawTrilha(E);
   else if (naPista() && !D) drawEstrada(V);
   else if (inD) drawDream();

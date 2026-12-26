@@ -661,7 +661,7 @@ const crista = (x, k, base, a, sd, f1, f2) => {
 function morro(k, base, a, cor, sd, f1 = 0.0075, f2 = 0.019) {
   const L = cam - 20,
     D = cam + vw + 34;
-  c.fillStyle = cor;
+  c.fillStyle = grad(base - a, base + a + 34, aclara(cor, 0.13), cor);
   c.beginPath();
   c.moveTo(L, 900);
   for (let x = L; x <= D; x += 14) c.lineTo(x, crista(x, k, base, a, sd, f1, f2));
@@ -677,64 +677,10 @@ function camada(k, passo, f) {
   }
 }
 function arv(x, y, s, n, t) {
-  if (t == 1) {
-    R(c, x - 3 * s, y - 26 * s, 6 * s, 28 * s, 1, mix('#5b3a2e', '#1d2a2c', n));
-    for (let i = 0; i < 3; i++)
-      Pt(c, mix(i % 2 ? '#2f6a49' : '#37765a', '#0f3335', n), [
-        'M',
-        x,
-        y - (94 - i * 6) * s,
-        'L',
-        x + (15 + i * 7) * s,
-        y - (58 - i * 19) * s,
-        'L',
-        x - (15 + i * 7) * s,
-        y - (58 - i * 19) * s,
-        'Z',
-      ]);
-  } else if (t == 2) {
-    const tx = x + 14 * s,
-      ty = y - 84 * s;
-    c.lineCap = 'round';
-    c.strokeStyle = mix('#8f6a45', '#2a3436', n);
-    c.lineWidth = 6 * s;
-    c.beginPath();
-    c.moveTo(x, y);
-    c.quadraticCurveTo(x + 2 * s, y - 50 * s, tx, ty);
-    c.stroke();
-    c.strokeStyle = mix('#4c9a5a', '#134040', n);
-    c.lineWidth = 5 * s;
-    for (let i = 0; i < 6; i++) {
-      const a = -2.9 + i * 0.56 + Math.sin(T * 1.3 + x + i) * 0.05,
-        r = 40 * s;
-      c.beginPath();
-      c.moveTo(tx, ty);
-      c.quadraticCurveTo(
-        tx + Math.cos(a) * r * 0.7,
-        ty + Math.sin(a) * r * 0.7 - 12 * s,
-        tx + Math.cos(a) * r,
-        ty + Math.sin(a) * r * 0.55 + 10 * s,
-      );
-      c.stroke();
-    }
-    O(c, tx - 3 * s, ty + 4 * s, 3.6 * s, '#6b4a2f');
-    O(c, tx + 4 * s, ty + 5 * s, 3.6 * s, '#6b4a2f');
-  } else {
-    R(c, x - 4 * s, y - 50 * s, 8 * s, 52 * s, 2, mix('#5b3a2e', '#1d2a2c', n));
-    [
-      [0, -78, 28],
-      [-20, -62, 20],
-      [20, -64, 21],
-    ].forEach((a, i) =>
-      O(
-        c,
-        x + a[0] * s + Math.sin(T + i + x) * 1.2,
-        y + a[1] * s,
-        a[2] * s,
-        mix(i ? '#3f9a6b' : '#4fae78', '#14504a', n),
-      ),
-    );
-  }
+  const e = Math.round(s * 10) / 10 || 0.1;
+  if (t == 1) pinho(x, y, e, n);
+  else if (t == 2) coqueiro(x, y, e, n);
+  else arvore(x, y, e * 0.8, n, Math.floor(x / 97));
 }
 // fundo de cada paisagem, em camadas
 function fundoBio(b, n) {
@@ -1150,17 +1096,8 @@ function estFundo(q, X) {
   c.fillStyle = grad(-300, 260, s[0], s[1]);
   c.fillRect(L, -900, Wd, 1500);
   const sx = cam + vw * 0.7,
-    sy = n > 0.5 ? 14 : 58;
-  glow(sx, sy, 130, '#ffe9a866', 0.9);
-  O(c, sx, sy, 25, n > 0.5 ? '#fff6e6' : '#fff3c4');
-  for (let i = 0; i < 5; i++) {
-    const x = L + ((((i * 310 - cam * 0.03 + T * 4) % (Wd + 240)) + Wd + 240) % (Wd + 240)) - 120,
-      y = 26 + ((i * 47) % 70),
-      cor = mix('#ffffff', '#3a5a66', n) + (n > 0.5 ? '55' : 'aa');
-    O(c, x, y, 44, cor, 11);
-    O(c, x + 26, y - 8, 28, cor, 11);
-    O(c, x - 28, y + 3, 26, cor, 8);
-  }
+    sy = n > 0.5 ? 4 : 30;
+  ceuAberto(sx, sy, n, 0.03);
   if (k < 1) fundoBio(bA, n);
   if (k > 0) {
     c.globalAlpha = k;
@@ -1206,8 +1143,7 @@ function estFundo(q, X) {
     if (b == 0 || b == 2) {
       if (h < 0.28) arv(x, y, s2, n, 0);
       else if (h < 0.44) {
-        O(c, x, y - 9, 20 * s2, mix('#4f9a5e', '#14504a', n), 12 * s2);
-        O(c, x + 14, y - 6, 13 * s2, mix('#5fae6c', '#165248', n), 9 * s2);
+        mato(x, y - 6, n, i & 1, 0.34 + (((i % 3) + 3) % 3) * 0.06);
       } else if (h < 0.7) {
         const pc = mix('#8f6a45', '#2a3032', n);
         for (let j = 0; j < 4; j++) {
@@ -1217,9 +1153,12 @@ function estFundo(q, X) {
             for (const dy of [-20, -10]) Ln(c, 1.3, pc, Xp, piso(Xp) + ch + dy, Xp + 48, piso(Xp + 48) + ch + dy);
         }
       } else if (h < 0.8 && b == 0) {
-        O(c, x, y - 12, 15, mix('#e3c56a', '#4a4a3a', n));
-        O(c, x, y - 12, 9, mix('#d1b052', '#42422f', n));
-        O(c, x, y - 12, 3.4, mix('#b8973e', '#3a3a2a', n));
+        O(c, x + 2, y + 2, 20, '#1a102026', 3);
+        for (let r = 15; r > 1; r -= 2.6)
+          O(c, x, y - 12, r, mix(Math.round(r) % 2 ? '#e3c56a' : '#cba94a', '#4a4a3a', n));
+        Pt(c, 0, ['M', x - 11, y - 21, 'Q', x, y - 29, x + 11, y - 21], mix('#f4dc92', '#5a5a44', n), 1.6);
+        for (let j = 0; j < 6; j++)
+          Ln(c, 1, mix('#b8973e', '#3a3a2a', n), x - 14 + j * 5, y + 2, x - 17 + j * 6, y + 4.4);
       } else if (h < 0.82 && b == 2)
         for (let j = 0; j < 7; j++)
           Ln(
@@ -1237,9 +1176,7 @@ function estFundo(q, X) {
         arv(x, y, s2 * 0.8, n, 1);
         arv(x + 36, y - 3, s2, n, 1);
       } else if (h < 0.8) {
-        O(c, x, y - 8, 20, mix('#8b8e95', '#2c3a40', n), 13);
-        O(c, x - 6, y - 13, 8, mix('#a6a9b0', '#3a4a50', n), 5);
-        O(c, x + 22, y - 4, 10, mix('#7d7f86', '#27353a', n), 7);
+        pedrao(x, y + 2, 1, n);
       }
     } else {
       if (h < 0.42) arv(x, y + 4, s2, n, 2);
@@ -1829,8 +1766,7 @@ function estPista(q, X) {
         );
       if (bb == 3) O(c, x + 60 * z, y - 2, 7 * z, mix('#f0a27a', '#4a3a3a', n), 5 * z);
     } else if (h < 0.4) {
-      O(c, x, y - 13 * z, 32 * z, mix('#3f8a52', '#0f3330', n), 18 * z);
-      O(c, x + 26 * z, y - 9 * z, 21 * z, mix('#4f9a5e', '#12403a', n), 13 * z);
+      mato(x + 8 * z, y - 8 * z, n, i & 1, Math.round(z * 6.4) / 10);
       for (let j = 0; j < 4; j++)
         O(
           c,
@@ -1840,9 +1776,7 @@ function estPista(q, X) {
           ['#f6b93b', '#fff6e6', '#c2417a'][m3(i + j)],
         );
     } else {
-      O(c, x, y - 9 * z, 24 * z, mix('#8b8e95', '#2c3a40', n), 14 * z);
-      O(c, x - 7 * z, y - 14 * z, 10 * z, mix('#a6a9b0', '#3a4a50', n), 6 * z);
-      O(c, x + 26 * z, y - 4 * z, 11 * z, mix('#7d7f86', '#27353a', n), 7 * z);
+      pedrao(x, y + 2, Math.round(z * 12) / 10, n);
     }
   }
   // neblina na serra de manhã cedo: faixas que passam devagar
@@ -2494,16 +2428,7 @@ function ceu(n, sy0 = 58) {
   c.fillRect(L, -900, Wd, 1500);
   const sx = cam + vw * 0.72,
     sy = n > 0.5 ? sy0 - 44 : sy0;
-  glow(sx, sy, 130, '#ffe9a866', 0.9);
-  O(c, sx, sy, 25, n > 0.5 ? '#fff6e6' : '#fff3c4');
-  for (let i = 0; i < 5; i++) {
-    const x = L + ((((i * 310 - cam * 0.05 + T * 4) % (Wd + 240)) + Wd + 240) % (Wd + 240)) - 120,
-      y = sy0 - 40 + ((i * 47) % 70),
-      cor = mix('#ffffff', '#3a5a66', n) + (n > 0.5 ? '55' : 'aa');
-    O(c, x, y, 44, cor, 11);
-    O(c, x + 26, y - 8, 28, cor, 11);
-    O(c, x - 28, y + 3, 26, cor, 8);
-  }
+  ceuAberto(sx, sy, n, 0.05);
 }
 // janela do café: a serra lá fora e, de vez em quando, um caminhão
 function janelaSerra(x, y, w, h) {
