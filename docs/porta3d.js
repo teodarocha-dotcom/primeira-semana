@@ -595,6 +595,7 @@ float k=max(L.y-w.y,.16);vec2 g=vec2(L.x*k+(w.x-L.x)*L.y,L.z*k+(w.z-L.z)*L.y);gl
     cam3 = null;
   }
   let proxT = 0,
+    travaT = 0,
     pose3 = null,
     prosa3 = {},
     trava = 0, // cena combinada em andamento: ele anda sozinho
@@ -689,6 +690,20 @@ float k=max(L.y-w.y,.16);vec2 g=vec2(L.x*k+(w.x-L.x)*L.y,L.z*k+(w.z-L.z)*L.y);gl
     trava = 1;
     go('street', RUA.av).finally(() => (trava = 0));
   }
+  // o botão de saída: ele vai andando até a esquina e volta para a rua de casa
+  function vaiEmbora() {
+    if (!eu || mode != 'walk' || trava) return;
+    fechaMenu();
+    pend = null;
+    trava = 1;
+    eu.espera = 0;
+    eu.vai = eu.z < 1.9 && eu.x > -1.9 ? [[Math.min(eu.x, -0.6), 2.9]] : [];
+    eu.vai.push([-2.3, 3.3], [-3.5, 3.6]);
+    eu.fim = () => {
+      trava = 0;
+      sair();
+    };
+  }
   // todo mundo desce junto: a turma vai na frente e ele atrás
   function descem() {
     const l = ['kaikin', 'maryjene', 'gato', 'anthrax'].map(acha).filter(Boolean),
@@ -724,6 +739,12 @@ float k=max(L.y-w.y,.16);vec2 g=vec2(L.x*k+(w.x-L.x)*L.y,L.z*k+(w.z-L.z)*L.y);gl
   }
   function passo(dt) {
     if (!eu) return;
+    // nenhuma cena combinada dura tanto: se algo a interrompeu, o controle volta para quem joga
+    if (!trava) travaT = T;
+    else if (T - travaT > 14 && mode == 'walk') {
+      trava = 0;
+      eu.vai = eu.fim = null;
+    }
     let vx = 0,
       vz = 0;
     if (!trava && !P.ato) {
@@ -1371,6 +1392,7 @@ float k=max(L.y-w.y,.16);vec2 g=vec2(L.x*k+(w.x-L.x)*L.y,L.z*k+(w.z-L.z)*L.y);gl
     p('e', Math.round(S.en), (v) => ($('h3e').style.strokeDasharray = `${v * 0.72} 200`));
     p('a', Math.round(S.an), (v) => ($('h3a').style.strokeDasharray = `${v * 0.72} 200`));
     p('n', recados() > (S.done.rc || 0), (v) => $('c3cel').classList.toggle('novo', v));
+    p('s', mode == 'walk' && !trava && !MENU, (v) => ($('c3sai').hidden = !v));
     // balões: grudados na cabeça de quem fala, sem sair da tela
     const cx = $('c3bal'),
       vis3 = [];
@@ -1518,6 +1540,10 @@ float k=max(L.y-w.y,.16);vec2 g=vec2(L.x*k+(w.x-L.x)*L.y,L.z*k+(w.z-L.z)*L.y);gl
 
   /* ---------- toque ---------- */
   function toques() {
+    $('c3sai').onclick = () => {
+      click();
+      vaiEmbora();
+    };
     const j = $('c3jy'),
       m = $('c3jo'),
       R3 = 40;
