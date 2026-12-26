@@ -1007,6 +1007,14 @@ const M3 = (() => {
           if (!o.eh && !o.tp && cruza(o.bb, q.bb) && o.bb[3] - o.bb[1] > 100) o.zf = Math.min(o.zf, -0.4);
       antes.push(Object.assign(q, { eh }));
     }
+    // piloto e moto são uma coisa só: mesma distância e mesmo chão, aconteça o que acontecer em volta
+    for (const q of gente3) {
+      if (!q.o || !q.o.ride) continue;
+      const m = gente3
+        .filter((v) => /^moto/.test(v.nome || '') && v.n < q.n && Math.abs(v.x - q.x) < 40)
+        .sort((a, b) => b.n - a.n)[0];
+      if (m) ((q.z = m.z + 0.02), (q.yb = m.y));
+    }
     const x0 = cam - vw * 0.3 - 40,
       x1 = cam + vw * 1.3 + 40,
       perto3 = (q) => q.bb[2] > x0 && q.bb[0] < x1;
@@ -2047,7 +2055,9 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+smz.x*k)/smz.y)*2.-k,0.,k):vec
     }
     const f = q.f,
       // quem está na rua pisa um degrau abaixo da calçada
-      yr = (q.eh && q.y >= FL - 16 ? q.y : FL) - (!SALA() && !LUGAR[CENA()].plano && q.eh && q.z > 2.6 ? 0.14 * UN : 0);
+      yr =
+        (q.yb ?? (q.eh && q.y >= FL - 16 ? q.y : FL)) -
+        (!SALA() && !LUGAR[CENA()].plano && q.eh && q.z > 2.6 ? 0.14 * UN : 0);
     if (q.nome == 'carro') {
       const e = 0.86,
         l = (v) => (q.x + (v - q.x) * e) / UN,
@@ -2364,6 +2374,8 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+smz.x*k)/smz.y)*2.-k,0.,k):vec
     // para cima e para baixo, ele se afasta ou chega mais perto da parede; quando vai fazer alguma coisa, volta à linha
     anda(dt) {
       if (!on) return;
+      // montado, quem anda é a moto: o direcional só vale para os lados
+      if (P.r) return void (P.z3 = 0);
       const vaiZ = (P.ato && P.ato.z3) || 0;
       if (vaiZ) {
         P.z3 = (P.z3 || 0) + (vaiZ - (P.z3 || 0)) * Math.min(1, dt * 5);

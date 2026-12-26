@@ -6105,6 +6105,7 @@ function quadro(ts) {
       }
     }
     M3.capa();
+    if (M3.on && S.pas && S.sc != 'home') guiaPip();
     if (mode == 'walk') {
       if (gx != null && Math.abs(gx - S.x) > 36 && vis(gx, 30)) {
         const sp = sc.spots.find((q) => q.x == gx),
@@ -6199,6 +6200,7 @@ function quadro(ts) {
             mv: P.mv,
             mood: hum,
             badge: S.sc == 'caps',
+            guia: S.pas && S.sc != 'home' && !at && !mao && !PIP.car,
             chuva: fora && chuva(),
             mao: at ? 0 : mao,
             idle: ge && ge.k != 'cel' ? [ge.k, env] : 0,

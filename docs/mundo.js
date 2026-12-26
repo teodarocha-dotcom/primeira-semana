@@ -1152,6 +1152,18 @@ function pipCasa() {
   }
 }
 // Na rua, de coleira: ela vai um passo à frente e senta quando ele para
+// no cenário em 3D a guia é traçada por cima, da mão dele até a coleira, cada ponta na sua distância
+function guiaPip() {
+  if (!S.pas || P.sit || P.ato || PIP.car || Math.abs(S.x - PIP.x) > 90) return;
+  const m = P.mg || [15, -50],
+    [a, b] = M3.tela(S.x + (m[0] + 1.6) * P.f, FL + m[1] + 1, 1.95 + (P.z3 || 0)),
+    [x, y] = M3.tela(PIP.gx, FL - PIP.guia, 1.86);
+  for (const [k, w] of [
+    ['#5a1420', 3.2],
+    ['#f0503c', 1.8],
+  ])
+    Pt(c, 0, ['M', a, b, 'Q', (a + x) / 2, Math.max(b, y) + (P.mv ? 3 : 9), x, y], k, w);
+}
 function pipSegue(dt) {
   const p = S.pas;
   // trocou de lugar (ou ele apareceu longe): ela surge ao lado
@@ -1172,12 +1184,16 @@ function pipSegue(dt) {
   const f = mv ? Math.sign(d) : P.f,
     mx = S.x + 3 * P.f,
     px = PIP.x + 6 * f;
-  c.strokeStyle = '#d8432f';
-  c.lineWidth = 1.4;
-  c.beginPath();
-  c.moveTo(mx, FL - 30);
-  c.quadraticCurveTo((mx + px) / 2, FL - 6, px, FL - (mv ? 16 : 20));
-  c.stroke();
+  PIP.guia = mv ? 22 : 26;
+  PIP.gx = PIP.x + (mv ? 6 : 2) * f;
+  if (!c.eh3) {
+    c.strokeStyle = '#d8432f';
+    c.lineWidth = 1.4;
+    c.beginPath();
+    c.moveTo(mx, FL - 30);
+    c.quadraticCurveTo((mx + px) / 2, FL - 6, px, FL - (mv ? 16 : 20));
+    c.stroke();
+  }
   const car = PIP.car;
   pipoca(
     PIP.x,

@@ -1457,6 +1457,11 @@ const CORPO = (() => {
         [hx, hyy] = ate(far ? 13 : 9, hy - (far ? 4.8 : 3.6));
         ang = 0.2;
         tipo = 'plana';
+      } else if (o.guia && !far) {
+        // segurando a guia da cachorra: mão fechada à frente do quadril, balançando pouco
+        [hx, hyy] = ate(15.5, hy - 7 + (mv ? Math.sin(T * 9) * 1.2 : 0));
+        tipo = 'punho';
+        P.mg = [hx, hyy];
       } else if (mv) {
         // balanço da caminhada: quase reto atrás, dobrando ao vir para a frente
         const kk = Math.cos(ph);
