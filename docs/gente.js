@@ -538,6 +538,25 @@ const LOOK = {
     bg: '#e9c46a',
     tom: 300,
   },
+  // Mike, o entregador: roupa preta de operação tática, colete, joelheira e coturno. O equipamento é todo para a comida
+  mike: {
+    s: '#e3b18c',
+    h: '#17120f',
+    hs: 'curto',
+    bd: 'bigode',
+    g: '#1b1b20',
+    fundo: 1,
+    c: '#2b2e35',
+    c2: '#2b2e35',
+    ct: 'tatico',
+    p: '#2f333b',
+    sh: '#131316',
+    gordo: 1,
+    sorriso: 1,
+    n: 'Mike, entregador',
+    bg: '#c9d8e6',
+    tom: 150,
+  },
   // a turma do Téo, que se encontra no Queens Pub
   kaikin: {
     s: '#e2b48e',
@@ -933,6 +952,24 @@ function xic(g, x, y, tp, s = 1) {
     O(g, 0, 1, 6.6, '#3f9a4f');
     O(g, 0, -4.4, 3.2, '#f3ede2', 1.4);
     Ln(g, 1.3, '#d8432f', 1, -4.4, 4, -10.6);
+  } else if (tp == 'marmita') {
+    R(g, -8, -3, 16, 8, 2, '#c9ced4');
+    R(g, -9, -4.4, 18, 2.4, 1, '#e4e8ec');
+    O(g, -3.4, -4.6, 3.4, '#fffaf0', 1.8);
+    O(g, 1.6, -4.8, 3, '#6b3f28', 1.8);
+    O(g, 5, -4.6, 2.2, '#3f9a4f', 1.8);
+    Ln(g, 0.7, '#ffffffaa', -4, -8, -3, -11);
+    Ln(g, 0.7, '#ffffffaa', 2, -8.4, 3, -11.4);
+  } else if (tp == 'coxinha') {
+    Pt(g, '#fff6e6', ['M', -4, 1, 'L', 4, 1, 'L', 3, 8, 'L', -3, 8, 'Z']);
+    Pt(g, '#d99a3e', ['M', 0, -9.6, 'Q', 6.4, -1, 5, 2.4, 'Q', 0, 5.4, -5, 2.4, 'Q', -6.4, -1, 0, -9.6, 'Z']);
+    Pt(g, 0, ['M', 0.6, -7.6, 'Q', 4, -2, 3.4, 1], '#f1c46c', 1);
+  } else if (tp == 'acai') {
+    Pt(g, '#fff6e6', ['M', -7, -3, 'L', 7, -3, 'L', 4.6, 6, 'L', -4.6, 6, 'Z']);
+    O(g, 0, -3.4, 7, '#4a1c4f', 2.8);
+    O(g, -2.4, -4.4, 2, '#f6e3a0', 1.2);
+    O(g, 1.4, -4.8, 2, '#f6e3a0', 1.2);
+    O(g, 4, -3.8, 1.2, '#d8432f');
   } else if (tp == 'prato') {
     O(g, 0, 2, 9, '#fff6e6', 3);
     O(g, -3, 0.2, 4, '#f3ede2', 2.4);

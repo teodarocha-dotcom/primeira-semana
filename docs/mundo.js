@@ -22,6 +22,63 @@ let S,
   D = null,
   near = null;
 /* moto elétrica própria do jogo: alta, pneu de trilha, disco nas duas rodas */
+// moto de trabalho do Mike: tanque vermelho, banco comprido, escapamento e o baú térmico atrás
+function motoMike(g, x, y, f = 1, roll = 0) {
+  g.save();
+  g.translate(x, y);
+  g.scale(f, 1);
+  O(g, 1, 1, 46, '#0003', 4);
+  for (const q of [-30, 32]) {
+    O(g, q, -14, 14, '#17181b');
+    O(g, q, -14, 10.6, '#8d949c');
+    O(g, q, -14, 9.4, '#2b2d33');
+    for (let i = 0; i < 7; i++) {
+      const a = roll + i * 0.8976;
+      Ln(g, 0.8, '#c9ced4', q, -14, q + Math.cos(a) * 9.6, -14 + Math.sin(a) * 9.6);
+    }
+    O(g, q, -14, 2.6, '#c9ced4');
+  }
+  Ln(g, 3.4, '#8d949c', 32, -14, 20, -48);
+  Ln(g, 4, '#30343a', -30, -14, -6, -20);
+  Ln(g, 2.6, '#8d949c', -28, -18, -20, -38);
+  // motor e escapamento
+  R(g, -8, -28, 20, 15, 4, '#5d646d');
+  for (let i = 0; i < 4; i++) Ln(g, 1.1, '#c9ced4', -6, -25 + i * 3, 10, -25 + i * 3);
+  Pt(g, 0, ['M', 8, -14, 'Q', -4, -8, -20, -9], '#8d949c', 3);
+  R(g, -42, -12.6, 24, 5.4, 2.6, '#c9ced4');
+  R(g, -42, -12.6, 5, 5.4, 2.4, '#5d646d');
+  // paralamas, tanque, banco e farol
+  Pt(g, 0, ['M', 20, -27, 'Q', 32, -34, 44, -24], '#d8432f', 3.4);
+  Pt(g, 0, ['M', -44, -26, 'Q', -34, -34, -22, -30], '#17181b', 3.4);
+  Pt(g, '#d8432f', ['M', -4, -34, 'Q', -2, -47, 10, -47, 'Q', 20, -46, 21, -37, 'L', 10, -31, 'Z']);
+  Pt(g, '#ffffff40', ['M', 0, -40, 'Q', 4, -45, 12, -45, 'Q', 6, -42, 3, -38, 'Z']);
+  Pt(g, '#17181b', ['M', -36, -42, 'Q', -18, -45, -3, -40, 'L', -4, -34, 'L', -34, -36, 'Z']);
+  Ln(g, 3, '#30343a', 21, -44, 17, -60);
+  Ln(g, 2.6, '#17181b', 17, -60, 9, -58);
+  O(g, 25, -47, 5.4, '#30343a');
+  O(g, 27, -47, 4, '#fff3c4');
+  Ln(g, 1.2, '#30343a', 17, -60, 14, -68);
+  O(g, 13.6, -69, 3, '#30343a', 2);
+  // baú térmico
+  R(g, -56, -72, 33, 31, 4, '#d8432f');
+  R(g, -56, -72, 33, 7, [4, 4, 0, 0], '#b5301f');
+  R(g, -53, -61, 27, 12, 2, '#fff6e6');
+  g.save();
+  if (f < 0) {
+    g.translate(-39.5, 0);
+    g.scale(-1, 1);
+    g.translate(39.5, 0);
+  }
+  g.fillStyle = '#d8432f';
+  g.font = '700 6.2px "Baloo 2",sans-serif';
+  g.textAlign = 'center';
+  g.fillText('Rango Já', -39.5, -52.8);
+  g.restore();
+  Ln(g, 1.2, '#ffffff66', -53, -45, -26, -45);
+  R(g, -58, -43, 37, 3, 1, '#17181b');
+  R(g, -58, -40, 4, 4, 1, '#ff5a3c');
+  g.restore();
+}
 function moto(g, x, y, f = 1, roll = 0, on = 0, lean = 0) {
   g.save();
   g.translate(x, y);
@@ -4040,9 +4097,11 @@ const SC = {
           R(c, 4004, FL - 24, 300, 6, 2, mix('#c9ced4', '#27474f', n));
         }
       });
+      mikePe();
       for (const q of gente) if (vis(q.x) && q.a) andante(q, FL + 3, 0.96, chuva());
     },
     frente() {
+      mikeMoto();
       for (const q of carros) if (vis(q.x, 270)) carro(q, FL + 148);
     },
     spots: [
@@ -6223,6 +6282,8 @@ function vida(dt) {
         if (q.x > q.max) q.f = -1;
         if (q.x < q.min) q.f = 1;
       }
+  mikeVive(dt);
+  mikeCasa();
   for (const q of carros) {
     q.x += q.v * dt;
     if (q.x > RUA.fim + 500) {

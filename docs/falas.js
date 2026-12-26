@@ -644,6 +644,7 @@ const REC = [
     'Colega! Hoje eu fiz uma pergunta aberta tão boa que quase gritei. Não gritei. Eeeeeee! Pronto, agora sim.',
   ],
   ['Maryjene', 'Foto dos quatro dormindo no sofá: Riff, Fuzz, Dó Maior e Kaikin. Só um deles ronca.'],
+  ['Mike, da Rango Já', 'Téo, na escuta? Coxinha saindo do óleo agora. Aguardo ordens.'],
   ['Anthrax', 'Achei a fita daquele show de 89. Mofou. Eu sabia que ia mofar.'],
   ['Sil, da pousada', 'Hoje tem bolo de fubá no café. A Maya já está de plantão do lado da mesa.'],
   ['Lu, da Lado B', 'Separei um compacto raro. Não mostro para ninguém antes de você.'],

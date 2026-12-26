@@ -192,6 +192,7 @@ const VOC = {
     joaquim: ['Seu Joaquim', 'Seu Joaquim'],
     dani: ['Dani', 'a Dani'],
     cida: ['Cida', 'a Cida'],
+    mike: ['Mike', 'o Mike'],
   },
   // gente atendida: fora do CAPS, quem decide se cumprimenta é a pessoa. O Téo só acena
   PACI = new Set(['lurdes', 'rafael', 'bia', 'marcos', 'joaquim', 'dani', 'cida', 'wesley', 'caio', 'helo']),
@@ -225,6 +226,7 @@ function gentePerto(lim) {
     else
       ve(pes(q.k, () => q.x, { id: 'an' + S.sc + i, anon: 1, r: tipoAnon(q.k), q, y: (q.s || 1) < 0.8 ? -80 : -118 }));
   });
+  if (mikeOn()) ve(pesMike());
   if (S.sc != 'home')
     for (const q of cameos()) {
       const tp = q.tp;
@@ -257,7 +259,16 @@ function pontoGente(p) {
       : p.anon || p.pac
         ? () => chega(p, () => oi(p))
         : // alguns encontros têm o que fazer além da conversa (dançar com a Day no Queens)
-          () => falar({ x: val(p.x), p, solto: 1 }, p, CAMOPS[p.cam] ? [{ x: val(p.x), ops: CAMOPS[p.cam] }] : []),
+          () =>
+            falar(
+              { x: val(p.x), p, solto: 1 },
+              p,
+              p.k == 'mike'
+                ? [{ x: val(p.x), ops: opsMike }]
+                : CAMOPS[p.cam]
+                  ? [{ x: val(p.x), ops: CAMOPS[p.cam] }]
+                  : [],
+            ),
   };
 }
 const CAMOPS = {
@@ -605,6 +616,44 @@ const GENTE = {
         'Abri o Queens pra ter onde tocar. Hoje eu só carrego caixa de som.',
         ['Sente falta do palco?', 'Sinto. Mas ver a molecada tocando paga o aluguel da alma.'],
         ['Um dia a gente toca junto.', 'Fechado. Cê traz a guitarra, eu trago a vergonha.'],
+      ],
+    ],
+  },
+  // o Mike fala como quem está em operação. A operação é sempre comida
+  mike: {
+    oi: [
+      'Opa, cidadão! Tá com fome ou é só patrulha?',
+      'Fala, doutor! Área limpa e coxinha quente.',
+      'Téo na escuta? Mike na linha!',
+    ],
+    tchau: ['Positivo e operante! Fui.', 'Câmbio, desligo. E come direito, hein?'],
+    ab: 'Pra que tanto bolso, Mike?',
+    papo: [
+      [
+        'Ketchup no peito, maionese no cinto, guardanapo na perna. No rádio só entra pedido.',
+        [
+          'E esse colete segura o quê?',
+          'Segura vento, chuva e respingo de molho. Já salvou a minha camisa umas nove vezes.',
+        ],
+        ['Todo esse preparo pra um lanche?', 'Lanche frio é falha operacional, doutor.'],
+      ],
+      [
+        'Sem esses óculos eu não vejo nem a moto. Com eles, eu vejo a fome da pessoa de longe.',
+        ['E a minha, dá pra ver?', 'Coxinha. Acertei? Eu sempre acerto, porque é sempre coxinha.'],
+        ['Já errou o endereço?', 'Uma vez. Entreguei dezoito marmitas num casamento. Viraram o prato principal.'],
+        'Enxerga bem com isso, Mike?',
+      ],
+      [
+        'O povo vê a farda e endireita a coluna. Aí eu chego perto e pergunto: é daqui o x-bacon?',
+        ['E a cara deles?', 'De alívio! Gente aliviada dá gorjeta melhor.'],
+        ['Nunca pensou numa roupa mais leve?', 'E os sachês, eu ponho onde?'],
+        'O pessoal te confunde com polícia?',
+      ],
+      [
+        'Eu conheço todo mundo desta cidade pela janela e pelo que pede numa sexta à noite.',
+        ['E o que isso diz da gente?', 'Que ninguém pede salada na sexta. O doutor que me explique.'],
+        ['Cansa, tanta entrega?', 'Cansa a moto. Eu buzino, o povo acena, e eu recarrego.'],
+        'Conhece a cidade inteira, né?',
       ],
     ],
   },

@@ -845,6 +845,34 @@ float k=max(L.y-w.y,.16);vec2 g=vec2(L.x*k+(w.x-L.x)*L.y,L.z*k+(w.z-L.z)*L.y);gl
     if (T < proxAnda || calm) return;
     proxAnda = T + rnd(9, 18);
     if (povo3.some((q) => q.passa)) return;
+    if (S.day >= 1 && Math.random() < 0.4) {
+      const e = Math.random() < 0.5 ? -1 : 1,
+        q = boneco('mike', 6.4 * e, 4.75, {
+          f: -e,
+          passa: 1,
+          roda: 1,
+          vel: 3.4,
+          E: 3.4,
+          L: 176,
+          A: 130,
+          pinta: (g2, b) => {
+            motoMike(g2, b.fase, 0, b.f, b.w * 0.6);
+            person(g2, 'mike', b.fase - 10 * b.f, -17, 0.95, {
+              f: b.f,
+              sit: 1,
+              ride: 1,
+              arm: 'bar',
+              acena: T < (b.aceno || 0),
+              helm: 1,
+              mood: 1,
+              fala: falando3(b) || -1,
+            });
+          },
+        });
+      q.vai = [[-6.4 * e, 4.75]];
+      povo3.push(q);
+      return;
+    }
     const e = Math.random() < 0.5 ? -1 : 1,
       z = rnd(4.3, 4.9),
       k = ['p1', 'p2', 'p3', 'p4'][(Math.random() * 4) | 0],
@@ -852,8 +880,18 @@ float k=max(L.y-w.y,.16);vec2 g=vec2(L.x*k+(w.x-L.x)*L.y,L.z*k+(w.z-L.z)*L.y);gl
     q.vai = [[-5.6 * e, z]];
     povo3.push(q);
   }
+  // o Mike passa buzinando e acenando
+  function mikePassa() {
+    const b = povo3.find((q) => q.roda);
+    if (!b || b.deu || Math.abs(b.x - eu.x) > 1.9) return;
+    b.deu = 1;
+    b.aceno = T + 1.8;
+    buzina(1.2);
+    if (!falando()) balao(pt(b), gira(ACENO_B));
+  }
   // a turma repara nele: o Kaikin grita, os outros respondem
   function recebe() {
+    mikePassa();
     const d = acha('day');
     if (d && !d.segue && !d.vai && !trava && Math.hypot(d.x - eu.x, d.z - eu.z) < 1.9) {
       d.segue = 1;
@@ -879,7 +917,8 @@ float k=max(L.y-w.y,.16);vec2 g=vec2(L.x*k+(w.x-L.x)*L.y,L.z*k+(w.z-L.z)*L.y);gl
   }
 
   /* ---------- o que dá para fazer ---------- */
-  const pt = (q) => pes(q.k, () => paraS(q.x), q.cm || (q.passa ? { id: 'an3' + q.k, anon: 1, r: 'gente' } : {}));
+  const pt = (q) =>
+    pes(q.k, () => paraS(q.x), q.cm || (q.passa && !q.roda ? { id: 'an3' + q.k, anon: 1, r: 'gente' } : {}));
   const diz3 = (q, s, t) => q && balao(pt(q), s, { t });
   function opsTurma(q) {
     const l = [];
@@ -995,7 +1034,7 @@ float k=max(L.y-w.y,.16);vec2 g=vec2(L.x*k+(w.x-L.x)*L.y,L.z*k+(w.z-L.z)*L.y);gl
   function pontos() {
     const l = [];
     for (const q of povo3) {
-      if (q == eu || q.sumiu || (q.vai && !q.passa) || q.objeto || q.k == 'gato') continue;
+      if (q == eu || q.sumiu || q.roda || (q.vai && !q.passa) || q.objeto || q.k == 'gato') continue;
       const p = pt(q);
       if (p.anon) {
         // desconhecido ganha um oi; quem está passando para um instante para responder

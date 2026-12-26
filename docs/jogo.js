@@ -827,6 +827,9 @@ const MAO = {
   disco: { leva: 1, baixo: 1, nm: 'Disco' },
   croche: { leva: 1, baixo: 1, nm: 'Embrulho' },
   planta: { leva: 1, nm: 'Muda' },
+  marmita: { n: 6, som: 300, cor: '#fffaf0', nm: 'da marmita' },
+  coxinha: { n: 4, som: 520, cor: '#d99a3e', nm: 'da coxinha' },
+  acai: { n: 5, som: 240, cor: '#4a1c4f', nm: 'do açaí' },
   pao: { n: 4, som: 420, cor: '#e8c68a', nm: 'do pão' },
 };
 const AOARLIVRE = ['street', 'praca', 'feira', 'avenida', 'pousada'];
@@ -3454,7 +3457,7 @@ function celular() {
   let h = '';
   if (aba == 'mis') h = misTela();
   if (aba == 'hoje') {
-    h = `<h2>${DAYS[wd()]}, ${hm(S.t)}</h2><ul class="ag">${li('rit', 'até 11h', 'Café da manhã sentado')}${S.livre ? li('acolh', 'CAPS', tipoAt(quem('caps')) + LOOK[quem('caps')].n) + ['art', 'mus', 'hor'].map((k) => li(k, 'CAPS', { art: 'Oficina de arte', mus: 'Roda de música', hor: 'Horta' }[k])).join('') + li('on', 'em casa', LOOK[quem('on')].n + ', online') + li('vis', 'na rua', 'Visitar a casa da Dona Lurdes') + li('feira', 'na praça', 'Feira livre') + li('show', 'Queens', 'Show da Fuzz da Serra') + li('pal', 'Queens', 'Palco aberto') : `${util() ? li('acolh', 'CAPS', S.done.facolh ? curto(quem('caps')) + ' não veio hoje' : tipoAt(quem('caps')) + LOOK[quem('caps')].n) + li(ofHoje(), 'CAPS', nomeOf()) + (wd() == 3 ? li('vis', 'até 18h', 'Visitar a casa da Dona Lurdes') : '') + li('on', '18h às 22h', S.done.fon ? LOOK[quem('on')].n + ' desmarcou' : LOOK[quem('on')].n + ', online') : ''}${[3, 5, 6].includes(wd()) ? li('pal', 'após 18h', 'Palco aberto no Queens') : ''}${wd() == 4 ? li('show', '20h', 'Show no Queens: Fuzz da Serra') : ''}${util() ? '' : li('feira', 'até 13h', 'Feira livre')}${util() ? '' : li('tri', 'de dia', 'Trilha do mirante') + li('ped', 'R$ 12', 'Pedalinho')}`}${!util() || S.livre ? li('est', 'de moto', 'Pegar a estrada') : ''}</ul><div class="din"><p><b>R$ ${Math.round(S.m)}</b>na conta</p><p><b>R$ ${S.rec}</b>do CAPS, cai na sexta</p><p><b>R$ ${conta()[0] || 0}</b>${conta()[0] ? conta()[2] : 'contas em dia'}</p></div>${S.livre ? `<p class="sm">Modo livre · semana ${Math.floor(S.day / 7) + 1} · ${Math.round(S.km || 0)} km de estrada</p>` : ''}<div class="cfg">${podeCasa() ? '<button id="bcasa" class="casa">Voltar para casa</button>' : ''}<button id="bdica">Aviso dourado: ${S.dica ? 'ligado' : 'desligado'}</button><button id="binicio">Tela inicial</button></div>`;
+    h = `<h2>${DAYS[wd()]}, ${hm(S.t)}</h2><ul class="ag">${li('rit', 'até 11h', 'Café da manhã sentado')}${S.livre ? li('acolh', 'CAPS', tipoAt(quem('caps')) + LOOK[quem('caps')].n) + ['art', 'mus', 'hor'].map((k) => li(k, 'CAPS', { art: 'Oficina de arte', mus: 'Roda de música', hor: 'Horta' }[k])).join('') + li('on', 'em casa', LOOK[quem('on')].n + ', online') + li('vis', 'na rua', 'Visitar a casa da Dona Lurdes') + li('feira', 'na praça', 'Feira livre') + li('show', 'Queens', 'Show da Fuzz da Serra') + li('pal', 'Queens', 'Palco aberto') : `${util() ? li('acolh', 'CAPS', S.done.facolh ? curto(quem('caps')) + ' não veio hoje' : tipoAt(quem('caps')) + LOOK[quem('caps')].n) + li(ofHoje(), 'CAPS', nomeOf()) + (wd() == 3 ? li('vis', 'até 18h', 'Visitar a casa da Dona Lurdes') : '') + li('on', '18h às 22h', S.done.fon ? LOOK[quem('on')].n + ' desmarcou' : LOOK[quem('on')].n + ', online') : ''}${[3, 5, 6].includes(wd()) ? li('pal', 'após 18h', 'Palco aberto no Queens') : ''}${wd() == 4 ? li('show', '20h', 'Show no Queens: Fuzz da Serra') : ''}${util() ? '' : li('feira', 'até 13h', 'Feira livre')}${util() ? '' : li('tri', 'de dia', 'Trilha do mirante') + li('ped', 'R$ 12', 'Pedalinho')}`}${!util() || S.livre ? li('est', 'de moto', 'Pegar a estrada') : ''}</ul><div class="din"><p><b>R$ ${Math.round(S.m)}</b>na conta</p><p><b>R$ ${S.rec}</b>do CAPS, cai na sexta</p><p><b>R$ ${conta()[0] || 0}</b>${conta()[0] ? conta()[2] : 'contas em dia'}</p></div>${S.livre ? `<p class="sm">Modo livre · semana ${Math.floor(S.day / 7) + 1} · ${Math.round(S.km || 0)} km de estrada</p>` : ''}<div class="cfg">${podeCasa() ? '<button id="bcasa" class="casa">Voltar para casa</button>' : ''}${S.sc == 'home' && podePedir() ? '<button id="brango" class="casa">Pedir comida: Rango Já</button>' : ''}<button id="bdica">Aviso dourado: ${S.dica ? 'ligado' : 'desligado'}</button><button id="binicio">Tela inicial</button></div>`;
   }
   if (aba == 'rec') {
     const n = recados(),
@@ -3646,6 +3649,12 @@ function celular() {
       click();
       save();
       celular();
+    };
+  if ($('brango'))
+    $('brango').onclick = () => {
+      click();
+      fecha();
+      pedeRango();
     };
   if ($('bcasa'))
     $('bcasa').onclick = () => {
@@ -5590,6 +5599,9 @@ function quadro(ts) {
       }
       if (S.sc == 'street' && Math.abs(S.moto.x - S.x) <= bd)
         near = { x: S.moto.x, l: 'Subir na moto', f: sobe, h: -96 };
+      // comida chegando tem a vez: ninguém quer perder a entrega para uma porta
+      if (P.ped && P.ped.e == 2 && mikeOn() && Math.abs(mikeX() - S.x) < 90)
+        near = { x: mikeX(), l: 'Receber a entrega', f: () => recebeRango(P.ped.i), h: -96 };
       // no passeio, com nada mais por perto, dá para fazer carinho nela ali mesmo
       if (!near && S.pas && S.sc != 'home' && Math.abs(PIP.x - S.x) < 50)
         near = { x: PIP.x, l: 'Fazer carinho na Pipoca', f: () => carinhoPip(0), h: -62, solto: 1 };
@@ -5749,6 +5761,7 @@ function quadro(ts) {
   else if (mode == 'title') vitrine();
   else {
     sc.draw();
+    if (S.sc == 'home') mikeNaPorta();
     drawCameos(dt);
     if (S.pas && S.sc != 'home') pipSegue(dt);
     if (S.aco && (S.sc == 'street' || S.sc == 'praca')) acoSegue(dt);

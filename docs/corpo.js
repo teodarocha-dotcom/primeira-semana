@@ -68,7 +68,7 @@ const CORPO = (() => {
     const fem = FEM.has(k),
       kid = CRIANCA.has(k),
       velho = !!L.velho,
-      m = L.magro ? 0.86 : L.cheia ? 1.2 : velho && !fem ? 1.05 : 1;
+      m = L.gordo ? 1.2 : L.magro ? 0.86 : L.cheia ? 1.2 : velho && !fem ? 1.05 : 1;
     const F = {
       fem,
       kid,
@@ -78,16 +78,16 @@ const CORPO = (() => {
       // meio-larguras do tronco: ombro de trás e da frente, peito, cintura e quadril (trás/frente)
       os: (fem ? -10 : -11.8) * m,
       of: (fem ? 7.8 : 9.4) * m,
-      px: (fem ? 11 : 10.6) * m + (L.cheia ? 1.4 : 0),
+      px: (fem ? 11 : 10.6) * m + (L.cheia ? 1.4 : L.gordo ? 1.6 : 0),
       py: fem ? -17.2 : -19.6,
-      ct: (fem ? (L.cheia ? -9.4 : -7.6) : -9.8) * m,
-      cf: (fem ? (L.cheia ? 11.4 : 7) : velho ? 11.2 : 9.2) * m,
+      ct: (fem ? (L.cheia ? -9.4 : -7.6) : L.gordo ? -10.8 : -9.8) * m,
+      cf: (fem ? (L.cheia ? 11.4 : 7) : L.gordo ? 15.4 : velho ? 11.2 : 9.2) * m,
       qt: (fem ? -10.4 : -9.9) * m,
-      qf: (fem ? 9.2 : 9.3) * m,
-      coxa: (fem ? 5.7 : 5.5) * (L.magro ? 0.84 : L.cheia ? 1.2 : 1),
-      braco: (fem ? 0.88 : 1) * (L.magro ? 0.86 : L.cheia ? 1.14 : 1) * (kid ? 0.9 : 1),
+      qf: (fem ? 9.2 : L.gordo ? 11 : 9.3) * m,
+      coxa: (fem ? 5.7 : 5.5) * (L.magro ? 0.84 : L.cheia || L.gordo ? 1.2 : 1),
+      braco: (fem ? 0.88 : 1) * (L.magro ? 0.86 : L.cheia || L.gordo ? 1.14 : 1) * (kid ? 0.9 : 1),
       cab: kid ? 1.04 : fem ? 0.8 : 0.82,
-      sap: L.salto ? 'salto' : L.lona ? 'lona' : velho ? 'couro' : 'tenis',
+      sap: L.salto ? 'salto' : L.lona ? 'lona' : velho || L.ct == 'tatico' ? 'couro' : 'tenis',
     };
     if (kid) {
       F.os *= 0.86;
@@ -343,6 +343,37 @@ const CORPO = (() => {
       V(g, c, 'M -16 -33 L 2 -31 Q 5 -20 4 8 L -16 8 Z');
       V(g, c, 'M 16 -33 L 8 -31 Q 9.6 -18 9 8 L 16 8 Z');
       for (let i = 0; i < 4; i++) O(g, 6.6, -24 + i * 6.6, 0.75, frio(L.c2, 0.4));
+    } else if (ct == 'tatico') {
+      const v = '#15161a',
+        vl = '#34373f';
+      V(
+        g,
+        v,
+        'M -9 -31 L -3 -31 Q -1 -25 2 -24 Q 5.4 -25 7 -31 L 11 -30 Q 12 -24 13 -21 Q 19 -14 18.6 -4 L 18 .6 L -15 .6 L -15 -20 Q -10 -24 -9 -31 Z',
+      );
+      V(g, 0, 'M -13.6 -17 Q 2 -14.6 17 -17.4 M -14 -11.6 Q 2 -9 18.4 -12', vl, 0.9);
+      // emblema da “operação”: garfo e faca cruzados, igual dos dois lados
+      O(g, 6.6, -19.4, 4.5, '#f2efe6');
+      O(g, 6.6, -19.4, 3.8, '#d8432f');
+      Ln(g, 1, '#fff6e6', 4.6, -17.2, 8.6, -21.6);
+      Ln(g, 1, '#fff6e6', 8.6, -17.2, 4.6, -21.6);
+      Ln(g, 0.5, '#fff6e6', 4, -21, 5.2, -22.2);
+      Ln(g, 0.5, '#fff6e6', 9.2, -21, 8, -22.2);
+      // bolsos: guardanapo, sachê de ketchup e o papelzinho do pedido
+      for (const [x, y, a] of [
+        [-4.6, -8.6, 0],
+        [2.4, -8, 1],
+        [9.4, -8.6, 2],
+      ]) {
+        R(g, x, y, 6, 7.4, 1, vl);
+        R(g, x - 0.3, y - 0.5, 6.6, 2.6, 0.8, '#24262c');
+        O(g, x + 3, y + 1.6, 0.5, '#8d939d');
+        if (a == 1) R(g, x + 1.6, y - 2.8, 2.6, 2.8, 0.4, '#d8432f');
+        if (a == 2) R(g, x + 1.4, y - 3, 3.2, 3, 0.2, '#fff6e6');
+      }
+      R(g, -16, 0.6, 36, 3.2, 0.6, '#0e0f12');
+      R(g, 4.4, 0.4, 4.4, 3.6, 0.6, '#8d939d');
+      R(g, 5.4, 1.3, 2.4, 1.8, 0.3, '#0e0f12');
     } else if (ct == 'susp') {
       V(g, 0, 'M 5.6 -29 Q 7 -16 6 3', cs, 0.7);
       for (let i = 0; i < 4; i++) O(g, 5.7 + i * 0.12, -25 + i * 6.4, 0.6, frio(c, 0.4));
@@ -423,6 +454,19 @@ const CORPO = (() => {
     } else if (ct == 'susp') {
       V(g, luz(c, 0.12), 'M -4.2 -31.2 Q -2 -33.8 -.6 -33 L 4.8 -28.8 L 1.8 -26 Q -3 -28 -4.2 -31.2 Z', cs, 0.45);
       V(g, c, 'M 5.4 -32.6 L 7.8 -30.6 L 7.2 -26.8 L 5 -28.8 Z', cs, 0.45);
+    } else if (ct == 'tatico') {
+      // gola alta da camisa e o rádio no ombro, que só recebe pedido
+      V(
+        g,
+        luz(c, 0.08),
+        'M -4.4 -30.6 Q -3.6 -34.4 -1 -34 L 4.4 -30.6 Q 6.6 -31 6.8 -33 Q 8.4 -31.6 7.6 -28.6 Q 3 -25.8 -4.4 -30.6 Z',
+        cs,
+        0.5,
+      );
+      R(g, -8.6, -31.6, 4, 6.4, 0.8, '#0e0f12');
+      Ln(g, 0.9, '#0e0f12', -7.6, -31, -8.2, -38.6);
+      O(g, -6.6, -29.6, 0.7, '#4fd08a');
+      V(g, 0, 'M -6.4 -25.4 Q -4 -21 -8 -18', '#0e0f12', 0.6);
     } else if (ct == 'couro') {
       V(
         g,
@@ -637,6 +681,12 @@ const CORPO = (() => {
       face = fem
         ? `M -9.4 -2.4 C -11.4 -17.6 9.6 -19.4 11.6 -8.4 Q 12.6 -5.8 12.1 -3.6 Q 11.8 -2 12.6 .2 Q 13.1 3.2 12 6.2 Q 11 9.8 9.4 12 Q 7.8 14 5.6 13.8 Q ${N(1.2 * qx)} 12.8 -2.6 8.4 Q -4.8 5.6 -5.2 3 Q -8.8 2 -9.4 -2.4 Z`
         : `M -9.6 -2.4 C -11.6 -17.8 10 -19.6 12 -8.2 Q 13.1 -5.6 12.5 -3.4 Q 12.2 -1.8 13 .4 Q 13.5 3.4 12.6 6.4 Q 12.2 10 10.6 12.4 Q 8.8 14.7 5.4 14.5 Q ${N(-0.4 * qx)} 14 -3.6 9.6 Q -5 6.6 -5.3 3 Q -9 2 -9.6 -2.4 Z`;
+    if (L.gordo) {
+      // papada e bochecha cheia, por baixo do contorno do rosto
+      V(g, s1, 'M -6.4 5 Q -5.6 15.6 4.4 17.2 Q 11.6 17 12.6 9 Z');
+      O(g, 11.2, 5.6, 3.5, sk, 4.4);
+      O(g, -1.6, 7.2, 5.4, sk, 5.6);
+    }
     V(g, sk, face);
     g.save();
     g.clip(d2(face));
@@ -716,7 +766,15 @@ const CORPO = (() => {
       }
     } else if (L.bd == 'cav')
       V(g, bc, 'M 5 6.2 Q 8.6 4.4 12.8 5.9 Q 13.4 9 12 12.4 Q 10 16.2 7 15.4 Q 4.8 13.4 5.4 10.4 Q 4.2 8.4 5 6.2 Z');
-    else if (L.bd == 'big') {
+    else if (L.bd == 'bigode') {
+      // bigode cheio, de ponta curta, que acompanha o sorriso
+      V(
+        g,
+        bc,
+        'M 3 7.8 Q 3.6 4.6 7.4 4.7 Q 8.6 4.4 9.4 4.8 Q 13.2 4.2 14.6 7 Q 13.6 8.2 12 7.4 Q 10.2 6.8 8.8 7.6 Q 6.6 7 5 8 Q 3.8 8.6 3 7.8 Z',
+      );
+      V(g, 0, 'M 4.4 7 Q 6 5.5 8 5.9 M 9.6 5.9 Q 12 5.4 13.6 6.6', luz(bc, 0.22), 0.55);
+    } else if (L.bd == 'big') {
       V(g, bc, 'M 3.4 7.6 Q 4.6 4.6 8.6 5.2 Q 11.4 4.4 14 6 Q 14.4 7.6 13.4 8.4 Q 10.6 7 8.7 7.7 Q 5.8 7.6 3.4 7.6 Z');
       V(g, 0, 'M 4.8 7 Q 6.6 5.8 8.4 6.2 M 9.4 6.2 Q 11.6 5.7 13.4 6.8', bd, 0.5);
     }
@@ -733,7 +791,18 @@ const CORPO = (() => {
       esc = barbado ? '#2a0f10' : quente(sk, 0.68),
       by = barbado ? 9 : 8.6,
       m = e.m;
-    if (e.b) {
+    if (L.sorriso && m > -0.2) {
+      const a = e.b == 2 ? 6.6 : e.b ? 5.4 : 4.4;
+      V(g, '#4a1418', `M 4 8.7 Q 9 10 14 8.4 Q 13.2 ${N(8.6 + a)} 8.9 ${N(9 + a)} Q 5 ${N(8.6 + a)} 4 8.7 Z`);
+      V(g, '#fffaf0', `M 4.5 8.9 Q 9 10.1 13.6 8.6 Q 13 ${N(10.8)} 9 11.7 Q 5.4 11.4 4.5 8.9 Z`);
+      if (a > 4.6)
+        V(
+          g,
+          '#c9605a',
+          `M 6.6 ${N(7.6 + a)} Q 8.9 ${N(6.4 + a)} 11.4 ${N(7.5 + a)} Q 10.4 ${N(8.6 + a)} 8.9 ${N(8.6 + a)} Q 7.2 ${N(8.6 + a)} 6.6 ${N(7.6 + a)} Z`,
+        );
+      V(g, 0, 'M 3.4 7.9 Q 3.2 8.8 4 9.2 M 14.6 7.6 Q 14.8 8.4 14.1 8.9', s2, 0.7);
+    } else if (e.b) {
       const a = e.b == 2 ? 3.5 : 1.9;
       V(
         g,
@@ -974,7 +1043,44 @@ const CORPO = (() => {
     }
 
     /* óculos */
-    if (L.g) {
+    if (L.fundo) {
+      // fundo de garrafa: a lente aumenta o olho e tem anéis de vidro grosso
+      for (const [x, y, r, q] of [
+        [3.6, -1, 5, 0],
+        [11.6, -1, 3.9, 1],
+      ]) {
+        O(g, x, y, r, '#eaf5f7', r * 0.98);
+        if (e.p)
+          V(g, 0, `M ${N(x - r * 0.6)} ${N(y)} Q ${N(x)} ${N(y + 1.6)} ${N(x + r * 0.6)} ${N(y)}`, '#1c1212', 1.2);
+        else {
+          O(g, x + 0.3, y + (e.o ? 0.7 : 0), r * 0.62, '#fffdf6', r * 0.66);
+          O(g, x + 0.7, y + (e.o ? 0.9 : 0), r * 0.42, '#3f2a1c');
+          O(g, x + 0.7, y + (e.o ? 0.9 : 0), r * 0.22, '#0d0808');
+          O(g, x + 1.4, y - 0.9, r * 0.13, '#ffffff');
+        }
+        g.strokeStyle = '#9fc3cc';
+        g.lineWidth = 0.5;
+        for (const k of [0.74, 0.88]) {
+          g.beginPath();
+          g.arc(x, y, r * k, 0, 7);
+          g.stroke();
+        }
+        V(
+          g,
+          0,
+          `M ${N(x - r * 0.62)} ${N(y - r * 0.3)} Q ${N(x - r * 0.4)} ${N(y - r * 0.7)} ${N(x)} ${N(y - r * 0.74)}`,
+          '#ffffff',
+          0.9,
+        );
+        g.strokeStyle = L.g;
+        g.lineWidth = q ? 1.35 : 1.5;
+        g.beginPath();
+        g.ellipse(x, y, r, r * 0.98, 0, 0, 7);
+        g.stroke();
+      }
+      V(g, 0, 'M 8.2 -2 Q 8.6 -2.8 8.9 -2', L.g, 1.3);
+      V(g, 0, 'M -1.2 -2.2 L -5.8 -1.8', L.g, 1.4);
+    } else if (L.g) {
       const G = L.g,
         l1 = 'M .1 -4.3 Q 3.8 -5.3 7.6 -4.4 Q 8.3 -1 7.2 1.8 Q 5.8 3.5 3.4 3.4 Q 1 3.2 .3 .9 Q -.4 -2 .1 -4.3 Z',
         l2 = 'M 9.2 -4.4 Q 11.8 -5.2 14.1 -4.2 Q 14.6 -1 13.7 1.6 Q 12.8 3 11.2 3 Q 9.7 2.8 9.2 .6 Q 8.8 -2 9.2 -4.4 Z';
@@ -1147,6 +1253,16 @@ const CORPO = (() => {
           if (L.pantalona) {
             // vinco de alfaiataria, do quadril à barra
             Pt(g, 0, ['M', hx + 2.4, h0 + 3, 'Q', jx + 2, jy, fx + 1.6, ay], cs, 0.7);
+          } else if (ct == 'tatico') {
+            g.save();
+            g.translate(jx + 1, jy + 0.6);
+            g.rotate(Math.atan2(fx - hx, ay - h0) * -0.9);
+            R(g, -4.4, -5.4, 9, 10.6, 3.4, '#101114');
+            R(g, -2.6, -3.6, 6.4, 6.6, 2.6, '#3a3d45');
+            V(g, 0, 'M -1 -2 Q 1.4 -3 3 -1.6', '#6a6f7a', 0.7);
+            Ln(g, 1.1, '#0b0c0e', -4.6, -3.6, 4.6, -3.6);
+            Ln(g, 1.1, '#0b0c0e', -4.6, 3.6, 4.6, 3.6);
+            g.restore();
           } else {
             Ln(g, 0.7, cs, jx - 3.2, jy + 0.6, jx + 1.2, jy + 1.6);
             Ln(g, 0.7, cs, jx - 2.6, jy + 3, jx + 0.6, jy + 3.4);
@@ -1160,6 +1276,11 @@ const CORPO = (() => {
       g.save();
       g.translate(fx, ay);
       if (r) g.rotate(-r);
+      // cano do coturno
+      if (ct == 'tatico') {
+        R(g, -4.6, -5.6, 9, 8.6, 1.6, far ? '#0c0c0f' : '#17181c');
+        for (let i = 0; i < 3; i++) Ln(g, 0.6, '#5a5f69', 1.4, -4 + i * 2.2, 4, -4.4 + i * 2.2);
+      }
       sapato(g, F.sap, L.sh || '#2a2321', far);
       g.restore();
     };
@@ -1173,7 +1294,8 @@ const CORPO = (() => {
       return [dx * ca + d * sa, hy - dx * sa + d * ca];
     };
     const curta = ct == 'tee' || ct == 'camiseta' || ct == 'polo' || ct == 'avental',
-      grosso = ct == 'puf' ? 1.34 : ct == 'moletom' || ct == 'couro' ? 1.14 : ct == 'blazer' ? 1.08 : 1;
+      grosso =
+        ct == 'puf' ? 1.34 : ct == 'moletom' || ct == 'couro' || ct == 'tatico' ? 1.14 : ct == 'blazer' ? 1.08 : 1;
     const braco = (far) => {
       const sx = (far ? F.of - 3 : F.os + 6.4) + (sent && !far ? 0.4 : 0),
         sy = hy - (far ? 26.4 : 26) + ty,
@@ -1204,7 +1326,11 @@ const CORPO = (() => {
         ang = null, // giro da mão, quando não segue o antebraço
         leva = null; // o que ele segura, desenhado entre o braço e os dedos
       const gs = !sent && !mv && !o.air && o.idle;
-      if (o.arm == 'bar') {
+      if (o.arm == 'bar' && o.acena && far) {
+        [hx, hyy] = ate(27, hy - 46 + Math.sin(T * 11) * 1.4);
+        tipo = 'aberta';
+        ang = -1.2 + Math.sin(T * 11) * 0.35;
+      } else if (o.arm == 'bar') {
         [hx, hyy] = ate(far ? 28 : 25.4, hy - 16.6);
         tipo = 'punho';
       } else if (o.ler && !(o.gole && !far)) {
