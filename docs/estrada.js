@@ -2565,76 +2565,82 @@ SC.mirante = {
       mad = mix('#9a6a44', '#2c2a2c', n * 0.8),
       mad2 = mix('#5b3a2e', '#22201f', n * 0.8);
     ceu(n, 10);
-    morro(0.97, 100, 76, mix('#b7ccd6', '#1f4a58', n), 4, 0.0045, 0.012);
-    morro(0.93, 134, 60, mix('#93b6ae', '#1a4850', n), 5, 0.006, 0.016);
-    c.fillStyle = mix('#f1f6f2', '#2a5560', n) + '55';
-    c.fillRect(L, 142, Wd, 14);
-    morro(0.86, 170, 44, mix('#6fa086', '#164246', n), 6, 0.007, 0.018);
-    // o vale lá embaixo: campos, rio e uma cidade pequenininha
-    c.fillStyle = mix('#8fbd76', '#163e3c', n);
-    c.fillRect(L, 188, Wd, 400);
-    camada(0.8, 150, (x, i) => {
-      const y = 196 + hx(i) * 30;
-      Pt(c, mix(['#a6cc7a', '#d9cf7a', '#7fb268'][m3(i)], '#163e3c', n), [
-        'M',
-        x,
-        y,
-        'L',
-        x + 96,
-        y - 4,
-        'L',
-        x + 118,
-        y + 12,
-        'L',
-        x + 18,
-        y + 17,
-        'Z',
-      ]);
+    tresD({ tp: 'longe', nome: 'morro-1_m' }, () => {
+      morro(0.97, 100, 76, mix('#b7ccd6', '#1f4a58', n), 4, 0.0045, 0.012);
+      morro(0.93, 134, 60, mix('#93b6ae', '#1a4850', n), 5, 0.006, 0.016);
     });
-    // cercas-vivas entre os campos e a sombra das nuvens passando
-    camada(0.8, 150, (x, i) => {
-      const y = 196 + hx(i) * 30,
-        cor = mix('#5f9a5a', '#12383a', n);
-      for (let j = 0; j < 6; j++) O(c, x + 18 + j * 19, y + 17 - j * 0.9, 4.4, cor, 3);
-      if (hx(i + 6) < 0.4) for (let j = 0; j < 4; j++) O(c, x + j * 5, y + j * 4.4, 4, cor, 3);
+    tresD({ tp: 'longe', nome: 'morro1_m' }, () => {
+      c.fillStyle = mix('#f1f6f2', '#2a5560', n) + '55';
+      c.fillRect(L, 142, Wd, 14);
+      morro(0.86, 170, 44, mix('#6fa086', '#164246', n), 6, 0.007, 0.018);
     });
-    for (let i = 0; i < 3; i++) {
-      const x = L + ((((i * 420 + T * 9 - cam * 0.2) % (Wd + 400)) + Wd + 400) % (Wd + 400)) - 200;
-      O(c, x, 214 + i * 9, 110 + i * 30, '#0b2a2a1c', 12 + i * 3);
-    }
-    // a estradinha que desce para o vale, com um carro pequeno subindo
-    const via = (x) => 224 + 5 * Math.sin((x - cam * 0.8) * 0.004 + 2);
-    c.strokeStyle = mix('#d9cdb4', '#3a4a48', n);
-    c.lineWidth = 3;
-    c.beginPath();
-    for (let x = L; x <= L + Wd + 12; x += 12) x == L ? c.moveTo(x, via(x)) : c.lineTo(x, via(x));
-    c.stroke();
-    {
-      const x = L + ((((T * 14 - cam * 0.2) % (Wd + 60)) + Wd + 60) % (Wd + 60)) - 30;
-      R(c, x - 5, via(x) - 5, 10, 5, 2, mix('#d8432f', '#5a2a30', n * 0.6));
-      if (n > 0.4) O(c, x + 6, via(x) - 2, 2, '#ffe9a8');
-    }
-    const rio = (x, o) => 205 + o + 6 * Math.sin((x - cam * 0.8) * 0.006 + o * 0.2);
-    c.fillStyle = mix('#a3d7de', '#2a6070', n);
-    c.beginPath();
-    c.moveTo(L, rio(L, 0));
-    for (let x = L; x <= L + Wd + 14; x += 14) c.lineTo(x, rio(x, 0));
-    for (let x = L + Wd + 14; x >= L; x -= 14) c.lineTo(x, rio(x, 9));
-    c.fill();
-    camada(0.8, 1000, (x) => {
-      const X = x + 300,
-        cor = mix('#f3ede2', '#35505a', n),
-        tl = mix('#c96a4a', '#3a3238', n);
-      for (let i = 0; i < 9; i++) {
-        const hx2 = X + i * 15 - (i % 2) * 4,
-          hy = 197 - (i % 3) * 3;
-        R(c, hx2, hy - 8, 11, 8, 1, cor);
-        Pt(c, tl, ['M', hx2 - 2, hy - 8, 'L', hx2 + 5.5, hy - 14, 'L', hx2 + 13, hy - 8, 'Z']);
-        if (n > 0.4) R(c, hx2 + 3, hy - 6, 3, 3, 0, '#ffd98a');
+    tresD({ tp: 'longe', nome: 'vale' }, () => {
+      // o vale lá embaixo: campos, rio e uma cidade pequenininha
+      c.fillStyle = mix('#8fbd76', '#163e3c', n);
+      c.fillRect(L, 188, Wd, 400);
+      camada(0.8, 150, (x, i) => {
+        const y = 196 + hx(i) * 30;
+        Pt(c, mix(['#a6cc7a', '#d9cf7a', '#7fb268'][m3(i)], '#163e3c', n), [
+          'M',
+          x,
+          y,
+          'L',
+          x + 96,
+          y - 4,
+          'L',
+          x + 118,
+          y + 12,
+          'L',
+          x + 18,
+          y + 17,
+          'Z',
+        ]);
+      });
+      // cercas-vivas entre os campos e a sombra das nuvens passando
+      camada(0.8, 150, (x, i) => {
+        const y = 196 + hx(i) * 30,
+          cor = mix('#5f9a5a', '#12383a', n);
+        for (let j = 0; j < 6; j++) O(c, x + 18 + j * 19, y + 17 - j * 0.9, 4.4, cor, 3);
+        if (hx(i + 6) < 0.4) for (let j = 0; j < 4; j++) O(c, x + j * 5, y + j * 4.4, 4, cor, 3);
+      });
+      for (let i = 0; i < 3; i++) {
+        const x = L + ((((i * 420 + T * 9 - cam * 0.2) % (Wd + 400)) + Wd + 400) % (Wd + 400)) - 200;
+        O(c, x, 214 + i * 9, 110 + i * 30, '#0b2a2a1c', 12 + i * 3);
       }
-      R(c, X + 62, 174, 8, 22, 1, cor);
-      Pt(c, tl, ['M', X + 60, 174, 'L', X + 66, 162, 'L', X + 72, 174, 'Z']);
-      R(c, X + 40, 191, 6, 6, 1, mix('#f6b93b', '#6a5a2a', n));
+      // a estradinha que desce para o vale, com um carro pequeno subindo
+      const via = (x) => 224 + 5 * Math.sin((x - cam * 0.8) * 0.004 + 2);
+      c.strokeStyle = mix('#d9cdb4', '#3a4a48', n);
+      c.lineWidth = 3;
+      c.beginPath();
+      for (let x = L; x <= L + Wd + 12; x += 12) x == L ? c.moveTo(x, via(x)) : c.lineTo(x, via(x));
+      c.stroke();
+      {
+        const x = L + ((((T * 14 - cam * 0.2) % (Wd + 60)) + Wd + 60) % (Wd + 60)) - 30;
+        R(c, x - 5, via(x) - 5, 10, 5, 2, mix('#d8432f', '#5a2a30', n * 0.6));
+        if (n > 0.4) O(c, x + 6, via(x) - 2, 2, '#ffe9a8');
+      }
+      const rio = (x, o) => 205 + o + 6 * Math.sin((x - cam * 0.8) * 0.006 + o * 0.2);
+      c.fillStyle = mix('#a3d7de', '#2a6070', n);
+      c.beginPath();
+      c.moveTo(L, rio(L, 0));
+      for (let x = L; x <= L + Wd + 14; x += 14) c.lineTo(x, rio(x, 0));
+      for (let x = L + Wd + 14; x >= L; x -= 14) c.lineTo(x, rio(x, 9));
+      c.fill();
+      camada(0.8, 1000, (x) => {
+        const X = x + 300,
+          cor = mix('#f3ede2', '#35505a', n),
+          tl = mix('#c96a4a', '#3a3238', n);
+        for (let i = 0; i < 9; i++) {
+          const hx2 = X + i * 15 - (i % 2) * 4,
+            hy = 197 - (i % 3) * 3;
+          R(c, hx2, hy - 8, 11, 8, 1, cor);
+          Pt(c, tl, ['M', hx2 - 2, hy - 8, 'L', hx2 + 5.5, hy - 14, 'L', hx2 + 13, hy - 8, 'Z']);
+          if (n > 0.4) R(c, hx2 + 3, hy - 6, 3, 3, 0, '#ffd98a');
+        }
+        R(c, X + 62, 174, 8, 22, 1, cor);
+        Pt(c, tl, ['M', X + 60, 174, 'L', X + 66, 162, 'L', X + 72, 174, 'Z']);
+        R(c, X + 40, 191, 6, 6, 1, mix('#f6b93b', '#6a5a2a', n));
+      });
     });
     // gavião
     {
@@ -2643,24 +2649,32 @@ SC.mirante = {
         a = Math.sin(T * 0.6) * 2;
       Ln(c, 2.4, mix('#4a3a30', '#1a2226', n), x - 15, y - 4 + a, x - 4, y, x, y + 2, x + 4, y, x + 15, y - 4 - a);
     }
-    // encosta de cá: as copas dos pinheiros sobem até o deque
-    morro(0.5, 236, 14, mix('#3f7a58', '#12383a', n), 7);
-    camada(0.5, 72, (x, i) => {
-      if (hx(i + 3) < 0.78) arv(x, crista(x, 0.5, 236, 14, 7, 0.0075, 0.019) + 34, 0.75 + hx(i) * 0.5, n, 1);
+    tresD({ tp: 'longe', nome: 'encosta' }, () => {
+      // encosta de cá: as copas dos pinheiros sobem até o deque
+      morro(0.5, 236, 14, mix('#3f7a58', '#12383a', n), 7);
+      camada(0.5, 72, (x, i) => {
+        if (hx(i + 3) < 0.78) arv(x, crista(x, 0.5, 236, 14, 7, 0.0075, 0.019) + 34, 0.75 + hx(i) * 0.5, n, 1);
+      });
     });
-    // deque de madeira
-    c.fillStyle = mix('#4a3f38', '#161c1e', n);
-    c.fillRect(L, FL + 21, Wd, 900);
-    for (let x = -48; x < 800; x += 112) {
-      R(c, x, FL + 21, 10, 300, 0, mad2);
-      Ln(c, 6, mad2, x + 5, FL + 120, x + 117, FL + 26);
+    if (!c.eh3) {
+      // deque de madeira
+      c.fillStyle = mix('#4a3f38', '#161c1e', n);
+      c.fillRect(L, FL + 21, Wd, 900);
+      for (let x = -48; x < 800; x += 112) {
+        R(c, x, FL + 21, 10, 300, 0, mad2);
+        Ln(c, 6, mad2, x + 5, FL + 120, x + 117, FL + 26);
+      }
     }
-    for (let x = -40; x < 790; x += 56) R(c, x, FL - 50, 5, 50, 1, mad2);
-    R(c, -60, FL - 53, 880, 6, 2, mad2);
-    R(c, -60, FL - 29, 880, 3, 1, mad2);
-    R(c, -60, FL, 880, 17, 0, mad);
-    for (let x = -52; x < 820; x += 27) Ln(c, 1, '#00000026', x, FL, x - 5, FL + 17);
-    R(c, -60, FL + 17, 880, 5, 0, mad2);
+    tresD({ zf: 0.16, d: 0.09, pe: 1 }, () => {
+      for (let x = -40; x < 790; x += 56) R(c, x, FL - 50, 5, 50, 1, mad2);
+      R(c, -60, FL - 53, 880, 6, 2, mad2);
+      R(c, -60, FL - 29, 880, 3, 1, mad2);
+    });
+    if (!c.eh3) {
+      R(c, -60, FL, 880, 17, 0, mad);
+      for (let x = -52; x < 820; x += 27) Ln(c, 1, '#00000026', x, FL, x - 5, FL + 17);
+      R(c, -60, FL + 17, 880, 5, 0, mad2);
+    }
     // placa para a estrada
     R(c, 14, FL - 88, 5, 88, 1, mad2);
     R(c, -8, FL - 110, 92, 26, 5, mix('#0f6b68', '#0c3a40', n * 0.6));
@@ -2702,60 +2716,80 @@ SC.praia = {
       mad = mix('#9a6a44', '#2c2a2c', n * 0.8),
       mad2 = mix('#5b3a2e', '#22201f', n * 0.8);
     ceu(n, 50);
-    c.fillStyle = grad(hz, FL, mix('#2f86ad', '#0c3044', n), mix('#8fdbd9', '#1d5a66', n));
-    c.fillRect(L, hz, Wd, 500);
-    camada(0.975, 760, (x, i) => {
-      const w = 90 + hx(i) * 80;
-      Pt(c, mix('#6fa58f', '#1a4852', n), [
-        'M',
-        x - w,
-        hz + 1,
-        'Q',
-        x - w * 0.3,
-        hz - 34 - hx(i + 3) * 20,
-        x + w * 0.2,
-        hz - 14,
-        'Q',
-        x + w * 0.7,
-        hz - 22,
-        x + w,
-        hz + 1,
-        'Z',
-      ]);
-    });
-    for (let i = 0; i < 30; i++) {
-      const x = L + ((((i * 97 + T * 7 - cam * 0.1) % Wd) + Wd) % Wd),
-        y = hz + 6 + ((i * 37) % 64);
-      Ln(c, 1.4, '#ffffff55', x, y, x + 10 + (i % 3) * 6, y);
+    if (c.eh3) {
+      // mar de verdade até o horizonte, com a espuma indo e vindo na areia
+      const v = Math.sin(T * 0.7) * 0.16;
+      M3.piso({ x: -9000, w: 19000, z0: -260, z1: -1.5 + v, mar: 1, m: ['reboco', 2, 0.6, 1, '#1f7f98'] });
+      M3.piso({ x: -9000, w: 19000, z0: -3.4 + v, z1: -1.5 + v, mar: 1, m: ['reboco', 2, 0.6, 1, '#4fb3ae'] });
+      for (const [z, l] of [
+        [-1.56 + v, 0.13],
+        [-2.5 + Math.sin(T * 0.6 + 1) * 0.3, 0.07],
+        [-4.4 + Math.sin(T * 0.5 + 2) * 0.4, 0.07],
+      ])
+        M3.piso({ x: -9000, w: 19000, z0: z, z1: z + l, liso: 1, m: ['reboco', 1.2, 0.5, 0.2, '#ffffff'] });
+    } else {
+      c.fillStyle = grad(hz, FL, mix('#2f86ad', '#0c3044', n), mix('#8fdbd9', '#1d5a66', n));
+      c.fillRect(L, hz, Wd, 500);
     }
-    camada(0.9, 820, (x, i) => {
-      const y = hz + 22 + hx(i) * 22 + Math.sin(T * 1.2 + i) * 1.5;
-      Pt(c, mix('#fff6e6', '#9db4ba', n), ['M', x, y - 34, 'L', x + 18, y - 4, 'L', x, y - 4, 'Z']);
-      Pt(c, mix('#f0921e', '#8a6a4a', n), ['M', x - 2, y - 27, 'L', x - 13, y - 4, 'L', x - 2, y - 4, 'Z']);
-      R(c, x - 16, y - 3, 36, 6, [0, 0, 7, 7], mix('#7b4a2f', '#2a3034', n));
+    tresD({ tp: 'longe', nome: 'ilha', lin: hz }, () => {
+      camada(0.975, 760, (x, i) => {
+        const w = 90 + hx(i) * 80;
+        Pt(c, mix('#6fa58f', '#1a4852', n), [
+          'M',
+          x - w,
+          hz + 1,
+          'Q',
+          x - w * 0.3,
+          hz - 34 - hx(i + 3) * 20,
+          x + w * 0.2,
+          hz - 14,
+          'Q',
+          x + w * 0.7,
+          hz - 22,
+          x + w,
+          hz + 1,
+          'Z',
+        ]);
+      });
     });
-    for (let k = 0; k < 3; k++) {
-      c.strokeStyle = '#ffffff' + (n > 0.5 ? '44' : ['66', '99', 'dd'][k]);
-      c.lineWidth = 2 + k * 0.5;
-      c.beginPath();
-      for (let x = L; x <= L + Wd + 12; x += 12) {
-        const y = FL - 42 + k * 12 + 3 * Math.sin((x - cam * (0.3 - k * 0.1)) * 0.02 + T * (1.3 + k * 0.2) + k * 2);
-        x == L ? c.moveTo(x, y) : c.lineTo(x, y);
+    if (!c.eh3)
+      for (let i = 0; i < 30; i++) {
+        const x = L + ((((i * 97 + T * 7 - cam * 0.1) % Wd) + Wd) % Wd),
+          y = hz + 6 + ((i * 37) % 64);
+        Ln(c, 1.4, '#ffffff55', x, y, x + 10 + (i % 3) * 6, y);
       }
-      c.stroke();
+    tresD({ tp: 'longe', nome: 'barcos', lin: hz }, () => {
+      camada(0.9, 820, (x, i) => {
+        const y = hz + 22 + hx(i) * 22 + Math.sin(T * 1.2 + i) * 1.5;
+        Pt(c, mix('#fff6e6', '#9db4ba', n), ['M', x, y - 34, 'L', x + 18, y - 4, 'L', x, y - 4, 'Z']);
+        Pt(c, mix('#f0921e', '#8a6a4a', n), ['M', x - 2, y - 27, 'L', x - 13, y - 4, 'L', x - 2, y - 4, 'Z']);
+        R(c, x - 16, y - 3, 36, 6, [0, 0, 7, 7], mix('#7b4a2f', '#2a3034', n));
+      });
+    });
+    if (!c.eh3) {
+      for (let k = 0; k < 3; k++) {
+        c.strokeStyle = '#ffffff' + (n > 0.5 ? '44' : ['66', '99', 'dd'][k]);
+        c.lineWidth = 2 + k * 0.5;
+        c.beginPath();
+        for (let x = L; x <= L + Wd + 12; x += 12) {
+          const y = FL - 42 + k * 12 + 3 * Math.sin((x - cam * (0.3 - k * 0.1)) * 0.02 + T * (1.3 + k * 0.2) + k * 2);
+          x == L ? c.moveTo(x, y) : c.lineTo(x, y);
+        }
+        c.stroke();
+      }
+      // areia
+      const beira = (x) => FL - 13 - 3 * Math.sin(x * 0.011) + 2 * Math.sin(T * 1.1 + x * 0.004);
+      c.fillStyle = mix('#d9c690', '#34443f', n);
+      c.beginPath();
+      c.moveTo(L, 900);
+      for (let x = L; x <= L + Wd + 12; x += 12) c.lineTo(x, beira(x));
+      c.lineTo(L + Wd + 12, 900);
+      c.fill();
+      c.fillStyle = mix('#ecdcae', '#3a4a48', n);
+      c.fillRect(L, FL - 4, Wd, 900);
+      for (let i = Math.floor(L / 34); i * 34 < L + Wd; i++)
+        O(c, i * 34 + ((i * 13) % 17), FL + 22 + hx(i) * 120, 5 + hx(i + 4) * 6, '#00000010', 1.6);
     }
-    // areia
-    const beira = (x) => FL - 13 - 3 * Math.sin(x * 0.011) + 2 * Math.sin(T * 1.1 + x * 0.004);
-    c.fillStyle = mix('#d9c690', '#34443f', n);
-    c.beginPath();
-    c.moveTo(L, 900);
-    for (let x = L; x <= L + Wd + 12; x += 12) c.lineTo(x, beira(x));
-    c.lineTo(L + Wd + 12, 900);
-    c.fill();
-    c.fillStyle = mix('#ecdcae', '#3a4a48', n);
-    c.fillRect(L, FL - 4, Wd, 900);
-    for (let i = Math.floor(L / 34); i * 34 < L + Wd; i++)
-      O(c, i * 34 + ((i * 13) % 17), FL + 22 + hx(i) * 120, 5 + hx(i + 4) * 6, '#00000010', 1.6);
     // passarela que vem da estrada
     R(c, -60, FL - 5, 150, 8, 2, mad);
     for (let x = -50; x < 90; x += 22) Ln(c, 1, '#00000030', x, FL - 5, x, FL + 3);
@@ -2812,6 +2846,7 @@ SC.praia = {
   frente() {
     const n = nightK(S.t),
       x0 = 742 + Math.sin(T * 0.9) * 16;
+    if (c.eh3) return M3.piso({ x: x0, w: 2000, z0: -1.6, z1: 9, mar: 1, m: ['reboco', 2, 0.6, 1, '#4fb3ae'] });
     c.fillStyle = mix('#8fdbd9', '#1d5a66', n) + 'c8';
     c.beginPath();
     c.moveTo(x0, FL + 3);

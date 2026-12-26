@@ -2255,6 +2255,20 @@ function redeQuintal(n) {
 function esquinaRua(x, n, nome, tur) {
   const as = mix('#6b727c', '#16383f', n),
     pl = mix('#8d949c', '#2f5560', n);
+  if (c.eh3) {
+    // no visual novo a avenida é chão de verdade, indo embora entre as casas
+    M3.piso({ x: x - 58, w: 116, z0: -46, z1: 2.4, m: ['mosaico', 1.9, 0.9, 0.7, '#c2a884'] });
+    M3.piso({ x: x - 44, w: 88, z0: -46, z1: 2.5, m: ['asfalto', 2.4, 0.8, 0.9, '#484b56'] });
+    tresD({ tp: 'chao' }, () => {
+      for (let i = 0; i < 8; i++) R(c, x - 42 + i * 11, FL + 34, 7, 116, 0, '#e9e4d4');
+    });
+    tresD({ zf: 0.6, d: 0.1, pe: 1 }, () => {
+      R(c, x + 37, FL - 146, 3, 150, 1, pl);
+      placaAzul(x - 7.5, FL - 132, 90, nome, 10);
+      if (tur) placaTur(x - 7.5, FL - 107, 90, tur, 9.4);
+    });
+    return;
+  }
   Pt(c, as, ['M', x - 46, FL - 8, 'L', x + 46, FL - 8, 'L', x + 15, FL - 78, 'L', x - 15, FL - 78, 'Z']);
   Pt(c, mix('#d9c3a3', '#2f5a60', n), [
     'M',
@@ -2619,7 +2633,7 @@ function largoMatriz(n) {
           1,
           mix(i % 2 ? '#d6cab0' : '#e9e0cc', '#2f5560', n * 0.8),
         );
-      if (n > 0.3) glow(560, y0 - 150, 200, '#ffe2a044', n);
+      if (n > 0.3) glow(560, y0 - (c.eh3 ? 90 : 150), c.eh3 ? 110 : 200, '#ffe2a044', n);
     }
     // mastro com a bandeira da cidade: azul, com a cruz amarela e vermelha
     if (vis(668, 60)) {
@@ -3851,49 +3865,61 @@ const SC = {
       trecho(RUA.ponte - 1640, () => {
         // ponte
         if (vis(1640, 260)) {
-          const wa = mix('#58ae92', '#0f3f42', n);
-          c.fillStyle = grad(FL - 90, FL - 8, mix('#9ad8bd', '#18564f', n), wa);
-          c.fillRect(1420, FL - 84, 440, 76);
-          c.fillStyle = wa;
-          c.fillRect(1420, FL + 84, 440, 900);
-          for (let i = 0; i < 26; i++) {
-            const y = i < 9 ? FL - 78 + i * 8 : FL + 96 + (i - 9) * 22;
-            Ln(
-              c,
-              1.6,
-              '#ffffff44',
-              1440 + ((i * 83) % 380) + Math.sin(T + i) * 6,
-              y,
-              1462 + ((i * 83) % 380) + Math.sin(T + i) * 6,
-              y,
-            );
+          const agua3 = c.eh3 && { x: 1420, w: 440, mar: 1, m: ['reboco', 2, 0.6, 1, '#2f7f74'] };
+          if (agua3) {
+            M3.piso({ ...agua3, z0: -7, z1: -0.3 });
+            M3.piso({ ...agua3, z0: 5.4, z1: 9.4 });
+          } else {
+            const wa = mix('#58ae92', '#0f3f42', n);
+            c.fillStyle = grad(FL - 90, FL - 8, mix('#9ad8bd', '#18564f', n), wa);
+            c.fillRect(1420, FL - 84, 440, 76);
+            c.fillStyle = wa;
+            c.fillRect(1420, FL + 84, 440, 900);
+            for (let i = 0; i < 26; i++) {
+              const y = i < 9 ? FL - 78 + i * 8 : FL + 96 + (i - 9) * 22;
+              Ln(
+                c,
+                1.6,
+                '#ffffff44',
+                1440 + ((i * 83) % 380) + Math.sin(T + i) * 6,
+                y,
+                1462 + ((i * 83) % 380) + Math.sin(T + i) * 6,
+                y,
+              );
+            }
           }
           // capivaras atravessando o Rio Verde: a mãe na frente, o filhote atrás
           if (n < 0.6 && !chuva()) {
             const kx = 1462 + ((T * 9) % 360),
               ky = FL - 60 + Math.sin(T * 1.3) * 1.2,
               br = '#8a6240';
+            c.save();
             c.globalAlpha = cl(Math.min(kx - 1462, 1822 - kx) / 30, 0, 1);
-            for (const [dx, z] of [
-              [0, 1],
-              [-27, 0.62],
-            ]) {
-              Ln(c, 1, '#ffffff77', kx + dx - 11 * z, ky + 3 * z, kx + dx - 24 * z, ky + 5 * z);
-              O(c, kx + dx, ky, 10 * z, br, 4.4 * z);
-              O(c, kx + dx + 9 * z, ky - 2.6 * z, 5.2 * z, br, 3.7 * z);
-              O(c, kx + dx + 6.6 * z, ky - 5.8 * z, 1.4 * z, '#6b4a30');
-              O(c, kx + dx + 11 * z, ky - 3.4 * z, 0.75 * z, '#1c1412');
-            }
-            c.globalAlpha = 1;
+            if (c.eh3) c.translate(0, 58);
+            tresD({ zf: -2.2, d: 0.06, nome: 'capivara' }, () => {
+              for (const [dx, z] of [
+                [0, 1],
+                [-27, 0.62],
+              ]) {
+                Ln(c, 1, '#ffffff77', kx + dx - 11 * z, ky + 3 * z, kx + dx - 24 * z, ky + 5 * z);
+                O(c, kx + dx, ky, 10 * z, br, 4.4 * z);
+                O(c, kx + dx + 9 * z, ky - 2.6 * z, 5.2 * z, br, 3.7 * z);
+                O(c, kx + dx + 6.6 * z, ky - 5.8 * z, 1.4 * z, '#6b4a30');
+                O(c, kx + dx + 11 * z, ky - 3.4 * z, 0.75 * z, '#1c1412');
+              }
+            });
+            c.restore();
           }
           // Ponte dos Boiadeiros, de 1924: guarda-corpo de concreto, balaústres torneados e os postes de ferro
           const pc = mix('#ebe4d2', '#2c4f58', n * 0.85),
             pc2 = mix('#cfc6b0', '#23434c', n * 0.85);
-          for (let i = 0; i < 64; i++) R(c, 1421 + i * 6.9, FL - 38, 3.4, 30, 1.6, pc);
-          for (let i = 0; i <= 8; i++) R(c, 1414 + i * 55.6, FL - 48, 9, 42, 1, pc2);
-          R(c, 1412, FL - 46, 456, 6, 2, pc);
-          R(c, 1412, FL - 12, 456, 5, 1, pc2);
-          R(c, 1410, FL + 76, 460, 14, 2, mix('#a98f70', '#28474e', n));
+          tresD({ zf: 0.24, d: 0.2, pe: 1 }, () => {
+            for (let i = 0; i < 64; i++) R(c, 1421 + i * 6.9, FL - 38, 3.4, 30, 1.6, pc);
+            for (let i = 0; i <= 8; i++) R(c, 1414 + i * 55.6, FL - 48, 9, 42, 1, pc2);
+            R(c, 1412, FL - 46, 456, 6, 2, pc);
+            R(c, 1412, FL - 12, 456, 5, 1, pc2);
+          });
+          if (!c.eh3) R(c, 1410, FL + 76, 460, 14, 2, mix('#a98f70', '#28474e', n));
           for (const x of [1528, 1752]) {
             R(c, x - 1.5, FL - 122, 3, 78, 1, '#2b2320');
             R(c, x - 5, FL - 124, 10, 3, 1, '#2b2320');
@@ -3961,40 +3987,50 @@ const SC = {
           {
             const v = c.fillStyle,
               v2 = mix('#74b06c', '#184d45', n);
-            c.save();
-            c.beginPath();
-            c.rect(L, -900, V, 900 + FL - 6);
-            c.clip();
-            for (let i = 0; i < 8; i++) O(c, 3100 + i * 130, FL - 6, 115, i % 2 ? v : v2, 64 + (i % 3) * 18);
-            c.restore();
+            tresD({ zf: -7.4, d: 0.5, nome: 'mata' }, () => {
+              c.save();
+              c.beginPath();
+              c.rect(L, -900, V, 900 + FL - 6);
+              c.clip();
+              for (let i = 0; i < 8; i++) O(c, 3100 + i * 130, FL - 6, 115, i % 2 ? v : v2, 64 + (i % 3) * 18);
+              c.restore();
+            });
           }
-          c.fillStyle = gr;
-          c.fillRect(3000, FL - 26, 1500, 24);
-          c.fillStyle = grad(FL - 64, FL - 16, mix('#a8dbe0', '#1b5663', n), mix('#5fb0bd', '#123f4b', n));
-          c.beginPath();
-          c.ellipse(3560, FL - 38, 250, 26, 0, 0, 7);
-          c.fill();
-          for (let i = 0; i < 9; i++)
-            Ln(
-              c,
-              1.5,
-              '#ffffff55',
-              3370 + i * 42 + Math.sin(T + i) * 5,
-              FL - 50 + (i % 4) * 7,
-              3388 + i * 42 + Math.sin(T + i) * 5,
-              FL - 50 + (i % 4) * 7,
-            );
+          if (c.eh3) {
+            M3.piso({ x: 2996, w: 1500, z0: -9, z1: 0.55, m: ['grama', 1.4, 1.2, 0.3, '#5f9a48'] });
+            M3.piso({ x: 3290, w: 540, z0: -5.4, z1: -0.7, oval: 1, m: ['reboco', 2, 0.4, 0.3, '#c9b083'] });
+            M3.piso({ x: 3305, w: 510, z0: -5.2, z1: -0.85, oval: 1, mar: 1, m: ['reboco', 2, 0.6, 1, '#2f8a92'] });
+          } else {
+            c.fillStyle = gr;
+            c.fillRect(3000, FL - 26, 1500, 24);
+            c.fillStyle = grad(FL - 64, FL - 16, mix('#a8dbe0', '#1b5663', n), mix('#5fb0bd', '#123f4b', n));
+            c.beginPath();
+            c.ellipse(3560, FL - 38, 250, 26, 0, 0, 7);
+            c.fill();
+            for (let i = 0; i < 9; i++)
+              Ln(
+                c,
+                1.5,
+                '#ffffff55',
+                3370 + i * 42 + Math.sin(T + i) * 5,
+                FL - 50 + (i % 4) * 7,
+                3388 + i * 42 + Math.sin(T + i) * 5,
+                FL - 50 + (i % 4) * 7,
+              );
+          }
           c.fillStyle = mix('#e8d3a6', '#3a6460', n);
           c.fillRect(3000, FL - 6, 1500, 28);
-          for (let i = 0; i < 60; i++)
+          for (let i = 0; i < (c.eh3 ? 0 : 60); i++)
             Ln(c, 1.6, mix('#5e9f60', '#12403a', n), 3006 + i * 16, FL - 5, 3008 + i * 16, FL - 11 - ((i * 7) % 5));
           for (let i = 0; i < 3; i++) {
             const x = 3480 + i * 52 + Math.sin(T * 0.4 + i * 2) * 22,
-              y = FL - 36 + i * 5;
-            O(c, x, y, 10, '#fff', 6);
-            O(c, x + 9, y - 8, 4.5, '#fff');
-            Ln(c, 2.5, '#f0921e', x + 13, y - 8, x + 16, y - 7.5);
-            O(c, x + 10, y - 9, 0.9, '#2b2320');
+              y = c.eh3 ? FL - 5 : FL - 36 + i * 5;
+            tresD({ zf: -2.4 + i * 0.5, d: 0.08, nome: 'pato' }, () => {
+              O(c, x, y, 10, '#fff', 6);
+              O(c, x + 9, y - 8, 4.5, '#fff');
+              Ln(c, 2.5, '#f0921e', x + 13, y - 8, x + 16, y - 7.5);
+              O(c, x + 10, y - 9, 0.9, '#2b2320');
+            });
           }
           for (const x of [3122, 3246]) tree(x, 1.1, n);
           tree(3872, 0.9, n);
@@ -4030,22 +4066,24 @@ const SC = {
               vai = pa >= 0 ? Math.sin(pa * Math.PI) : 0,
               px = 3650 + Math.sin(T * 0.5) * 5 * (1 - vai) - vai * 80,
               py = pa >= 0 ? Math.sin(T * 5) * 0.8 - vai * 9 : 0;
-            c.save();
-            c.translate(px, py);
-            c.scale(pa >= 0 && pa < 0.5 ? -1 : 1, 1);
-            if (pa >= 0) {
-              // a esteira na água
-              for (let i = 1; i < 4; i++)
-                Ln(c, 1.4, '#ffffff66', -22 - i * 9, FL - 23 + Math.sin(T * 6 + i) * 0.8, -28 - i * 9, FL - 23);
-              person(c, 'teo', -5, FL - 28, 0.44, { sit: 1, f: 1, mood: 1, air: 1 });
-            }
-            R(c, -20, FL - 34, 42, 12, [2, 2, 9, 9], '#f6b93b');
-            Ln(c, 5, '#fff', 16, FL - 34, 18, FL - 54, 22, FL - 56);
-            O(c, 20, FL - 57, 5, '#fff');
-            Ln(c, 3, '#f0921e', 24, FL - 57, 29, FL - 56);
-            c.restore();
+            tresD({ zf: -1.1, d: 0.5, pe: 1, nome: 'cisne' }, () => {
+              c.save();
+              c.translate(px, py + (c.eh3 ? 20 : 0));
+              c.scale(pa >= 0 && pa < 0.5 ? -1 : 1, 1);
+              if (pa >= 0) {
+                // a esteira na água
+                for (let i = 1; i < 4; i++)
+                  Ln(c, 1.4, '#ffffff66', -22 - i * 9, FL - 23 + Math.sin(T * 6 + i) * 0.8, -28 - i * 9, FL - 23);
+                person(c, 'teo', -5, FL - 28, 0.44, { sit: 1, f: 1, mood: 1, air: 1 });
+              }
+              R(c, -20, FL - 34, 42, 12, [2, 2, 9, 9], '#f6b93b');
+              Ln(c, 5, '#fff', 16, FL - 34, 18, FL - 54, 22, FL - 56);
+              O(c, 20, FL - 57, 5, '#fff');
+              Ln(c, 3, '#f0921e', 24, FL - 57, 29, FL - 56);
+              c.restore();
+            });
           }
-          R(c, 3630, FL - 16, 60, 5, 1, '#7b4a2f');
+          tresD({ zf: -0.1, d: 0.8, pe: 1 }, () => R(c, 3630, c.eh3 ? FL - 8 : FL - 16, 60, 5, 1, '#7b4a2f'));
           // placa de divisa, com os três corações
           R(c, 3966, FL - 100, 4, 96, 1, mix('#6b727c', '#1d3a44', n));
           placaAzul(3968, FL - 110, 112, 'Três Corações', 10.5, 1);
@@ -5004,13 +5042,26 @@ const SC = {
         V = vw + 40,
         md = mix('#8a5a3c', '#3a2c2a', n * 0.5),
         me = mix('#6b4329', '#2c2220', n * 0.5);
-      c.fillStyle = mix('#e6f0f4', '#5d7884', n * 0.7);
-      c.fillRect(L, -900, V, FL + 900);
-      c.fillStyle = grad(-320, FL - 60, '#0c2a3855', '#0c2a3800');
-      c.fillRect(L, -900, V, FL + 840);
-      // barrado azul e friso
-      R(c, L, FL - 64, V, 64, 0, mix('#bcd9e6', '#46626e', n * 0.7));
-      R(c, L, FL - 67, V, 4, 0, mix('#ffffff', '#8aa3ad', n * 0.7));
+      if (c.eh3)
+        M3.sala({
+          larg: 800,
+          par: '#dfe9ee',
+          base: '#a9cbdc',
+          chao: '#efeade',
+          escuro: '#2f343c',
+          xad: 0.42,
+          tr: '#ffffff',
+          tipo: 'xadrez',
+        });
+      else {
+        c.fillStyle = mix('#e6f0f4', '#5d7884', n * 0.7);
+        c.fillRect(L, -900, V, FL + 900);
+        c.fillStyle = grad(-320, FL - 60, '#0c2a3855', '#0c2a3800');
+        c.fillRect(L, -900, V, FL + 840);
+        // barrado azul e friso
+        R(c, L, FL - 64, V, 64, 0, mix('#bcd9e6', '#46626e', n * 0.7));
+        R(c, L, FL - 67, V, 4, 0, mix('#ffffff', '#8aa3ad', n * 0.7));
+      }
       // rosácea sobre o altar e os vitrais da nave
       const VT = [
         ['#d8432f', '#f6b93b', '#3c6fb0', '#f6c62e'],
@@ -5068,9 +5119,11 @@ const SC = {
       R(c, 20, FL - 143, 14, 143, [28, 0, 0, 0], me);
       R(c, 62, FL - 143, 14, 143, [0, 28, 0, 0], me);
       // piso xadrez
-      xadrez(L, V, FL - 6, mix('#f3efe4', '#55707a', n * 0.7), mix('#33383f', '#18262c', n * 0.7));
-      c.fillStyle = '#0000001c';
-      c.fillRect(L, FL - 6, V, 5);
+      if (!c.eh3) {
+        xadrez(L, V, FL - 6, mix('#f3efe4', '#55707a', n * 0.7), mix('#33383f', '#18262c', n * 0.7));
+        c.fillStyle = '#0000001c';
+        c.fillRect(L, FL - 6, V, 5);
+      }
       // a luz dos vitrais cai colorida no piso
       if (n < 0.55)
         [265, 415, 565].forEach((x, i) => {

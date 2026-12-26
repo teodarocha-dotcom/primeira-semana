@@ -126,6 +126,7 @@ const CORPO = (() => {
           if (!--n) break;
         }
       }
+      s.k3 = id;
       SPR.set(key, s);
     }
     g.drawImage(s, x, y, w, h);

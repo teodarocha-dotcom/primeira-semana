@@ -83,6 +83,10 @@ const M3 = (() => {
       this.grupo = null;
       this.luzes = [];
       this.fachos = [];
+      this.pisos = [];
+      this.astro = null;
+      this.mudo = 0;
+      this.salta = 0;
       this.sala = null;
     }
     poe(k, v) {
@@ -119,8 +123,9 @@ const M3 = (() => {
     }
     setTransform() {}
     getTransform() {
-      const [a, b, d, e, x, y] = this.m;
-      return { a, b, c: d, d: e, e: x, f: y };
+      const [a, b, d, e, x, y] = this.m,
+        k = this.dens || 1; // quem guarda imagem pronta usa isto para saber a nitidez
+      return { a: a * k, b: b * k, c: d * k, d: e * k, e: x, f: y };
     }
     v(x, y) {
       const b = this.b;
@@ -212,7 +217,9 @@ const M3 = (() => {
     }
     anota(t, p, bb) {
       if (!(bb[2] > bb[0] && bb[3] > bb[1]) || this.st.ga < 0.02) return;
+      if (this.mudo && !this.grupo) return;
       const o = { t, p, m: this.m, st: this.st, bb };
+      if (this.salta) o.pr = this.salta;
       this.grupo ? this.grupo.ops.push(o) : this.lista.push(o);
     }
     fill(p) {
@@ -369,6 +376,7 @@ const M3 = (() => {
         j(s.lw * 16);
       }
       if (o.p.s) j(num(o.p.s));
+      else if (o.t == 'i') j(num(o.p[0].k3 || 'img') + o.p[1] * 7);
       else
         for (const v of o.p)
           typeof v == 'number'
@@ -390,9 +398,22 @@ const M3 = (() => {
       banqueta: [1.42, 0.34],
       plant: [0.62, 0.4],
       violao: [0.4, 0.12],
+      poste: [1.12, 0.09],
+      orelhao: [0.9, 0.4],
+      bancoPraca: [1.0, 0.42],
+      floreira: [0.9, 0.4],
+      lampiao: [1.1, 0.1],
+      lanternaJardim: [0.9, 0.12],
+      fonte: [1.1, 0.9],
+      coreto: [1.2, 1.0],
+      barraca: [1.0, 0.8],
+      mesinha: [1.5, 0.5],
+      esquinaRua: [0.7, 0.1],
     },
     BICHOS = ['cat', 'gatoPreto', 'cadela', 'pipoca', 'carro', 'moto', 'motoMike'];
-  let embrulhou = 0;
+  let embrulhou = 0,
+    NK = 0;
+  const SALA = () => !(LUGAR[S.sc] || {}).fora;
   const comGrupo = (o, f) => {
     if (G.grupo) return f();
     G.grupo = Object.assign({ ops: [] }, o);
@@ -414,10 +435,183 @@ const M3 = (() => {
     troca('room', (v, [larg, par, base, chao, tr = '#fff6e6', tipo = 'taco']) => {
       G.sala = { larg, par, base, chao, tr, tipo };
     });
-    troca('bloco', (v, a) => a[6]());
     troca('faixas', (v, [id, y, h, q, faz, l = 384]) => {
-      for (let i = Math.floor((cam - 20) / l); i * l < cam + vw + 20; i++) faz(i * l, l);
+      const lg = /^morro|^casario/.test(id);
+      for (let i = Math.floor((cam - 20) / l); i * l < cam + vw + 20; i++)
+        lg
+          ? comGrupo({ tp: 'longe', nome: id + '_' + i, x0: i * l, l, cam: G.m[4] }, () => faz(i * l, l))
+          : faz(i * l, l);
     });
+    // céu, chão e fachadas da cidade
+    troca('fundoCidade', (v, a) => {
+      G.mudo = 1;
+      const r = v(...a);
+      G.mudo = 0;
+      return r;
+    });
+    troca('ceuAberto', (v, a) => {
+      G.mudo = 1;
+      v(...a);
+      G.mudo = 0;
+    });
+    troca('solLua', (v, [x, y]) => {
+      G.astro = [x, y];
+    });
+    troca('nuvem', (v, a) => comGrupo({ tp: 'nuvem', nome: 'nuvem' + a[3] }, () => v(...a)));
+    troca('chaoRua', () => {});
+    troca('bloquete', (v, a) => {
+      G.pisos.push({ x: a[0] + G.m[4], w: a[1], z0: -2, z1: 2.5, m: ['mosaico', 1.5, 0.9, 0.7, a[5] || '#d3c8b6'] });
+    });
+    troca('pousa', () => {});
+    troca('cercaBambu', (v, a) =>
+      comGrupo({ tp: 'fixa', nome: 'bambu', sol: 1, pe: 0, zf: -1.6, d: 0.06 }, () => v(...a)),
+    );
+    troca('chale', (v, a) =>
+      comGrupo({ tp: 'predio', nome: 'chale' + a[0], zf: 0.42, d: 0.42, fundo: 2.4 }, () => v(...a)),
+    );
+    troca('saoTome', () => {});
+    troca('calcadaoChao', () => {
+      // calçadão de parede a parede; dali em diante, a avenida com calçada e rua
+      G.pisos.push({ x: -600, w: CALC.av + 600, z0: -3, z1: 9, liso: 1, m: ['mosaico', 1.6, 0.9, 0.8, '#cbb799'] });
+      comGrupo({ tp: 'chao' }, () => {
+        for (let i = Math.floor((cam - 80) / 46); i * 46 < Math.min(cam + vw + 80, CALC.av - 20); i++)
+          for (const [d, e] of [
+            [20, 1],
+            [96, 1.7],
+          ])
+            Pt(c, '#a8452f', [
+              'M',
+              i * 46 + 23,
+              FL + d,
+              'L',
+              i * 46 + 35,
+              FL + d + 13 * e,
+              'L',
+              i * 46 + 23,
+              FL + d + 26 * e,
+              'L',
+              i * 46 + 11,
+              FL + d + 13 * e,
+              'Z',
+            ]);
+      });
+    });
+    troca('vitral', (v, a) => {
+      const cs = a[4],
+        k = Math.floor(a[0]) % 2;
+      G.luzes.push({
+        x: a[0],
+        y: a[1] - a[3] * 0.4,
+        r: 95,
+        cor: cs[k].slice(0, 7),
+        a: 0.34 * (1 - NK) + 0.05,
+        z: 0.9,
+        so: 1,
+      });
+      comGrupo({ tp: 'janela', d: 0.1, sem: 1 }, () => v(...a));
+    });
+    // à noite as cores continuam as de dia: quem escurece é a luz
+    troca('noite', (v, a) => a[0]);
+    troca('vidro', (v, a) => {
+      const [x, y, w, h, , ace] = a;
+      if (ace && !SALA() && NK > 0.3 && y + h > FL - 80 && w > 16) {
+        const m = G.m;
+        G.luzes.push({
+          x: m[0] * (x + w / 2) + m[4],
+          y: y + h / 2 + m[5],
+          r: 60 + w * 0.8,
+          cor: '#ffa64d',
+          a: 0.34 * NK,
+          z: 1.35,
+          so: 1,
+        });
+      }
+      v(...a);
+    });
+    troca('sky', (v, a) => {
+      G.semMix = 1;
+      const r = v(...a);
+      G.semMix = 0;
+      return r;
+    });
+    troca('mix', (v, a) => (!G.semMix && a[2] === NK ? a[0] : v(...a)));
+    const predio = (n, fundo, ex) =>
+      troca(n, (v, a) =>
+        comGrupo(
+          {
+            tp: 'predio',
+            nome: n + Math.round((typeof a[0] == 'number' ? a[0] : 0) + G.m[4]),
+            zf: 0.62,
+            d: 0.62,
+            fundo,
+            ...ex,
+          },
+          () => v(...a),
+        ),
+      );
+    for (const n of [
+      'shop',
+      'botecoFachada',
+      'culturaFachada',
+      'cafeFachada',
+      'armarinhoFachada',
+      'pousadaFachada',
+      'predioMural',
+      'queensFachada',
+      'lojaRua',
+    ])
+      predio(n, 3);
+    predio('muro', 0.2, { zf: 0.3, d: 0.3 });
+    predio('matriz', 5);
+    // as que são construção têm corpo; o resto do que a cena guarda pronto é peça solta
+    const BLOCOS = {
+      ppele: { tp: 'predio', zf: -1.4, d: 0.3, fundo: 1.5 },
+      bocacalc: { zf: -0.05, d: 0.05 },
+      bocaluz: { zf: 0.5, d: 0.14, pe: 1 },
+      estatua: { zf: 1.0, d: 0.74, pe: 1 },
+    };
+    troca('bloco', (v, a) =>
+      SALA()
+        ? a[6]()
+        : comGrupo(
+            {
+              tp: 'predio',
+              nome: a[0],
+              zf: 0.62,
+              d: 0.62,
+              fundo: 3,
+              sol: 1,
+              ...(BLOCOS[a[0]] ? { tp: 'fixa', fundo: 0, ...BLOCOS[a[0]] } : 0),
+            },
+            a[6],
+          ),
+    );
+    // quanto cada pedaço da fachada sai da parede, em metros
+    for (const [n, k] of [
+      ['toldo', 0.6],
+      ['letreiro', 0.16],
+      ['telhado', 0.34],
+      ['janela', 0.07],
+      ['door', 0.08],
+    ])
+      troca(n, (v, a) => {
+        const s = G.salta;
+        G.salta = k;
+        v(...a);
+        G.salta = s;
+      });
+    for (const [n, z] of [
+      ['arvore', 0.95],
+      ['palmeira', 0.95],
+      ['pinho', 0.8],
+      ['coqueiro', 0.8],
+      ['ipe', 0.95],
+      ['moita', 0.7],
+      ['mato', 0.6],
+    ])
+      troca(n, (v, a) =>
+        SALA() ? v(...a) : comGrupo({ tp: 'bicho', nome: n + Math.round(a[0] + G.m[4]), y: FL, z }, () => v(...a)),
+      );
     troca('cobre', () => {});
     troca('glow', (v, [x, y, r, cor, a = 1]) => {
       if (a <= 0.01) return;
@@ -460,6 +654,56 @@ const M3 = (() => {
   /* ---------- ajustes de cada lugar ---------- */
   // par/base/chao: [material, metros por repetição, relevo, brilho]; alto: altura do teto; clima: luz do ambiente
   const LUGAR = {
+    street: {
+      fora: 1,
+      alto: 12,
+      calc: ['mosaico', 1.9, 0.9, 0.7, '#c2a884'],
+      rua: ['asfalto', 2.4, 0.8, 0.9, '#484b56'],
+    },
+    praca: {
+      fora: 1,
+      alto: 12,
+      calc: ['mosaico', 1.6, 0.9, 0.7, '#c9b596'],
+      rua: ['asfalto', 2.4, 0.8, 0.9, '#484b56'],
+    },
+    feira: {
+      fora: 1,
+      alto: 12,
+      calc: ['mosaico', 1.9, 0.9, 0.7, '#c2a884'],
+      rua: ['asfalto', 2.4, 0.8, 0.9, '#484b56'],
+    },
+    pousada: {
+      fora: 1,
+      plano: 1,
+      soNoite: 1,
+      alto: 12,
+      calc: ['ladrilho', 3.1, 1.1, 0.7, '#cdb987'],
+      // luzes do quintal, só à noite: recepção, chalés, varal do deck
+      extra: [
+        [306, 2.2, 1.3, 9, 5.8, 2.6],
+        [600, 2, 1.4, 6, 3.8, 1.8],
+        [905, 2.3, 1.7, 10, 6.4, 3],
+        [1000, 2.3, 1.7, 9, 5.8, 2.7],
+      ],
+    },
+    mirante: { fora: 1, plano: 1, z0: -0.05, alto: 12, calc: ['tabua', 1.6, 1, 0.75, '#8a6242'] },
+    praia: { fora: 1, plano: 1, alto: 12, calc: ['grama', 1.1, 0.35, 0.35, '#d8bc88'] },
+    cafeserra: { chao: ['tabua', 1.6, 1, 0.7], alto: 3.2 },
+    matriz: {
+      alto: 5.7,
+      hb: 0.92,
+      chao: ['marmore', 1.6, 0.4, 0.62],
+      soNoite: 1,
+      extra: [
+        [265, 1.2, 0.95, 9, 4.8, 1.8, [1.3, '#ffb35c', 0.35]],
+        [415, 3.6, 1.8, 10, 6.6, 3.4],
+        [715, 1.7, 1.3, 14, 9, 4.2, [2.2, '#ffc27a', 0.3]],
+        [100, 2.6, 1.8, 7, 4.6, 2.4],
+      ],
+      par: ['reboco', 3.6, 0.2, 0.4],
+      base: ['reboco', 3, 0.2, 0.5],
+      amb: [0.13, 0.15, 0.32],
+    },
     home: { chao: ['tabua', 1.7, 0.8, 0.72], alto: 3.3, amb: [0.1, 0.11, 0.26], z: [[915, 1088, 0.44, 0.4, 1]] },
     caps: { alto: 3.5, vista: [1010, 1240, 2.7] },
     cafe: { alto: 3.9 },
@@ -507,14 +751,22 @@ const M3 = (() => {
     if (b[3] > a[3]) a[3] = b[3];
   };
   const FAIXA = 1.9; // onde o Téo anda, em metros da parede
-  const zGente = (y) => cl(FAIXA + (y - (FL + 9)) * 0.046, 0.55, 5.5);
+  const ZG = (y) => {
+    const d = y - FL;
+    return d <= 48 ? 1.9 + (d - 9) / 30 : 3.2 + (d - 48) / 50;
+  };
+  const zGente = (y) => (SALA() ? cl(FAIXA + (y - (FL + 9)) * 0.046, 0.55, 5.5) : cl(ZG(y), 0.5, 5.6));
   const sombra2d = (o) => {
     // sombras e clarões pintados na cena velha: a luz nova faz o serviço
     const f = o.t == 's' || o.t == 'S' ? o.st.ss : o.st.fs;
     if (o.t == 'x') return false;
     const l = o.bb[2] - o.bb[0],
       a = o.bb[3] - o.bb[1];
-    if (typeof f != 'string') return !!(f.p && f.p.every((q) => /^#(1a1020|101820)/.test(q[1])));
+    if (typeof f != 'string')
+      return !!(
+        f.p &&
+        (f.p.every((q) => /^#(1a1020|101820)/.test(q[1])) || f.p.every((q) => q[1].length > 7 && alfa(q[1]) < 0.3))
+      );
     if (/^#(1a1020|0c0a10|000000)/.test(f) && f.length > 7 && alfa(f) < 0.5) return true;
     return (alfa(f) * o.st.ga < 0.2 && a > 60) || o.st.go == 'multiply';
   };
@@ -529,7 +781,8 @@ const M3 = (() => {
       const bb = [1e9, 1e9, -1e9, -1e9],
         l = ops.filter((q) => !sombra2d(q));
       for (const q of l) junta(bb, q.bb);
-      bb[1] = Math.max(bb[1], teto);
+      if (o.tp != 'longe' && o.tp != 'nuvem') bb[1] = Math.max(bb[1], teto);
+      else if (o.tp == 'longe') bb[3] = Math.min(bb[3], (o.lin || FL) + 40);
       if (l.length && bb[3] > bb[1]) itens.push({ ops: l, bb, n: i, ...o });
     };
     const vt = L.vista;
@@ -571,18 +824,23 @@ const M3 = (() => {
         chao.ops.push(...e.ops);
         continue;
       }
+      if (e.tp == 'longe' || e.tp == 'nuvem') {
+        poe(e.ops, { tp: e.tp, nome: e.nome, lin: e.lin, fixo: 1, sol: 1, zf: -9, d: 0.1 });
+        continue;
+      }
       if (e.tp == 'bicho') {
         const bb = [1e9, 1e9, -1e9, -1e9],
           l = e.ops.filter((q) => !sombra2d(q));
         for (const q of l) junta(bb, q.bb);
-        if (l.length) gente3.push({ ...e, ops: l, n: i, z: zGente(e.y), bb });
+        if (l.length) gente3.push({ ...e, ops: l, n: i, z: e.z ?? zGente(e.y), bb });
         continue;
       }
       if (e.tp) {
         const pe = e.pe ?? e.tp == 'movel';
         poe(e.ops, {
           fixo: 1,
-          sol: e.sol,
+          sol: e.sol || e.tp == 'predio',
+          fundo: e.fundo,
           pe,
           tp: e.tp,
           nome: e.nome,
@@ -596,8 +854,8 @@ const M3 = (() => {
       const b = e.bb,
         w = b[2] - b[0],
         h = b[3] - b[1];
-      if ((w > 700 && h > 90) || b[3] < teto) continue; // teto e paredões de cor lisa: a sala nova já tem os dela
-      if (b[1] > FL - 5) {
+      if ((w > 700 && h > 90) || b[3] < teto || h > 560) continue; // teto e paredões de cor lisa: a sala nova já tem os dela
+      if (b[1] > FL - (L.fora ? 9 : 5)) {
         chao.ops.push(e);
         continue;
       }
@@ -623,7 +881,7 @@ const M3 = (() => {
       q.n = i;
       junta(q.bb, b);
     }
-    for (const q of itens) q.bb[1] = Math.max(q.bb[1], teto);
+    for (const q of itens) if (q.tp != 'longe' && q.tp != 'nuvem') q.bb[1] = Math.max(q.bb[1], teto);
     // profundidade de cada um: na ordem em que a cena pinta, quem vem depois fica na frente
     const tudo = [...itens, ...gente3].sort((a, b) => a.n - b.n),
       antes = [];
@@ -669,12 +927,40 @@ const M3 = (() => {
             if (o.eh && o.n < q.n && cruza(o.bb, q.bb, -5)) q.zf = Math.max(q.zf, o.z + 0.1 + Math.min(q.d, 0.3));
           }
       }
+      if (q.tp == 'predio')
+        for (const o of antes)
+          if (!o.eh && !o.tp && cruza(o.bb, q.bb) && o.bb[3] - o.bb[1] > 100) o.zf = Math.min(o.zf, -0.4);
       antes.push(Object.assign(q, { eh }));
     }
     const x0 = cam - vw * 0.3 - 40,
       x1 = cam + vw * 1.3 + 40,
       perto3 = (q) => q.bb[2] > x0 && q.bb[0] < x1;
-    return { itens: itens.filter(perto3), chao, gente: gente3.filter(perto3), sala: G.sala, luzes: G.luzes };
+    // peça comprida vai em pedaços: nitidez boa e só se refaz o pedaço que mudou
+    const LP3 = 300;
+    for (let k = itens.length - 1; k >= 0; k--) {
+      const q = itens[k];
+      if (q.bb[2] - q.bb[0] < 460 || q.tp == 'longe') continue;
+      const mg = 14 + (q.fundo || 0) * 22,
+        l = [];
+      for (let a = Math.floor(q.bb[0] / LP3); a * LP3 < q.bb[2]; a++) {
+        const A = Math.max(q.bb[0], a * LP3),
+          B = Math.min(q.bb[2], (a + 1) * LP3),
+          bb = [Math.max(q.bb[0], A - mg), q.bb[1], Math.min(q.bb[2], B + mg), q.bb[3]],
+          ops = q.ops.filter((o) => cruza(o.bb, bb));
+        if (ops.length)
+          l.push({ ...q, ops, bb, pd: a, lim: [A <= q.bb[0] ? -1e4 : A / UN, B >= q.bb[2] ? 1e4 : B / UN] });
+      }
+      itens.splice(k, 1, ...l);
+    }
+    return {
+      itens: itens.filter(perto3),
+      chao,
+      pisos: G.pisos,
+      astro: G.astro,
+      gente: gente3.filter(perto3),
+      sala: G.sala,
+      luzes: G.luzes,
+    };
   }
 
   /* ---------- folhas: o desenho vira textura (cor de um lado, espessura e relevo do outro) ---------- */
@@ -722,8 +1008,10 @@ const M3 = (() => {
     g.globalAlpha = 1;
     g.clearRect(0, 0, w, h);
   };
+  const ACV = (f) => S.sc != 'matriz' || (typeof f == 'string' && f != '#ffffff');
   const ACESA = (f) => {
     // janela acesa, lâmpada, letreiro de luz: cor quente e bem clara
+    if (f && f.p) f = f.p[0][1];
     if (typeof f != 'string' || f.length < 7) return 0;
     const [r, g, b] = hex(f);
     return r > 0.95 && g > 0.78 && b < 0.82 && r - b > 0.12 ? 1 : 0;
@@ -794,18 +1082,25 @@ const M3 = (() => {
       const lw = o.bb[2] - o.bb[0],
         lh = o.bb[3] - o.bb[1],
         dep =
-          o.t == 'x'
-            ? 0
-            : r
-              ? Math.min(1, (s.lw * 1.2) / D)
-              : q.pe
-                ? lw > 26
-                  ? 1
-                  : cl((lw * 1.05) / D, 0.1, 1)
-                : lw > 24 && lh < 14
-                  ? 1
-                  : cl(4 / D, 0, 1),
-        em = q.tp == 'janela' && s.cl ? 215 : noite3 > 0.05 && ACESA(cor) ? Math.round(255 * noite3) : 0;
+          q.tp == 'predio'
+            ? Math.min(1, (o.pr || (r ? 0.02 : 0.03)) / q.d)
+            : o.t == 'x'
+              ? 0
+              : r
+                ? Math.min(1, (s.lw * 1.2) / D)
+                : q.pe
+                  ? lw > 26
+                    ? 1
+                    : cl((lw * 1.05) / D, 0.1, 1)
+                  : lw > 24 && lh < 14
+                    ? 1
+                    : cl(4 / D, 0, 1),
+        em =
+          q.tp == 'janela' && q.nome != 'vista' && (s.cl || S.sc == 'matriz') && ACV(cor)
+            ? 215
+            : noite3 > 0.05 && ACESA(cor)
+              ? Math.round(255 * noite3)
+              : 0;
       gp.globalCompositeOperation = 'lighten';
       if (dep || em) risca2(B2, o, `rgb(${Math.round(dep * 255)},0,${em})`);
       if (o.t != 'x' && !em) {
@@ -870,8 +1165,8 @@ vec3 grade(vec3 s){s*=mix(1.12,.92,dia);float l=dot(s,vec3(.3,.6,.1));s=mix(s,s*
 vec3 fim(vec3 s){vec2 q=(gl_FragCoord.xy/tela-.5)*vec2(.85,1.02);s*=mix(1.-dot(q,q)*mix(.85,.4,dia),1.,esp);return s*tinta+(fract(sin(dot(gl_FragCoord.xy,vec2(12.98,78.2)))*43758.5)-.5)*.014;}`,
     LUZ3 = `
 uniform vec3 P[${NL}],C[${NL}],amb,bate,olho;uniform int nl,nj;uniform vec4 jan[4];uniform vec3 sol,solC;uniform sampler2D SC,SP;uniform float cx3;
-vec4 smC(vec3 w){return texture(SC,vec2((w.x-cx3)/12.+.5,(w.z+.2)/8.2));}
-vec4 smP(vec3 w){return texture(SP,vec2((w.x-cx3)/13.+.5,(w.y+.2)/4.4));}
+vec4 smC(vec3 w){vec2 u=vec2((w.x-cx3)/12.+.5,(w.z+.2)/8.2),m=step(abs(u-.5),vec2(.495));return texture(SC,u)*m.x*m.y;}
+vec4 smP(vec3 w){vec2 u=vec2((w.x-cx3)/13.+.5,(w.y+.2)/4.4),m=step(abs(u-.5),vec2(.495));return texture(SP,u)*m.x*m.y;}
 float solar(vec3 w){if(sol.z>-.01)return 0.;float t=w.z/-sol.z,s=0.;vec2 q=w.xy+sol.xy*t;float e=.015+.03*t;for(int i=0;i<4;i++){if(i>=nj)break;vec4 j=jan[i];vec2 a=smoothstep(j.xy-e,j.xy+e,q)*(1.-smoothstep(j.zw-e,j.zw+e,q));vec2 m=vec2((j.x+j.z)*.5,mix(j.y,j.w,.58));vec2 b=smoothstep(vec2(.012),vec2(.03)+e,abs(q-m));s=max(s,a.x*a.y*b.x*b.y);}return s*step(.02,w.z);}
 vec3 ilumina(vec3 b,vec3 w,vec3 N,float br,vec3 sh,float ao){vec3 V=normalize(olho-w),s=mix(bate,amb,.5+.5*N.y)*ao,e=vec3(0.);float po=mix(5.,150.,br*br);
 for(int i=0;i<${NL};i++){if(i>=nl)break;vec3 L=P[i]-w;float d2=dot(L,L);L*=inversesqrt(d2);float k=1./(d2+.3);if(i<3)k*=1.-sh[i];if(i>=nl-2)k*=.42;float n=max(0.,dot(N,L));s+=C[i]*k*(n*.9+.1)*.33;vec3 h=normalize(L+V);e+=C[i]*k*n*pow(max(0.,dot(N,h)),po)*(po+8.)*.012*br;}
@@ -883,50 +1178,74 @@ precision highp float;precision highp int;
     // paredes, chão e teto: material que se repete, com relevo e brilho de verdade
     plano: [
       `layout(location=0) in vec2 p;uniform mat4 M;uniform vec3 o,u,v;out vec3 w;void main(){w=o+u*(p.x+.5)+v*p.y;gl_Position=M*vec4(w,1.);}`,
-      `in vec3 w;out vec4 o;${COM}uniform sampler2D A,B,D,E;uniform int tipo;uniform vec4 ma,mb;uniform vec3 ca,cb,ct;uniform float hb,alto,larg,temE,temD;uniform vec4 cr;${GRADE}${LUZ3}${FIM}
+      `in vec3 w;out vec4 o;${COM}uniform sampler2D A,B,D,E;uniform int tipo;uniform vec4 ma,mb;uniform vec3 ca,cb,ct;uniform float hb,alto,larg,temE,temD,umid,agua,tt;uniform vec4 ov;uniform vec3 cx2;uniform float xad;uniform vec4 cr;${GRADE}${LUZ3}${FIM}
 vec3 rel(sampler2D t,vec2 u,float k){vec2 e=vec2(1.4/512.);float x=texture(t,u+vec2(e.x,0.)).g-texture(t,u-vec2(e.x,0.)).g,y=texture(t,u+vec2(0.,e.y)).g-texture(t,u-vec2(0.,e.y)).g;return normalize(vec3(-vec2(x,y)*k*2.6,1.));}
-void main(){if(esp>.5&&w.y<.0)discard;vec2 q=tipo==1||tipo==2?w.xz:tipo==3?w.zy:w.xy;vec3 m,n,b;float br,ao=1.,co=1.;vec3 sh=vec3(0.);
+void main(){if(esp>.5&&w.y<-.01)discard;if(ov.z>0.){vec2 q=(w.xz-ov.xy)/ov.zw;if(dot(q,q)>1.)discard;}bool ch=tipo==1||tipo==4||tipo==6;vec2 q=ch||tipo==2?w.xz:tipo==3?w.zy:w.xy;vec3 m,n,b;float br,ao=1.,co=1.;vec3 sh=vec3(0.);
 bool baixo=(tipo==0||tipo==3)&&w.y<hb;
 if(baixo){vec2 u=q/mb.x;m=texture(B,u).rgb;n=rel(B,u,mb.y);b=cb*pow(m.r*2.,mb.w);br=m.b*mb.z;}else{vec2 u=q/ma.x;m=texture(A,u).rgb;n=rel(A,u,ma.y);b=ca*pow(m.r*2.,ma.w);br=m.b*ma.z;}
-br=clamp(br,0.,.95);
+br=clamp(br,0.,.95);float poc=0.;if(tipo==1&&xad>.01){vec2 k=w.xz/xad,f=abs(fract(k)-.5);if(mod(floor(k.x)+floor(k.y),2.)>.5)b=cx2*pow(m.r*2.,1.5);b*=mix(1.,.55,smoothstep(.485,.5,max(f.x,f.y)));}
+if(tipo==4||tipo==6){float pz=texture(B,w.xz/7.3+.13).b*.6+texture(B,w.xz/2.9).b*.4;poc=smoothstep(mix(.72,.5,umid),mix(.82,.6,umid),pz)*umid;if(tipo==4&&w.z>2.5&&agua>-.5){b=ct;n=normalize(vec3(0.,(w.z-2.57)*5.,1.));br=.35;}
+if(tipo==6){float fx=(1.-smoothstep(.028,.045,abs(w.z-4.35)))*step(fract(w.x/3.4),.5);b=mix(b,vec3(.62,.6,.5)*(.5+m.r),fx*.8);}
+b*=mix(1.,.55,poc);n=mix(n,vec3(0.,0.,1.),poc);br=mix(br*mix(.22,1.,umid),.97,poc);}
+if(agua>.5){vec2 u=w.xz/vec2(3.4,1.5);n=normalize(rel(B,u+vec2(tt*.02,tt*.013),1.6)+rel(B,u*1.7-vec2(tt*.017,0.),1.2)+vec3(0.,0.,.6));b=ca;br=mix(.62,.42,dia);}
+if(tipo==5){b=ct*.72;br=.1;}
 if((tipo==0||tipo==3)&&hb>0.){float f=(w.y-hb)/.065,r=w.y/.1,k=(alto-w.y)/.09;if(f>0.&&f<1.){b=ct;n=normalize(vec3(0.,(f-.5)*2.2,.8));br=.4;}else if(r<1.){b=ct*.8;n=normalize(vec3(0.,smoothstep(.75,1.,r)*1.4,.9));br=.4;}else if(k<1.&&k>0.){b=ct;n=normalize(vec3(0.,-(1.-k)*1.6,.8));br=.3;}
 ao*=1.-.4*exp(-max(0.,hb-w.y)*24.)*step(w.y,hb);}
-if(tipo==1&&temD>.5){vec2 u=vec2(w.x*${UN}-cr.x,${FL}.+(w.z-.5)*11.6-cr.y)/cr.zw;if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.){vec4 d=texture(D,u);b=mix(b,pow(d.rgb/max(d.a,.01),vec3(2.2)),d.a);br*=1.-d.a*.9;}}
-vec3 N=tipo==1?vec3(n.x,n.z,n.y):tipo==2?vec3(n.x,-n.z,n.y):tipo==3?vec3(w.x<larg*.5?n.z:-n.z,n.y,n.x):n;
+if(ch&&temD>.5){float dy=tipo==1?(w.z-.5)*11.6:w.z<3.2?9.+(w.z-1.9)*30.:48.+(w.z-3.2)*50.;vec2 u=vec2(w.x*${UN}-cr.x,${FL}.+dy-cr.y)/cr.zw;if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.){vec4 d=texture(D,u);b=mix(b,pow(d.rgb/max(d.a,.01),vec3(2.2)),d.a);br*=1.-d.a*.9;}}
+vec3 N=ch?vec3(n.x,n.z,n.y):tipo==2?vec3(n.x,-n.z,n.y):tipo==3?vec3(w.x<larg*.5?n.z:-n.z,n.y,n.x):n;
 if(tipo==1){vec4 s=smC(w);sh=s.rgb;co*=1.-.62*s.a;ao*=1.-.5*exp(-w.z*3.2);}
+else if(ch){vec4 s=smC(w);sh=s.rgb;co*=1.-.62*s.a;if(tipo==4)ao*=w.z<0.?.55:1.-.42*exp(-w.z*2.6);else ao*=1.-.5*exp(-(w.z-2.6)*4.5);}
+else if(tipo==5)ao*=.6;
 else if(tipo==0){vec4 s=smP(w);sh=s.rgb;co*=1.-.5*s.a;ao*=(1.-.45*exp(-w.y*4.))*(1.-.4*exp(-(alto-w.y)*3.));}
 else if(tipo==3)ao*=(1.-.5*exp(-w.z*2.4))*(1.-.45*exp(-w.y*4.));else ao*=1.-.5*exp(-w.z*2.4);
-float bd=min(w.x,larg-w.x);if(tipo!=3)ao*=1.-.5*exp(-max(bd,0.)*2.6);
+float bd=min(w.x,larg-w.x);if(tipo<3)ao*=1.-.5*exp(-max(bd,0.)*2.6);
 vec3 s=ilumina(b,w,N,br,sh*.9,ao)*co;
-if(tipo==1&&temE>.5){vec2 t=gl_FragCoord.xy/tela;float ru=mix(.045,.0045,br);vec3 r=vec3(0.);float ws=0.;for(int i=-3;i<4;i++){float f=float(i)/3.,k=1.-abs(f)*.7;vec3 c=texture(E,t+n.xy*vec2(.028,.04)*(1.2-br)+vec2(f*f*sign(f)*ru*.3,f*ru)).rgb;r+=pow(c,vec3(2.2))*k*(1.+1.4*dot(c,c)*.3);ws+=k;}r/=ws;float cs=normalize(olho-w).y,fr=.045+.95*pow(1.-clamp(cs,0.,1.),3.);s+=r*fr*br*mix(1.7,1.05,dia)*mix(co,1.,.5);}
+if(ch&&temE>.5){vec2 t=gl_FragCoord.xy/tela;float ru=mix(.045,.0045,br);vec3 r=vec3(0.);float ws=0.;for(int i=-3;i<4;i++){float f=float(i)/3.,k=1.-abs(f)*.7;vec3 c=texture(E,t+n.xy*vec2(.028,.04)*(1.2-br)+vec2(f*f*sign(f)*ru*.3,f*ru)).rgb;r+=pow(c,vec3(2.2))*k*(1.+1.4*dot(c,c)*.3);ws+=k;}r/=ws;float cs=normalize(olho-w).y,fr=.045+.95*pow(1.-clamp(cs,0.,1.),3.);s+=r*fr*br*mix(1.7,1.05,dia)*mix(co,1.,.5);}
 o=vec4(fim(grade(s)),1.);}`,
     ],
     // móvel ou objeto: o desenho é a frente; o raio de cada ponto procura a lateral e o tampo na espessura da peça
     peca: [
-      `layout(location=0) in vec2 p;uniform mat4 M;uniform vec4 rt;uniform float zf,D;uniform vec3 olho;out vec3 w;void main(){float k=(olho.z-zf)/(olho.z-zf+D);vec2 a=rt.xy,b=rt.zw,c=olho.xy+(a-olho.xy)*k,d=olho.xy+(b-olho.xy)*k;w=vec3(mix(min(a,c),max(b,d),vec2(p.x+.5,p.y)),zf);gl_Position=M*vec4(w,1.);}`,
-      `in vec3 w;out vec4 o;${COM}uniform sampler2D c,Pf,MT,MG;uniform vec4 rt;uniform float zf,D,parede,temP,noi;${GRADE}${LUZ3}${FIM}
+      `layout(location=0) in vec2 p;uniform mat4 M;uniform vec4 rt;uniform vec2 lim;uniform float zf,D,fundo;uniform vec3 olho;out vec3 w;void main(){float k=(olho.z-zf)/(olho.z-zf+D+fundo);vec2 a=rt.xy,b=rt.zw,c=olho.xy+(a-olho.xy)*k,d=olho.xy+(b-olho.xy)*k;vec2 e=min(a,c),f=max(b,d);e.x=max(e.x,lim.x);f.x=min(f.x,lim.y);w=vec3(mix(e,f,vec2(p.x+.5,p.y)),zf);gl_Position=M*vec4(w,1.);}`,
+      `in vec3 w;out vec4 o;${COM}uniform sampler2D c,Pf,MT,MG;uniform vec4 rt;uniform float zf,D,parede,fundo;${GRADE}${LUZ3}${FIM}
 vec2 uv(vec2 q){return vec2((q.x-rt.x)/(rt.z-rt.x),1.-(q.y-rt.y)/(rt.w-rt.y));}
 float al(vec2 u,float l){return textureLod(c,u,l).a;}
 void main(){vec2 d=(w.xy-olho.xy)/(olho.z-zf);vec4 k=vec4(0.);float am=0.,t=0.,ant=0.;vec2 u=uv(w.xy);bool la=false;
-for(int i=0;i<15;i++){float ti=D*float(i)/14.;vec2 v=uv(w.xy+d*ti);if(v.x<0.||v.x>1.||v.y<0.||v.y>1.){ant=0.;continue;}vec4 s=i==0?texture(c,v):textureLod(c,v,.5);float a=s.a,dp=textureLod(Pf,v,0.).r,oc=parede>.5?step(D*(1.-dp)-.002,ti):step(abs(ti-D*.5),D*dp*.5+.002);a*=oc;if(a>am+.02){am=a;k=s;t=ti;u=v;la=i>0&&ant<.5;}ant=s.a;if(am>.92)break;}
+for(int i=0;i<15;i++){float ti=fundo>0.?(i<9?D*float(i)/8.:D+fundo*float(i-8)/6.):D*float(i)/14.;vec2 v=uv(w.xy+d*ti);if(v.x<0.||v.x>1.||v.y<0.||v.y>1.){ant=0.;continue;}vec4 s=i==0?texture(c,v):textureLod(c,v,.5);float a=s.a,dp=textureLod(Pf,v,0.).r,oc=ti>D+.001?step(.5,textureLod(c,v,4.).a):parede>.5?step(D*(1.-dp)-.002,ti):step(abs(ti-D*.5),D*dp*.5+.002);a*=oc;if(a>am+.02){am=a;k=s;t=ti;u=v;la=i>0&&ant<.5;}ant=s.a;if(am>.92)break;}
+if(la){float hi=t,lo=max(0.,t-(t>D+.001?fundo/6.:D/(fundo>0.?8.:14.)));for(int i=0;i<5;i++){float m=(lo+hi)*.5;if(texture(c,uv(w.xy+d*m)).a>.6)hi=m;else lo=m;}t=hi;vec4 s=textureLod(c,uv(w.xy+d*t),.5);if(s.a>.5){k=s;u=uv(w.xy+d*t);}}
 if(am<.05)discard;vec3 h=w+vec3(d*t,-t);if(esp>.5&&h.y<0.)discard;
 vec2 e=1./vec2(textureSize(c,0));vec4 pf=texture(Pf,u);vec3 b=pow(k.rgb/max(k.a,.01),vec3(2.2));vec3 N;
 if(la){vec2 g=vec2(al(u-vec2(e.x*4.,0.),1.5)-al(u+vec2(e.x*4.,0.),1.5),al(u+vec2(0.,e.y*4.),1.5)-al(u-vec2(0.,e.y*4.),1.5));N=normalize(vec3(g+vec2(0.,.001),.12));b*=.9;}
 else{vec2 f=1./vec2(textureSize(Pf,0)),g=vec2(textureLod(Pf,u-vec2(f.x,0.),0.).g-textureLod(Pf,u+vec2(f.x,0.),0.).g,textureLod(Pf,u+vec2(0.,f.y),0.).g-textureLod(Pf,u-vec2(0.,f.y),0.).g)*5.;vec2 e2=e*3.;g+=vec2(al(u-vec2(e2.x,0.),1.4)-al(u+vec2(e2.x,0.),1.4),al(u+vec2(0.,e2.y),1.4)-al(u-vec2(0.,e2.y),1.4))*-.0+vec2(al(u-vec2(e2.x,0.),1.)-al(u+vec2(e2.x,0.),1.),al(u+vec2(0.,e2.y),1.)-al(u-vec2(0.,e2.y),1.))*.55;N=normalize(vec3(g,1.));}
 // veio de madeira no que é marrom, grão fino no resto
 float ma=smoothstep(.02,.12,b.r-b.b)*step(b.b,b.g+.01)*(1.-smoothstep(.2,.34,b.g))*smoothstep(1.35,1.9,b.r/max(b.g,.01));vec2 q=la&&abs(N.y)>.6?vec2(h.x,h.z*3.):h.xy;b*=mix(mix(1.,texture(MG,q*1.3).r*2.,.35),pow(texture(MT,q.yx*vec2(1.1,.8)).r*2.,1.1),ma*.85);
-float ao=(1.-.42*exp(-max(h.y,0.)*5.)*(1.-parede))*mix(1.,.62,t/D*(1.-parede));float em=pf.b*(la?0.:1.);
-vec3 s=ilumina(b,h,N,mix(.24,.42,ma),vec3(0.),ao);s=mix(s,b*(mix(2.4,1.15,dia)+1.6*b),em);o=vec4(fim(grade(s)),1.)*smoothstep(.08,.6,am);}`,
+float ao=(1.-.42*exp(-max(h.y,0.)*5.)*(1.-parede))*mix(1.,.62,t/D*(1.-parede))*(fundo>0.&&t>D+.01?.7:1.);float em=pf.b*(la?0.:1.);
+vec3 s=ilumina(b,h,N,mix(.24,.42,ma),fundo>0.&&!la?smP(h).rgb*.8:vec3(0.),ao);s=mix(s,b*(mix(vec3(2.3,1.9,1.35),vec3(1.15),dia)+1.4*b),em);o=vec4(fim(grade(s)),1.)*smoothstep(.08,.6,am);}`,
     ],
     // gente e bichos: volume tirado da silhueta
     gente: [
       `layout(location=0) in vec2 p;uniform mat4 M;uniform vec4 rt;uniform float zf;out vec2 u;out vec3 w;void main(){u=vec2(p.x+.5,1.-p.y);w=vec3(mix(rt.xy,rt.zw,vec2(p.x+.5,p.y)),zf);gl_Position=M*vec4(w,1.);}`,
-      `in vec2 u;in vec3 w;out vec4 o;${COM}uniform sampler2D c;uniform float vol;${GRADE}${LUZ3}${FIM}
+      `in vec2 u;in vec3 w;out vec4 o;${COM}uniform sampler2D c;uniform float vol,vej;${GRADE}${LUZ3}${FIM}
 float al(vec2 p,float l){return textureLod(c,p,l).a;}
 void main(){vec4 a=texture(c,u);if(a.a<.04||(esp>.5&&w.y<.0))discard;vec2 e=1./vec2(textureSize(c,0)),g,d=e*7.;g=vec2(al(u-vec2(d.x,0.),3.)-al(u+vec2(d.x,0.),3.),al(u+vec2(0.,d.y),3.)-al(u-vec2(0.,d.y),3.))*.75;d=e*20.;g+=vec2(al(u-vec2(d.x,0.),4.4)-al(u+vec2(d.x,0.),4.4),al(u+vec2(0.,d.y),4.4)-al(u-vec2(0.,d.y),4.4))*.8;
 vec3 N=normalize(vec3(g*vol,.62)),s=mix(bate,amb,.5+.5*N.y)*1.35,rim=vec3(0.);
 for(int i=0;i<${NL};i++){if(i>=nl)break;vec3 L=P[i]-w;float d2=dot(L,L);L/=sqrt(d2);vec3 k=C[i]/(d2+.35);float fr=smoothstep(-.75,.35,L.z),df=max(0.,(dot(N,normalize(vec3(L.xy,max(L.z,.12))))+.22)/1.22)*mix(.1,1.,fr);s+=k*df*.33;float r=pow(1.-clamp(N.z,0.,1.),1.35);rim+=k*r*pow(max(0.,dot(normalize(N.xy+1e-4),normalize(L.xy+1e-4))),1.5)*mix(1.25,.25,fr);}
-s+=solC*solar(w)*.5;vec3 b=pow(a.rgb/max(a.a,.01),vec3(2.2));vec3 v=b*s+rim*mix(.32*b+.08,.12*b,dia);o=vec4(fim(grade(v))*a.a,a.a);}`,
+s+=solC*solar(w)*.5;vec3 b=pow(a.rgb/max(a.a,.01),vec3(2.2));vec3 v=b*s+rim*mix(.32*b+.08,.12*b,dia);o=vec4(fim(grade(v))*a.a,a.a)*vej;}`,
+    ],
+    // o céu: degradê, estrelas, lua ou sol
+    ceu: [
+      `layout(location=0) in vec2 p;void main(){gl_Position=vec4(p.x*2.,p.y*2.-1.,0.,1.);}`,
+      `out vec4 o;${COM}uniform vec3 c0,c1,c2,ast;uniform float yh,t,noi,nub;${FIM}
+float hs(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}
+void main(){vec2 q=vec2(gl_FragCoord.x,tela.y-gl_FragCoord.y);if(esp>.5)q.y=2.*yh-q.y;float v=clamp((yh-q.y)/yh,0.,1.);vec3 s=mix(c1,c0,pow(v,.62));s=mix(s,c2,exp(-v*7.)*.75);
+float px=tela.x/390.;if(noi>.05){vec2 g=q/(17.*px),c=floor(g);float h=hs(c);if(h>.9){vec2 m=c+.2+.6*vec2(hs(c+3.),hs(c+7.));float d=length(g-m)*17.;s+=vec3(.8,.88,1.)*smoothstep(1.5,.2,d/(.5+h*1.1-.6))*(.55+.45*sin(t*1.7+h*90.))*noi*(1.-nub)*smoothstep(0.,.3,v);}}
+if(ast.z>0.){float d=length(q-ast.xy)/ast.z;if(noi>.5){float cr=0.;for(int i=0;i<5;i++){vec2 a=vec2(hs(vec2(float(i),2.)),hs(vec2(float(i),5.)))*1.3-.65;cr+=smoothstep(.28,.1,length((q-ast.xy)/ast.z-a))*.1;}s+=vec3(.42,.5,.85)*exp(-max(d-1.,0.)*.75)*.42;s=mix(s,vec3(1.08,1.08,1.02)-cr,smoothstep(1.03,.95,d));}else{s+=vec3(1.,.82,.5)*exp(-max(d-1.,0.)*.55)*.42;s=mix(s,vec3(1.3,1.22,1.),smoothstep(1.12,.86,d));}}
+o=vec4(fim(s),1.);}`,
+    ],
+    // morros, casario e nuvens: longe demais para ter lado, a névoa separa um plano do outro
+    longe: [
+      `layout(location=0) in vec2 p;uniform vec4 rp;out vec2 u;void main(){u=vec2(p.x+.5,1.-p.y);gl_Position=vec4(mix(rp.xy,rp.zw,vec2(p.x+.5,p.y)),0.,1.);}`,
+      `in vec2 u;out vec4 o;${COM}uniform sampler2D c;uniform vec3 nev,sl;uniform float k,noi;${FIM}
+void main(){vec4 a=texture(c,u);if(a.a<.02)discard;vec3 b=a.rgb/max(a.a,.01);float em=smoothstep(.12,.3,b.r-b.b)*smoothstep(.72,.9,b.r)*noi;b=mix(b,(b*.72+.12)*sl,noi);b=mix(b,nev,k);b=mix(b,vec3(1.,.8,.46),em*.95);o=vec4(fim(b)*a.a,a.a);}`,
     ],
     // sombras: a silhueta projetada pela lâmpada no chão (pl 0) ou na parede (pl 1); tp 3 é o contato
     sombra: [
@@ -1049,8 +1368,11 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+.2*k)/8.2)*2.-k,0.,k):vec4(((g
     K.W = w;
     K.H = h;
     K.F = Math.max(h * 0.95, w * 0.86);
+    // na moto, a câmera recua junto com ele para o meio da rua
+    const zq = !SALA() && P.r ? 3.2 : FAIXA;
+    K.fx = K.fx == null || calm || cam < -9e3 ? zq : K.fx + (zq - K.fx) * 0.08;
     const dl = K.F / (KZ * UN);
-    K.zc = FAIXA + dl;
+    K.zc = K.fx + dl;
     K.cx = (cam + vw / 2) / UN;
     K.yh = KY + (FL + 9) * KZ - (OLHO * K.F) / dl;
     K.d = d;
@@ -1113,29 +1435,47 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+.2*k)/8.2)*2.-k,0.,k):vec4(((g
           g.a * (pend ? 0.75 : 0.62),
         ]);
       if (g.r < 34) continue;
-      const f = (pend ? 36 : 19) * (0.4 + 0.6 * n) * g.a * Math.pow(g.r / 100, 1.2);
+      const f = Math.min(
+        L.fora ? 12 : 99,
+        (pend ? 36 : L.fora ? 22 : 19) * (0.4 + 0.6 * n) * g.a * Math.pow(g.r / 100, 1.2),
+      );
       l.push({ p: [x, y - (pend ? 0.05 : 0), z], c: cor.map((v) => (v / m) * f), f: f / 6, pend });
     }
-    for (const [x, y, z, r, v, b, h] of L.extra || []) {
+    for (let [x, y, z, r, v, b, h] of L.extra || []) {
+      if (L.soNoite) ((r *= n), (v *= n), (b *= n));
       l.push({ p: [x / UN, y, z], c: [r, v, b], f: Math.max(r, v, b) / 6, ex: 1 });
-      if (h) halos.push([x / UN, y, z, h[0], h[1], h[2]]);
+      if (h) halos.push([x / UN, y, z, h[0], h[1], h[2] * (L.soNoite ? n : 1)]);
+    }
+    if (L.fora) {
+      // sol (ou lua): tão longe que a luz chega paralela; no fim da tarde ele desce e esquenta
+      const h = cl((S.t - 420) / 700, 0, 1),
+        ba = cl((S.t - 900) / 200, 0, 1),
+        p = n > 0.5 ? [K.cx - 26, 60, 52] : [K.cx + 46 - 92 * h, 62 - 34 * ba, 46],
+        d2 = (p[0] - K.cx) ** 2 + p[1] ** 2 + p[2] ** 2,
+        f = chuva() ? 0.35 : 1,
+        dg = Math.abs(n - 0.5) * 2; // no anoitecer, um apaga antes de o outro acender
+      l.push({
+        p,
+        c: (n > 0.5 ? [0.32, 0.46, 1.15] : [4.7, 4.25 - 1.5 * ba, 3.4 - 2.2 * ba]).map((v) => v * d2 * f * dg),
+        f: 1e6,
+      });
     }
     // cores vindas de quem olha: uma quente de um lado, uma fria do outro, para o rosto nunca apagar
     const cx = K.cx;
     const dia3 = 1 - n;
     const fixas = [
-      { p: [cx - 2.2, 2.6, 6.4], c: [11, 6.4, 3.6].map((v) => v * (0.62 + dia3 * 0.5)) },
-      { p: [cx + 2.6, 2.9, 6.6], c: [2.4, 3.6, 8.2].map((v) => v * (0.85 + dia3 * 0.35)) },
+      { p: [cx - 2.2, 2.6, K.fx + 4.5], c: [11, 6.4, 3.6].map((v) => v * (0.62 + dia3 * 0.5)) },
+      { p: [cx + 2.6, 2.9, K.fx + 4.7], c: [2.4, 3.6, 8.2].map((v) => v * (0.85 + dia3 * 0.35)) },
     ];
     // as três que fazem sombra: as mais fortes perto do meio da tela
-    const peso = (q) => q.f * Math.exp(-Math.pow((q.p[0] - cx) / 2.6, 2));
+    const peso = (q) => (q.f > 1e5 ? 1e6 : q.f * Math.exp(-Math.pow((q.p[0] - cx) / 2.6, 2)));
     l.sort((a, b) => peso(b) - peso(a));
     const som3 = l.slice(0, 3);
     const l2 = [
       ...som3,
       ...l
         .slice(3)
-        .filter((q) => Math.abs(q.p[0] - cx) < 7)
+        .filter((q) => q.f > 1e5 || Math.abs(q.p[0] - cx) < 7)
         .slice(0, NL - 5),
     ];
     while (l2.length < 3) l2.push({ p: [cx, 9, 3], c: [0, 0, 0], nula: 1 });
@@ -1146,7 +1486,8 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+.2*k)/8.2)*2.-k,0.,k):vec4(((g
       LP.set(q.p, i * 3);
       LC.set(q.c, i * 3);
     });
-    const mix3 = (a, b) => a.map((v, i) => v * n + b[i] * dia3),
+    const fo = L.fora,
+      mix3 = (a, b) => a.map((v, i) => v * n + b[i] * dia3),
       ch = chuva() ? 0.8 : 1;
     CL = {
       dia: dia3,
@@ -1155,12 +1496,12 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+.2*k)/8.2)*2.-k,0.,k):vec4(((g
       jan: jan.sort((a, b) => Math.abs(a[0] - cx) - Math.abs(b[0] - cx)).slice(0, 4),
       halos,
       amb: mix3(
-        L.amb || [0.13, 0.15, 0.29],
-        (L.ambD || [0.6, 0.62, 0.68]).map((v) => v * ch),
+        L.amb || (fo ? [0.12, 0.15, 0.36] : [0.13, 0.15, 0.29]),
+        (L.ambD || (fo ? [0.36, 0.45, 0.62] : [0.6, 0.62, 0.68])).map((v) => v * ch),
       ),
       bate: mix3(
-        L.bate || [0.1, 0.075, 0.12],
-        (L.bateD || [0.42, 0.38, 0.36]).map((v) => v * ch),
+        L.bate || (fo ? [0.09, 0.075, 0.15] : [0.1, 0.075, 0.12]),
+        (L.bateD || (fo ? [0.27, 0.24, 0.24] : [0.42, 0.38, 0.36])).map((v) => v * ch),
       ),
       sol: [-0.42, 0.72, -0.56],
       solC: chuva() ? [0, 0, 0] : [5.2, 4.3, 2.9].map((v) => v * cl(dia3 * 1.2 - 0.2, 0, 1)),
@@ -1199,7 +1540,8 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+.2*k)/8.2)*2.-k,0.,k):vec4(((g
     const pa = mt(L.par, ['reboco', 3.6, 0.32, 0.5]),
       pb = mt(L.base, ['lambri', 1.2, 0.9, 0.7]),
       ch = mt(L.chao, [
-        { taco: 'tabua', tabua: 'tabua', ladrilho: 'ladrilho', cimento: 'cimento' }[s.tipo] || 'tabua',
+        { xadrez: 'marmore', taco: 'tabua', tabua: 'tabua', ladrilho: 'ladrilho', cimento: 'cimento' }[s.tipo] ||
+          'tabua',
         s.tipo == 'ladrilho' ? 2 : 1.5,
         1,
         0.9,
@@ -1222,6 +1564,8 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+.2*k)/8.2)*2.-k,0.,k):vec4(((g
     gl.uniform1f(u('larg'), lg);
     gl.uniform1f(u('temE'), 0);
     gl.uniform1f(u('temD'), 0);
+    gl.uniform1f(u('xad'), s.xad || 0);
+    gl.uniform3fv(u('cx2'), hexL(s.escuro || '#33383f'));
     poe('ma', pa, 'A');
     poe('mb', pb, 'B');
     cor('ca', pa[4] || s.par);
@@ -1249,6 +1593,141 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+.2*k)/8.2)*2.-k,0.,k):vec4(((g
     }
     face(1, [0, 0, 0], [lg, 0, 0], [0, 0, zc]);
   }
+  function fora3(M, esp, w, h, ce) {
+    // céu primeiro, depois as camadas distantes na ordem em que a cena as pinta
+    let u = usa3('ceu');
+    const n = 1 - CL.dia,
+      ch = chuva(),
+      e = K.d,
+      S0 = (k, n0) => hex(k).map((v, i) => v * (1 - n) + n0[i] * n),
+      [a, b] = sky(S.t),
+      azul = (k, z, f) => {
+        const q = hex(k);
+        return (
+          '#' +
+          q
+            .map((v, i) =>
+              Math.round((v * (1 - f) + z[i] * f) * 255)
+                .toString(16)
+                .padStart(2, '0'),
+            )
+            .join('')
+        );
+      },
+      tarde = 1 - cl((S.t - 880) / 130, 0, 1),
+      c0 = S0(ch ? a : azul(a, [0.16, 0.5, 0.88], 0.5 * tarde), ch ? [0.07, 0.085, 0.15] : [0.05, 0.075, 0.25]),
+      c1 = S0(ch ? b : azul(b, [0.8, 0.92, 1], 0.35 * tarde), ch ? [0.13, 0.15, 0.23] : [0.17, 0.18, 0.46]),
+      c2 = S0(b, ch ? [0.18, 0.18, 0.24] : [0.42, 0.27, 0.5]),
+      esc = w / K.W;
+    CL.c1 = c1;
+    comuns(u, esp, w, h);
+    gl.uniform3fv(u('c0'), c0);
+    gl.uniform3fv(u('c1'), c1);
+    gl.uniform3fv(u('c2'), c2);
+    gl.uniform1f(u('yh'), K.yh * esc);
+    gl.uniform1f(u('t'), T % 600);
+    gl.uniform1f(u('noi'), n);
+    gl.uniform1f(u('nub'), ch ? 1 : 0);
+    const as = ce.astro;
+    gl.uniform3f(
+      u('ast'),
+      as ? (as[0] - cam) * KZ * esc : 0,
+      as ? Math.max(70, (as[1] * KZ + KY) * (K.W < K.H ? 0.8 : 1)) * esc : 0,
+      as ? 21 * KZ * esc : 0,
+    );
+    gl.bindVertexArray(base.quad);
+    quad();
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    u = usa3('longe');
+    comuns(u, esp, w, h);
+    gl.uniform1f(u('noi'), n);
+    gl.uniform3f(u('sl'), 0.24, 0.3, 0.66);
+    // a linha do chão lá no fundo: onde a calçada encontra as fachadas
+    const es = KZ * 0.86,
+      y0 = K.yh + (OLHO * K.F) / (K.zc + 2.4);
+    for (const q of ce.itens) {
+      if ((q.tp != 'longe' && q.tp != 'nuvem') || !q.f || !q.f.C) continue;
+      const f = q.f,
+        nv = q.tp == 'nuvem',
+        z = nv ? KZ : es,
+        px = (x) => ((K.W / 2 + (x - cam - vw / 2) * z) / K.W) * 2 - 1,
+        py = (y) => {
+          let r = nv ? KY + y * KZ : q.lin ? K.yh + (y - q.lin) * z : y0 + (y - FL) * z;
+          if (esp) r = 2 * K.yh - r;
+          return 1 - (r / K.H) * 2;
+        },
+        m = /^morro-1/.test(q.nome)
+          ? 0.62
+          : /^morro0/.test(q.nome)
+            ? 0.42
+            : /^morro1/.test(q.nome)
+              ? 0.26
+              : /M?0_/.test(q.nome)
+                ? 0.3
+                : nv
+                  ? 0.12
+                  : 0.1;
+      tx3(u, 'c', 2, f.C);
+      gl.uniform3fv(u('nev'), nv ? c1 : c2.map((v, i) => v * 0.6 + c1[i] * 0.4));
+      gl.uniform1f(u('k'), m);
+      gl.uniform4f(u('rp'), px(f.x0), py(f.y0 + f.H0), px(f.x0 + f.W0), py(f.y0));
+      quad();
+    }
+    gl.disable(gl.BLEND);
+    // calçada, meio-fio e rua
+    u = usa3('plano');
+    comuns(u, esp, w, h, 1);
+    gl.uniformMatrix4fv(u('M'), false, M);
+    const L = LUGAR[S.sc],
+      x0 = K.cx - 16,
+      poe = (a) => {
+        gl.uniform4f(u('ma'), a[1], a[2], a[3], 1.5);
+        gl.uniform3fv(u('ca'), hexL(a[4]));
+        tx3(u, 'A', 2, material(a[0]).t);
+      },
+      face = (t, o, a, b) => {
+        gl.uniform1i(u('tipo'), t);
+        gl.uniform3fv(u('o'), o);
+        gl.uniform3fv(u('u'), a);
+        gl.uniform3fv(u('v'), b);
+        quad();
+      };
+    if (esp) return;
+    gl.uniform1f(u('hb'), 0);
+    gl.uniform1f(u('alto'), 99);
+    gl.uniform1f(u('larg'), 1e4);
+    gl.uniform1f(u('umid'), ch ? 1 : 0.78 * n);
+    gl.uniform3fv(u('ct'), hexL('#d8cfbe'));
+    tx3(u, 'B', 3, material('cimento').t);
+    tx3(u, 'E', 5, espT ? espT.t : material('reboco').t);
+    gl.uniform1f(u('temE'), espelho && espT ? 1 : 0);
+    const f = ce.chao.f;
+    gl.uniform1f(u('temD'), f && f.C ? 1 : 0);
+    tx3(u, 'D', 4, f && f.C ? f.C : material('reboco').t);
+    if (f && f.C) gl.uniform4f(u('cr'), f.x0, f.y0, f.W0, f.H0);
+    poe(L.calc);
+    if (L.plano) gl.uniform1f(u('agua'), -1);
+    face(4, [x0, 0, L.z0 ?? -7], [32, 0, 0], [0, 0, L.plano ? K.zc - 0.3 - (L.z0 ?? -7) : 9.64]);
+    gl.uniform1f(u('agua'), 0);
+    const pisa = (p) => {
+      const L2 = p.mar ? 0.9 : p.liso ? -1 : 0;
+      poe(p.m);
+      gl.uniform1f(u('agua'), L2);
+      if (p.oval) gl.uniform4f(u('ov'), (p.x + p.w / 2) / UN, (p.z0 + p.z1) / 2, p.w / 2 / UN, (p.z1 - p.z0) / 2);
+      face(4, [p.x / UN, 0.002, p.z0], [p.w / UN, 0, 0], [0, 0, p.z1 - p.z0]);
+      if (p.oval) gl.uniform4f(u('ov'), 0, 0, 0, 0);
+      gl.uniform1f(u('agua'), 0);
+    };
+    gl.uniform1f(u('tt'), T % 600);
+    for (const p of ce.pisos) if (p.z1 < 2.7) pisa(p);
+    if (L.rua && !L.plano) {
+      poe(L.rua);
+      face(5, [x0, -0.14, 2.64], [32, 0, 0], [0, 0.14, 0]);
+      face(6, [x0, -0.14, 2.64], [32, 0, 0], [0, 0, K.zc - 3]);
+    }
+    for (const p of ce.pisos) if (p.z1 > 2.7) pisa(p);
+  }
   const clareia = (k) => {
     const v = hex(k).map((q) => Math.round((q * 0.55 + 0.42) * 255));
     return '#' + v.map((q) => q.toString(16).padStart(2, '0')).join('');
@@ -1256,7 +1735,14 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+.2*k)/8.2)*2.-k,0.,k):vec4(((g
   // retângulo da folha em metros: x0, y0 (embaixo), x1, y1
   const ret = (q) => {
     const f = q.f,
-      yr = q.eh && q.y >= FL - 16 ? q.y : FL;
+      // quem está na rua pisa um degrau abaixo da calçada
+      yr = (q.eh && q.y >= FL - 16 ? q.y : FL) - (!SALA() && !LUGAR[S.sc].plano && q.eh && q.z > 2.6 ? 0.14 * UN : 0);
+    if (q.nome == 'carro') {
+      const e = 0.86,
+        l = (v) => (q.x + (v - q.x) * e) / UN,
+        b = -0.14;
+      return [l(f.x0), b + ((q.y - f.y0 - f.H0) * e) / UN, l(f.x0 + f.W0), b + ((q.y - f.y0) * e) / UN];
+    }
     return [f.x0 / UN, (yr - f.y0 - f.H0) / UN, (f.x0 + f.W0) / UN, (yr - f.y0) / UN];
   };
   function cartas(M, esp, w, h, ordem) {
@@ -1265,7 +1751,7 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+.2*k)/8.2)*2.-k,0.,k):vec4(((g
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     for (const q of ordem) {
-      if (!q.f || !q.f.C) continue;
+      if (!q.f || !q.f.C || q.longe) continue;
       const pr = q.eh ? 'gente' : 'peca';
       if (pr != atual) {
         u = usa3((atual = pr));
@@ -1279,12 +1765,20 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+.2*k)/8.2)*2.-k,0.,k):vec4(((g
       }
       tx3(u, 'c', 2, q.f.C);
       gl.uniform4fv(u('rt'), q.rt);
-      if (q.eh) gl.uniform1f(u('zf'), q.z);
-      else {
+      if (q.eh) {
+        gl.uniform1f(u('zf'), q.z);
+        // ônibus e carro na frente dele ficam translúcidos: ninguém perde o Téo de vista
+        const tapa = q.nome == 'carro' && !P.r && q.rt[0] < S.x / UN + 0.5 && q.rt[2] > S.x / UN - 0.5;
+        q.f.vej = (q.f.vej ?? 1) + ((tapa ? 0.32 : 1) - (q.f.vej ?? 1)) * 0.12;
+        gl.uniform1f(u('vej'), q.f.vej);
+      }
+      if (!q.eh) {
         tx3(u, 'Pf', 3, q.f.P);
         gl.uniform1f(u('zf'), q.zf);
         gl.uniform1f(u('D'), q.d);
         gl.uniform1f(u('parede'), q.pe || q.tp == 'lamp' ? 0 : 1);
+        gl.uniform1f(u('fundo'), q.fundo || 0);
+        gl.uniform2fv(u('lim'), q.lim || [-1e4, 1e4]);
       }
       quad();
     }
@@ -1305,7 +1799,7 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+.2*k)/8.2)*2.-k,0.,k):vec4(((g
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.uniform1f(u('pl'), pl);
       for (const q of ordem) {
-        if (!q.f || !q.f.C || q.tp == 'janela') continue;
+        if (!q.f || !q.f.C || q.tp == 'janela' || q.longe || q.tp == 'predio') continue;
         const pe = q.eh || q.pe,
           zm = q.eh ? q.z : q.zf - q.d * 0.5;
         tx3(u, 'c', 2, q.f.C);
@@ -1403,14 +1897,19 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+.2*k)/8.2)*2.-k,0.,k):vec4(((g
     mede();
     qdr++;
     feitas = 0;
+    NK = nightK(S.t);
     const ce = monta(),
+      FO = !SALA(),
       E = cl(KZ * K.d * 0.96, 1.4, 3),
       nk = nightK(S.t);
-    if (!ce.sala) return false;
+    if (!ce.sala && !FO) return false;
     const sc = S.sc + ':',
       conta = {};
     ce.itens.forEach((q) => {
-      const n = `${q.nome || q.tp || (q.pe ? 'pe' : 'pa')}${Math.round(q.bb[0] / 24)}_${Math.round(q.bb[1] / 24)}`;
+      const n =
+        q.tp == 'longe' || q.tp == 'nuvem'
+          ? q.nome
+          : `${q.nome || q.tp || (q.pe ? 'pe' : 'pa')}${q.pd ?? ''}_${Math.round(q.bb[0] / 24)}_${Math.round(q.bb[1] / 24)}`;
       conta[n] = (conta[n] || 0) + 1;
       folha(q, sc + n + '#' + conta[n], E, nk);
     });
@@ -1423,10 +1922,10 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+.2*k)/8.2)*2.-k,0.,k):vec4(((g
         ch.tp = 'bicho';
         for (const o of l) junta(ch.bb, o.bb);
         ch.bb = [
-          Math.max(ch.bb[0], 0),
+          Math.max(ch.bb[0], FO ? cam - vw * 0.3 : 0),
           Math.max(ch.bb[1], FL - 6),
-          Math.min(ch.bb[2], ce.sala.larg),
-          Math.min(ch.bb[3], FL + 76),
+          Math.min(ch.bb[2], FO ? cam + vw * 1.3 : ce.sala.larg),
+          Math.min(ch.bb[3], FL + (FO ? 170 : 76)),
         ];
         folha(ch, sc + 'chao', E, 0);
       }
@@ -1441,8 +1940,12 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+.2*k)/8.2)*2.-k,0.,k):vec4(((g
     }
     if (qdr % 120 == 0) limpa();
     const ordem = [...ce.itens, ...ce.gente].filter((q) => q.f && q.f.C);
-    for (const q of ordem) q.rt = ret(q);
-    ordem.sort((a, b) => (a.eh ? a.z : a.zf - (a.pe ? a.d * 0.5 : 0)) - (b.eh ? b.z : b.zf - (b.pe ? b.d * 0.5 : 0)));
+    for (const q of ordem) {
+      q.rt = ret(q);
+      q.longe = q.tp == 'longe' || q.tp == 'nuvem';
+    }
+    const chz = (q) => (q.eh ? q.z : q.tp == 'predio' ? 0 : q.zf - (q.pe ? q.d * 0.5 : 0));
+    ordem.sort((a, b) => chz(a) - chz(b));
     ordemU = ordem;
     luzes(ce);
     gl.disable(gl.DEPTH_TEST);
@@ -1453,19 +1956,27 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+.2*k)/8.2)*2.-k,0.,k):vec4(((g
       gl.bindFramebuffer(gl.FRAMEBUFFER, espT.f);
       gl.viewport(0, 0, espT.w, espT.h);
       const M = matriz(-1);
-      planos(M, 1, espT.w, espT.h, ce);
+      (FO ? fora3 : planos)(M, 1, espT.w, espT.h, ce);
       cartas(M, 1, espT.w, espT.h, ordem);
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, cvm.width, cvm.height);
     const M = matriz();
-    planos(M, 0, cvm.width, cvm.height, ce);
+    (FO ? fora3 : planos)(M, 0, cvm.width, cvm.height, ce);
     cartas(M, 0, cvm.width, cvm.height, ordem);
     brilhos(M);
     return true;
   }
 
   /* ---------- ligar e desligar ---------- */
+  let larga = 0;
+  const folga = (v) => {
+    if (!!larga == !!v) return;
+    const d = v ? vw * 0.2 : -larga;
+    cam -= d;
+    vw += 2 * d;
+    larga = v ? d : 0;
+  };
   let jyVe = null,
     ui = false;
   const NOME = {
@@ -1526,7 +2037,7 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+.2*k)/8.2)*2.-k,0.,k):vec4(((g
               (q.k == k || q.nome == k || (k == 'teo' && q.k == 'casa')) &&
               (k == 'teo' || Math.abs(q.x - x) < 90),
           );
-        z = e ? e.z : FAIXA;
+        z = e ? e.z : K.fx;
         ch = e && e.y >= FL - 16 ? e.y : FL + 9;
       }
       const e = K.F / (K.zc - z);
@@ -1539,8 +2050,8 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+.2*k)/8.2)*2.-k,0.,k):vec4(((g
     // chamado antes de a cena desenhar: devolve se este lugar vai pelo motor novo
     abre() {
       // o painel novo vale para o passeio inteiro; a cena em 3D, para os lugares que já foram montados
-      const naTV = typeof TX == 'undefined' || TV || TX, // o modo TV carrega por último
-        u = !naTV && !C3.on && C3.quer && !falhou && mode != 'title' && !V && !D && !E && prepara(),
+      const naTV = typeof TV == 'undefined' || TV || TX, // o modo TV carrega por último
+        u = !naTV && !C3.on && C3.quer && !falhou && mode != 'title' && !naPista() && !D && !E && prepara(),
         v = u && !!LUGAR[S.sc];
       if (u != ui || (u && !C3.on && $('c3ui').hidden)) {
         ui = u;
@@ -1568,20 +2079,28 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+.2*k)/8.2)*2.-k,0.,k):vec4(((g
       }
       if (!on) return false;
       G.zera();
+      NK = nightK(S.t);
+      G.dens = cl(KZ * Math.min(q3, devicePixelRatio || 1) * 0.96, 1.4, 3);
       R.liso = true;
       c = G;
+      folga(1);
       return true;
     },
     // daqui em diante, o que for desenhado vai por cima de tudo, no papel de sempre
     capa() {
-      if (on) c = real;
+      if (!on) return;
+      c = real;
+      folga(0);
     },
     cena() {
-      if (on) c = G;
+      if (!on) return;
+      c = G;
+      folga(1);
     },
     // terminou de gravar: monta e ilumina
     fecha(bruto) {
       c = real;
+      folga(0);
       R.liso = false;
       try {
         pinta();
@@ -1608,6 +2127,9 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+.2*k)/8.2)*2.-k,0.,k):vec4(((g
       else if (med > 45) falhou = true;
       else antesQ = null;
     },
+    // chão diferente num trecho: água, asfalto de outra rua, grama
+    piso: (o) => G.pisos.push({ ...o, x: o.x + G.m[4] }),
+    sala: (o) => (G.sala = o),
     grupo: (o, f) => comGrupo({ tp: 'fixa', sol: 1, pe: 0, ...o }, f),
     // refletor: um facho colorido de (x, y) até (xb, yb), a luz dele em quem está embaixo e nada mais
     facho(x, y, xb, yb, meia, cor, k, z, zb) {
@@ -1639,5 +2161,12 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+.2*k)/8.2)*2.-k,0.,k):vec4(((g
       mat: Object.keys(MAT).filter((k) => MAT[k].ok),
     }),
   };
+  // com a tela inicial parada, já deixa os programas prontos: a primeira cena entra sem engasgo
+  addEventListener('load', () =>
+    setTimeout(() => {
+      if (typeof TV != 'undefined' && !TV && !TX && C3.quer && prepara())
+        for (const m of ['reboco', 'lambri', 'tabua', 'cimento', 'mosaico', 'asfalto']) material(m);
+    }, 900),
+  );
   return M3;
 })();
