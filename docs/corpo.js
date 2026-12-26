@@ -1086,7 +1086,7 @@ const CORPO = (() => {
       ct = L.ct,
       cor = L.c,
       sent = o.sit,
-      fala = o.zz ? 0 : falaAgora(k, x),
+      fala = o.zz ? 0 : falaAgora(k, x) || (o.canta ? T + 0.01 : 0),
       // postura: o tronco inclina em torno do quadril (positivo = para a frente); sentado, inclina menos
       inc = o.ride ? 0 : ((L.inc || 0) + (o.inc || 0)) * (sent ? 0.5 : 1) + (mv ? 0.035 : 0);
     g.save();
@@ -1261,6 +1261,31 @@ const CORPO = (() => {
         [hx, hyy] = ate(18, hy - 17);
         tipo = 'punho';
         ang = -0.2;
+      } else if (o.toca) {
+        const q = o.toca,
+          u = 35 - ((q.no * 5) % 13) * 1.25 + (q.l < 0.5 ? Math.sin(T * 34) * 0.5 : 0);
+        [hx, hyy] = far
+          ? ate(4 + u * 0.9, hy - 9 - u * 0.436)
+          : ate(9.4 + 1.4 * Math.exp(-q.n * 8), hy - 16.5 + 7.5 * Math.exp(-q.n * 9));
+        tipo = 'punho';
+      } else if (o.bate) {
+        // bateria: a mão de cá no chimbal e nos pratos, a de lá na caixa; o braço sobe antes de cada batida
+        const q = o.bate,
+          e = Math.exp(-(far ? q.s : Math.min(q.h, q.k)) * (far ? 7 : 12));
+        [hx, hyy] = ate(far ? 17 : 14, hy - (far ? 27 : 25) + (far ? 15 : 8) * e);
+        tipo = 'punho';
+        ang = 0.15;
+        leva = () => {
+          Ln(g, 1.7, '#e6cd9a', hx - 2, hyy + 0.6, hx + 15, hyy - 9 + (far ? 13 : 8) * e);
+          O(g, hx + 15, hyy - 9 + (far ? 13 : 8) * e, 1.3, '#f3e2bb');
+        };
+      } else if (o.palma) {
+        // batendo palma ou de braço para cima
+        const e = Math.exp(-o.palma.c * 10);
+        [hx, hyy] = o.palma.alto
+          ? ate(far ? 15 : 9, hy - 52 + Math.sin(T * 9 + x) * 2)
+          : ate(far ? 17 - 2 * e : 12 + 3 * e, hy - 27);
+        tipo = 'plana';
       } else if (o.guit) {
         [hx, hyy] = ate(far ? 25 : 9.4, far ? hy - 25 + Math.sin(T * 3) * 1.6 : hy - 13 + Math.sin(T * 15) * 2.4);
         tipo = 'punho';
@@ -1538,6 +1563,12 @@ const CORPO = (() => {
       g.save();
       g.translate(4, hy - 9);
       g.rotate(1.12);
+      const bx = o.guit == 'baixo',
+        cg = bx ? ['#8b6a2c', '#e2b657'] : ['#b5301f', '#d8432f'];
+      if (bx) {
+        R(g, -1.9, -61, 3.8, 14, 1, '#6b3d1c');
+        g.translate(0, -8);
+      }
       R(g, -2, -52, 4, 44, 1, '#c98a45');
       R(g, -1.6, -52, 1.3, 44, 0.6, '#e0a95e');
       for (let i = 0; i < 7; i++) R(g, -2, -48 + i * 5, 4, 0.7, 0, '#efe6d4');
@@ -1546,8 +1577,9 @@ const CORPO = (() => {
         O(g, -3.8, -60 + i * 3.2, 0.9, '#c9ced4');
         O(g, 4, -60 + i * 3.2, 0.9, '#c9ced4');
       }
-      V(g, '#b5301f', 'M -5 -13 Q -15 -16 -11 -3 Q -17 13 0 14 Q 17 13 11 -3 Q 15 -15 5 -11 Z');
-      V(g, '#d8432f', 'M -5 -12 Q -13.6 -14.6 -10 -3 Q -15.4 11.4 0 12.6 Q 14.4 11.6 9.6 -3 Q 13 -13 5 -10 Z');
+      if (bx) g.translate(0, 8);
+      V(g, cg[0], 'M -5 -13 Q -15 -16 -11 -3 Q -17 13 0 14 Q 17 13 11 -3 Q 15 -15 5 -11 Z');
+      V(g, cg[1], 'M -5 -12 Q -13.6 -14.6 -10 -3 Q -15.4 11.4 0 12.6 Q 14.4 11.6 9.6 -3 Q 13 -13 5 -10 Z');
       V(g, '#ffffff2e', 'M -8.6 -11 Q -11.6 -10 -9 -3 Q -12.6 5 -8 8.4 Q -10 2 -7 -3 Q -8.6 -8 -5.4 -10.6 Z');
       R(g, -4.8, -6, 9.6, 13, 2.5, '#fff6e6');
       R(g, -3.4, -4, 6.8, 2, 1, '#17171a');

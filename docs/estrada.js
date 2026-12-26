@@ -122,7 +122,7 @@ function padEstrada() {
 async function pegaEstrada() {
   if (Math.abs(S.moto.x - S.x) > 320) return toast('A estrada é longa: venha com a moto.');
   if (S.moto.bat < 25) return toast('Bateria baixa demais para pegar a estrada (precisa de 25%).');
-  if (S.t >= 1290) return toast('Já é tarde para pegar a estrada. Amanhã cedo!');
+  if (!naHora(0, 1290)) return toast('Já é tarde para pegar a estrada. Amanhã cedo!');
   if (cansado(12)) return;
   P.v = 0;
   const i = await ask(
@@ -405,7 +405,8 @@ function estrada(dt) {
   if (q.fim && (q.vx < 40 || q.x < 150)) return chegaCidade();
   if (!q.fim && !q.enc) {
     if (S.moto.bat <= 0 && q.vx < 14 && q.gr) return guincho();
-    if (S.t >= 1400 || S.en <= 1) return tarde();
+    if (S.livre) S.t = Math.min(S.t, NOITE);
+    if (!naHora(0, 1400) || S.en <= 1) return tarde();
   }
 }
 // Toque na tela ou botão: troca de lado. Com `lado`, vai direto para a pista (0) ou para o acostamento (1).
@@ -2132,7 +2133,7 @@ SC.parada = {
   },
 };
 function entraCafe() {
-  if (S.t < 360 || S.t >= 1320) return toast('O café abre das 6h às 22h.');
+  if (!naHora(360, 1320)) return toast('O café abre das 6h às 22h.');
   go('cafeserra', 72);
 }
 function caoEstrada() {

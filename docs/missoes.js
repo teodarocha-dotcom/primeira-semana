@@ -36,7 +36,7 @@ const NIVEIS = [
   // os capítulos abrem com missões cumpridas e com tempo de cidade: ninguém vira gente daqui em um dia
   capAberto = (cap) => cap == 1 || (cap == 2 ? passadas(1) >= 2 && S.day >= 3 : passadas(2) >= 3 && S.day >= 7),
   disp = (m) => !S.mi[m.id]?.e && capAberto(m.cap) && (!m.pre || m.pre()),
-  capsAberto = () => util() && S.t >= 450 && S.t < 1020,
+  capsAberto = () => capsOn() && naHora(450, 1020),
   dayFala = () => !!DAYX[ondeDay()] && ondeDay() != 'aula',
   dayX = () => DAYX[ondeDay()] || -999,
   // na mesa de trabalho, a Day fica debaixo do quadro branco: o aviso desce para não cobrir o que está escrito
@@ -220,9 +220,9 @@ const MIS = [
       {
         t: 'Buscar a Dona Lurdes em casa, depois do almoço',
         em: { sc: 'street', x: RUA.lurdes, l: 'Chamar a Dona Lurdes' },
-        quando: () => S.t >= 780 && S.t < 990 && !S.pas && !S.aco,
+        quando: () => naHora(780, 990) && !S.pas && !S.aco,
         ir: { sc: 'street', x: RUA.lurdes },
-        dica: 'buscar a Dona Lurdes em casa (das 13h às 16h30)',
+        dica: () => 'buscar a Dona Lurdes em casa' + (S.livre ? '' : ' (das 13h às 16h30)'),
         faz: async () => {
           await diz(
             'lurdes',
@@ -311,7 +311,7 @@ const MIS = [
         ok: (st) => desde(st, 'art') >= 2,
         // a turma topa uma sessão extra em qualquer dia útil, enquanto o pedido estiver de pé
         pede: 'art',
-        quando: () => S.day % 7 < 5 && !S.done.art,
+        quando: () => capsOn() && !S.done.art,
         ir: { sc: 'caps', x: 530 },
         dica: (st) => `oficina de arte no CAPS (${Math.min(2, desde(st, 'art'))} de 2)`,
       },
@@ -325,10 +325,12 @@ const MIS = [
         },
       },
       {
-        t: 'Ir à abertura da exposição, num sábado',
+        get t() {
+          return 'Ir à abertura da exposição' + (S.livre ? '' : ', num sábado');
+        },
         em: { sc: 'cultura', x: 480, l: 'Ir à abertura da exposição' },
-        quando: () => wd() == 5,
-        dica: 'abertura da exposição: sábado, na Casa da Cultura',
+        quando: () => S.livre || wd() == 5,
+        dica: () => 'abertura da exposição' + (S.livre ? '' : ': sábado') + ', na Casa da Cultura',
         ir: { sc: 'cultura', x: 480 },
         faz: async () => {
           await diz(
@@ -432,7 +434,7 @@ const MIS = [
         t: 'Cuidar da horta do CAPS e separar as mudas',
         ok: (st) => desde(st, 'hor') >= 1,
         pede: 'hor',
-        quando: () => S.day % 7 < 5 && !S.done.hor,
+        quando: () => capsOn() && !S.done.hor,
         ir: { sc: 'caps', x: 1120 },
       },
       {
@@ -589,7 +591,7 @@ const MIS = [
       {
         t: 'Perguntar à Dona Neide por um gato preto',
         em: { sc: 'padaria', x: 262, l: 'Perguntar do gato preto' },
-        quando: () => S.t >= 360 && S.t < 1200,
+        quando: () => naHora(360, 1200),
         dica: 'perguntar na padaria se alguém viu um gato preto',
         faz: () =>
           diz(
@@ -600,7 +602,7 @@ const MIS = [
       {
         t: 'Procurar o Fuzz na Pousada Bougainville',
         em: { sc: 'pousada', x: FUZZX, l: 'Olhar o gato preto', h: -40 },
-        quando: () => S.t >= 420 && S.t < 1260,
+        quando: () => naHora(420, 1260),
         dica: 'procurar o Fuzz na Pousada Bougainville',
         faz: () => achaFuzz(),
       },
@@ -608,7 +610,8 @@ const MIS = [
         t: 'Contar para a Maryjene onde o Fuzz está',
         em: { sc: 'bar', x: QUEENS.mesa + 35, l: 'Contar onde o Fuzz está' },
         quando: () => turmaOn(),
-        dica: 'contar para a Maryjene onde o Fuzz está: Queens, de quinta a sábado, depois das 19h',
+        dica: () =>
+          'contar para a Maryjene onde o Fuzz está: Queens' + (S.livre ? '' : ', de quinta a sábado, depois das 19h'),
         faz: () =>
           diz(
             'maryjene',
@@ -628,7 +631,7 @@ const MIS = [
     nome: 'Roteiro de vizinho',
     onde: { sc: 'pousada', x: () => silX() },
     lugar: 'na Pousada Bougainville',
-    quando: () => S.t >= 420 && S.t < 1260,
+    quando: () => naHora(420, 1260),
     // ela só pede a quem já conhece a pousada e um pouco da cidade
     pre: () => S.day >= 4 && !!S.lg.pousada && LUG.filter((q) => ROTE[q[0]] && S.lg[q[0]]).length >= 4,
     pede: 'Téo, hóspede vive me perguntando o que tem para fazer na cidade, e eu só sei mandar para a padaria. Você roda isso tudo de motinha. Escolhe três lugares para mim? Eu escrevo à mão e deixo na recepção.',
@@ -636,7 +639,7 @@ const MIS = [
       {
         t: 'Escolher três lugares para o roteiro da pousada',
         em: { sc: 'pousada', x: () => silX(), l: 'Montar o roteiro com a Sil' },
-        quando: () => S.t >= 420 && S.t < 1260,
+        quando: () => naHora(420, 1260),
         dica: 'montar o roteiro com a Sil, na pousada',
         faz: () => montaRoteiro(),
       },
@@ -661,7 +664,7 @@ const MIS = [
       {
         t: 'Contar para a Sil que o roteiro funcionou',
         em: { sc: 'pousada', x: () => silX(), l: 'Contar do roteiro' },
-        quando: () => S.t >= 420 && S.t < 1260,
+        quando: () => naHora(420, 1260),
         dica: 'contar para a Sil que o roteiro funcionou',
         faz: () =>
           diz(
@@ -692,11 +695,13 @@ const MIS = [
         dica: (st) => `ensaiar na guitarra de casa (${Math.min(3, desde(st, 'gt'))} de 3 dias)`,
       },
       {
-        t: 'Abrir o show da Fuzz da Serra, na sexta',
+        get t() {
+          return 'Abrir o show da Fuzz da Serra' + (S.livre ? '' : ', na sexta');
+        },
         em: { sc: 'bar', x: QUEENS.palco, l: 'Abrir o show' },
-        quando: () => wd() == 4 && S.t >= 1140 && S.t < 1230,
+        quando: () => S.livre || (wd() == 4 && S.t >= 1140 && S.t < 1230),
         ir: { sc: 'bar', x: QUEENS.palco },
-        dica: 'sexta, das 19h às 20h30, no Queens: abrir o show',
+        dica: () => (S.livre ? 'abrir o show, no palco do Queens' : 'sexta, das 19h às 20h30, no Queens: abrir o show'),
         faz: async (st) => {
           if (cansado(15)) return false;
           const r = await tocaPalco();
@@ -736,11 +741,13 @@ const MIS = [
         convites: 1,
       },
       {
-        t: 'Ir à festa do CAPS: sábado, das 15h às 18h, na praça',
+        get t() {
+          return 'Ir à festa do CAPS' + (S.livre ? '' : ': sábado, das 15h às 18h') + ', na praça';
+        },
         em: { sc: 'street', x: RUA.calcadao, l: 'Ir à festa' },
-        quando: () => wd() == 5 && S.t >= 900 && S.t < 1080,
+        quando: () => S.livre || (wd() == 5 && S.t >= 900 && S.t < 1080),
         ir: { sc: 'street', x: RUA.calcadao },
-        dica: 'sábado, das 15h às 18h: festa do CAPS na praça',
+        dica: () => (S.livre ? '' : 'sábado, das 15h às 18h: ') + 'festa do CAPS na praça',
         faz: () => festaPraca(),
       },
     ],

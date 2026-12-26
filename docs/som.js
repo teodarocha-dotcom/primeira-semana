@@ -3,6 +3,8 @@
 const Som = (() => {
   let x,
     mg,
+    mf,
+    fq = 20000,
     fg,
     ds,
     cr,
@@ -31,7 +33,12 @@ const Som = (() => {
     cp.ratio.value = 3.5;
     cp.attack.value = 0.006;
     cp.release.value = 0.18;
-    mg.connect(cp).connect(x.destination);
+    // filtro da porta: do lado de fora do Queens, a banda chega abafada
+    mf = x.createBiquadFilter();
+    mf.type = 'lowpass';
+    mf.Q.value = 0.5;
+    mf.frequency.value = Math.min(fq, x.sampleRate / 2.1);
+    mg.connect(mf).connect(cp).connect(x.destination);
     const n = (x.sampleRate * 1.7) | 0,
       ir = x.createBuffer(2, n, x.sampleRate);
     for (let c = 0; c < 2; c++) {
@@ -319,7 +326,54 @@ const Som = (() => {
       osc('sine', hz(m), t, d, env(t, d, v * 0.16));
     },
   };
+  // riff: uma corda só, grave e distorcida
+  V.rf = (m, t, d, v) => {
+    ds.forEach((w, i) => {
+      const g = env(t, d, v * 0.36 * hu(), w, 0, 0.004);
+      for (const k of [0, 12]) osc('sawtooth', hz(m + k), t, d, g, 0, i ? 6 : -6);
+    });
+  };
+  // coro da plateia: várias vozes desafinadas em “ô”, no fundo da mistura
+  V.co = (m, t, d, v) => {
+    const s = x.createGain(),
+      g = env(t, d + 0.12, v * 0.5, 0, 0.5, 0.06);
+    for (const [f, q, a] of [
+      [480, 4, 1],
+      [840, 6, 0.55],
+      [2400, 7, 0.09],
+    ]) {
+      const b = x.createBiquadFilter(),
+        k = x.createGain();
+      b.type = 'bandpass';
+      b.frequency.value = f;
+      b.Q.value = q;
+      k.gain.value = a;
+      s.connect(b).connect(k).connect(g);
+    }
+    for (const [o, dt, a] of [
+      [0, -14, 0.2],
+      [0, 3, 0.22],
+      [0, 17, 0.2],
+      [12, -9, 0.1],
+      [12, 11, 0.1],
+    ]) {
+      const k = x.createGain();
+      k.gain.value = a;
+      k.connect(s);
+      osc('sawtooth', hz(m + o), t + Math.random() * 0.035, d + 0.1, k, 0, dt + Math.random() * 8 - 4);
+    }
+  };
   const D = {
+    // palma da plateia no contratempo: muita mão junta, nenhuma no mesmo instante
+    p(t, v) {
+      for (let i = 0; i < 7; i++)
+        rui(t + Math.random() * 0.028, 0.03, 0.07 * v, 'bandpass', 1100 + Math.random() * 900, 1.1, 0.25);
+    },
+    // baqueta contra baqueta, na contagem
+    b(t, v) {
+      rui(t, 0.03, 0.22 * v, 'bandpass', 2100, 3, 0.3);
+      osc('triangle', 1250, t, 0.04, env(t, 0.04, 0.08 * v, 0, 0.2, 0.001));
+    },
     k(t, v) {
       osc('sine', 150, t, 0.24, env(t, 0.24, 0.6 * v, 0, 0, 0.002), 46);
       rui(t, 0.012, 0.12 * v, 'highpass', 2500);
@@ -674,6 +728,176 @@ const Som = (() => {
     st++;
     nx += s16;
   }
+  /* ---------- show ao vivo ----------
+     Uma banda toca o repertório inteiro, na ordem, com contagem, começo, meio, fim e palmas. O palco do Queens
+     lê o que está soando agora (bumbo, caixa, nota, parte da música) e mexe a banda junto. */
+  const AV = {};
+  let alvo = '', // o conjunto que está no palco
+    fila = [], // o que já foi marcado para soar e ainda não chegou a hora
+    PAL = { k: -9, s: -9, n: -9, c: -9, l: -9, no: 0, f: 0, fase: 'palmas', mu: null, t: 0 },
+    mudo = 0;
+  const estado = (k) => (AV[k] = AV[k] || { i: 0, fase: 'conta', s: 0, p: 0, pede: 0 }),
+    SEMI = '0123456789abc',
+    SOLTA = { y: -2, z: -1 },
+    TERCA = { m: 3, M: 4, 7: 4 };
+  // um compasso cifrado: [raiz da guitarra, tipo]
+  const cifra = (a) => [parseInt(a.slice(0, -1)), a.slice(-1)];
+  const acorde = ([r, q]) => {
+    const l = [r, r + 7, r + 12, r + 12 + TERCA[q], r + 19, r + 24];
+    if (q == '7') l[1] = r + 10;
+    return l;
+  };
+  // quantas semicolcheias a nota dura: ela mesma mais os traços que vêm depois
+  const dura = (s, i) => {
+    let n = 1;
+    while (n < 32 && s[(i + n) % s.length] == '-') n++;
+    return n;
+  };
+  function toca(t, e, at0, s16) {
+    const p = t[t.ord[e.p]],
+      nc = p.c.length,
+      i = e.s,
+      s = i % 16,
+      [r, q] = cifra(p.c[(i >> 4) % nc]),
+      // no shuffle, a segunda colcheia de cada tempo atrasa
+      at = at0 + (t.sh ? (s % 4 == 2 ? s16 * 0.66 : s % 2 ? s16 * 0.33 : 0) : 0),
+      marca = (k, no) => fila.push([at, k, no]),
+      voz = !mudo;
+    for (const k in p.dr) {
+      const h = p.dr[k][i % p.dr[k].length];
+      if (h != 'x' && h != 'X') continue;
+      marca(k == 'p' ? 'c' : k);
+      if (!voz) continue;
+      const v = h == 'X' ? 1.15 : k == 'h' && s % 4 ? 0.7 : 1;
+      if (h == 'X' && k == 'h') D.o(at, 0.55);
+      D[k](at + Math.random() * 0.005, v);
+    }
+    // virada na caixa antes de mudar de parte, e prato na entrada
+    const ult = i >= (nc - 1) * 16;
+    if (ult && s > 10 && 'AS'.includes(t.ord[e.p])) {
+      marca('s');
+      if (voz) D.s(at, 0.45 + s * 0.035);
+    }
+    if (!i && t.ord[e.p] != 'I' && voz) D.o(at, 1.5);
+    const b = p.ba && p.ba[i % p.ba.length];
+    if (voz && b && b != '.' && b != '-')
+      V.bs(36 + ((r - 36) % 12) + (b == 'x' ? 0 : SEMI.indexOf(b)), at, s16 * dura(p.ba, i % p.ba.length) * 1.25, 0.78);
+    if (p.rf) {
+      const d = p.rf[0],
+        h = d[i % d.length];
+      if (h != '.' && h != '-') {
+        const m = 40 + (SOLTA[h] ?? SEMI.indexOf(h)),
+          n = dura(d, i % d.length);
+        marca('n', m);
+        if (voz) {
+          V.rf(m, at, s16 * n * 0.95, p.rf[1]);
+          V.bs(m, at, s16 * n, 0.85);
+        }
+      }
+    }
+    for (const [i2, d, v = 1] of p.g || []) {
+      const j = i % d.length,
+        h = d[j];
+      if (h == '.' || h == '-') continue;
+      marca('n', r);
+      if (!voz) continue;
+      const n = dura(d, j);
+      if (i2 == 'gt') V.gt(r, at, s16 * n * 0.96, v);
+      else if (i2 == 'pm') V.pm(r, at, s16 * 0.95, v * (h == 'X' ? 1.25 : 0.88));
+      else if (i2 == 'bg') V.bg(r, { 5: 7, 6: 9, 7: 10 }[h], at, s16 * 1.8, v);
+      else if (i2 == 'cg') V.cg(acorde([r, q])[h], at, s16 * 6, v * (s ? 0.82 : 1));
+      else if (i2 == 'sm') {
+        const c = acorde([r, q]).slice(1);
+        (h == 'u' ? c.reverse() : c).forEach((m, k) => V.cg(m, at + k * 0.012, s16 * 2.2, v * (h == 'u' ? 0.42 : 0.6)));
+      }
+    }
+    for (const [l, k] of [
+      [p.l, 'l'],
+      [p.co, 'c'],
+    ]) {
+      if (!l) continue;
+      const j = i % l.s.length,
+        h = l.s[j];
+      if (h == '.' || h == '-') continue;
+      const m = l.r + l.p[SEMI.indexOf(h)],
+        n = dura(l.s, j);
+      marca(k, m);
+      if (!voz) continue;
+      if (k == 'c') V.co(m, at, s16 * n, 0.85);
+      else if (l.i == 'ld') V.ld(m, at, s16 * n * 0.86, l.v);
+      else V.cg(m, at, s16 * Math.max(n, 3) * 1.5, l.v * 1.45);
+    }
+  }
+  // um grito, um assobio ou um punhado de palmas da plateia
+  function plateia(at, v) {
+    const r = Math.random();
+    for (let i = 0; i < 6; i++)
+      rui(
+        at + Math.random() * 0.12,
+        0.022,
+        (0.05 + Math.random() * 0.05) * v,
+        'bandpass',
+        900 + Math.random() * 1500,
+        1.2,
+        0.2,
+      );
+    if (r < 0.16) {
+      const f = 380 + Math.random() * 260;
+      osc('sawtooth', f, at, 0.42, env(at, 0.42, 0.018 * v, 0, 0.5, 0.05), f * 1.55);
+    } else if (r < 0.24) osc('sine', 1700, at, 0.34, env(at, 0.34, 0.03 * v, 0, 0.4, 0.02), 2700);
+  }
+  function passoVivo() {
+    const e = estado(alvo),
+      S = Som.SET[alvo],
+      t = Som.MUS[S.m[e.i % S.m.length]],
+      s16 = 60 / t.b / 4;
+    if (e.fase == 'conta') {
+      // quatro baquetadas e a banda entra
+      if (e.s % 4 == 0) {
+        fila.push([nx, 'b']);
+        if (!mudo) D.b(nx, 1);
+      }
+      fila.push([nx, 'fase', { fase: 'conta', mu: t, f: 0.3 }]);
+      nx += s16;
+      if (++e.s >= 16) Object.assign(e, { fase: 'toca', s: 0, p: 0 });
+    } else if (e.fase == 'toca') {
+      const p = t[t.ord[e.p]];
+      if (!e.s) fila.push([nx, 'fase', { fase: 'toca', mu: t, f: p.f, parte: t.ord[e.p] }]);
+      toca(t, e, nx, s16);
+      nx += s16;
+      if (++e.s >= p.c.length * 16) {
+        e.s = 0;
+        if (++e.p >= t.ord.length) Object.assign(e, { fase: 'palmas', p: 0 });
+      }
+    } else {
+      // palmas, assobios e alguém afinando a guitarra; depois, a próxima (ou a que pediram)
+      const d = 0.125,
+        n = 46;
+      if (!e.s) fila.push([nx, 'fase', { fase: 'palmas', mu: t, f: 0.7 }]);
+      if (!mudo) {
+        plateia(nx, Math.max(0, 1 - e.s / 40) ** 1.3 * 1.25);
+        if (e.s == 26 || e.s == 31 || e.s == 37) V.cg([40, 45, 52][(e.s - 26) >> 2] || 52, nx, 1.1, 0.4);
+      }
+      nx += d;
+      if (++e.s >= n) {
+        const k = e.pede ? S.m.indexOf(e.pede) : -1;
+        Object.assign(e, { fase: 'conta', s: 0, p: 0, i: k >= 0 ? k : (e.i + 1) % S.m.length, pede: 0 });
+      }
+    }
+  }
+  const relogio = () => (mudo ? performance.now() / 1000 : x.currentTime);
+  // com o som desligado (ou antes do primeiro toque na tela), a banda segue tocando calada, para o palco não parar
+  function andaVivo() {
+    const quieto = !x || x.state != 'running' || cur != 'vivo';
+    if (+quieto != mudo) {
+      mudo = +quieto;
+      nx = 0;
+      fila = [];
+    }
+    const t = relogio();
+    if (nx < t || nx > t + 5) nx = t + 0.05;
+    while (nx < t + 0.2) passoVivo();
+  }
   // ambiente do lugar, atualizado vinte vezes por segundo
   function clima() {
     const t = x.currentTime,
@@ -710,6 +934,7 @@ const Som = (() => {
   function tick() {
     if (x && x.state == 'running' && !document.hidden && (ak || ag.gain.value > 0.0005)) clima();
     if (!x || x.state != 'running' || !cur || document.hidden) return;
+    if (cur == 'vivo') return andaVivo();
     if (nx < x.currentTime) nx = x.currentTime + 0.05;
     while (nx < x.currentTime + 0.2) passo(TR[cur]);
   }
@@ -724,15 +949,72 @@ const Som = (() => {
     [x, mg, ds, cr, nz, rv, nx, st] = g;
     return b;
   }
+  // a mesma prova, para uma música do repertório ao vivo
+  async function provaVivo(k, seg = 16, pula = 0) {
+    const g = [x, mg, ds, cr, nz, rv, nx, st, mf, fila, mudo],
+      o = new OfflineAudioContext(2, 44100 * seg, 44100),
+      t = Som.MUS[k],
+      e = { p: pula, s: 0 },
+      s16 = 60 / t.b / 4;
+    mudo = 0;
+    mesa(o);
+    let at = 0.05;
+    while (at < seg && e.p < t.ord.length) {
+      toca(t, e, at, s16);
+      at += s16;
+      if (++e.s >= t[t.ord[e.p]].c.length * 16) {
+        e.s = 0;
+        e.p++;
+      }
+    }
+    const b = await o.startRendering();
+    [x, mg, ds, cr, nz, rv, nx, st, mf, fila, mudo] = g;
+    return b;
+  }
   return {
     TR,
     ctx,
     prova,
+    provaVivo,
+    // põe uma banda no palco; devolve o que está soando agora, em segundos desde cada batida
+    banda(k) {
+      if (k != alvo) {
+        alvo = k;
+        fila = [];
+        nx = 0;
+      }
+      andaVivo();
+      const t = relogio();
+      while (fila.length && fila[0][0] <= t) {
+        const [a, q, v] = fila.shift();
+        if (q == 'fase') Object.assign(PAL, v, { t0: v.fase != PAL.fase || v.mu != PAL.mu ? a : PAL.t0 });
+        else {
+          PAL[q] = a;
+          if (q == 'n' || q == 'l') PAL.no = v;
+        }
+      }
+      return PAL;
+    },
+    // há quanto tempo soou k ('k' bumbo, 's' caixa, 'h' chimbal, 'n' guitarra, 'l' solo, 'c' coro ou palmas, 'b' baqueta)
+    faz: (k) => (alvo ? cl(relogio() - PAL[k], 0, 9) : 9),
+    // em que tempo da música ela está (1 = um tempo do compasso)
+    tempo: () => (PAL.mu ? ((relogio() - PAL.t0) * PAL.mu.b) / 60 : 0),
+    // pedir uma música: entra logo depois da que está tocando
+    pede(k) {
+      if (alvo) estado(alvo).pede = k;
+    },
+    // do lado de fora, só passa o grave; f em Hz
+    abafa(f) {
+      if (Math.abs(f - fq) < fq * 0.04) return;
+      fq = f;
+      if (x && mf) mf.frequency.setTargetAtTime(Math.min(f, x.sampleRate / 2.1), x.currentTime, 0.25);
+    },
     play(n) {
       if (n == cur) return;
       cur = n;
       st = 0;
       nx = 0;
+      fila = [];
       if (x && mg) {
         const t = x.currentTime;
         mg.gain.cancelScheduledValues(t);

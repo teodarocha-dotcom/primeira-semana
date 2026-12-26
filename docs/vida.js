@@ -268,6 +268,8 @@ async function falta(w) {
 function ondeDay() {
   const t = S.t,
     w = wd();
+  // no modo livre, chamada para o show, ela fica no Queens até a noite acabar
+  if (S.livre && S.done.dayq) return 'queens';
   if (t >= 1350 || t < 405) return 'dorme';
   // sexta de show: se ele chamou, ela dá a última aula e encontra a turma no Queens
   if (w == 4 && S.done.dayq && t >= 1200) return 'queens';
@@ -374,7 +376,7 @@ function hospedes() {
   return dia[Math.min(dia.length - 1, Math.floor(((t - 540) / 510) * dia.length))];
 }
 // a Sil serve o café no deck até 10h30; depois fica na recepção, ao lado do Vinci
-const silX = () => (S.t < 630 ? POU.bufe : POU.sil);
+const silX = () => (naHora(0, 630) ? POU.bufe : POU.sil);
 function cadelaVive() {
   const fa = cadelaFase(),
     d = CAD,
@@ -427,14 +429,14 @@ const ondePip = () =>
   S.pas || ondeDay() == 'passeio' || ondeDay() == 'banda' ? 'fora' : S.t >= 1350 || S.t < 400 ? 'cama' : 'casa';
 // o que já deu tempo de brotar de uma conversa, e os acontecimentos da semana
 const brotou = (se, d) => S.sem[se] != null && S.day - S.sem[se] >= d,
-  feiraOn = () => wd() > 4 && S.t >= 420 && S.t < 780,
-  showOn = () => wd() == 4 && S.t >= 1200 && S.t < 1410,
+  feiraOn = () => S.livre || (wd() > 4 && S.t >= 420 && S.t < 780),
+  showOn = () => S.livre || (wd() == 4 && S.t >= 1200 && S.t < 1410),
   // a turma do Téo desce para o Queens de quinta a sábado, depois das 19h; nas outras noites, só o Anthrax, no balcão
-  turmaOn = () => [3, 4, 5].includes(wd()) && S.t >= 1140,
-  anthraxSo = () => ![3, 4, 5].includes(wd()) && S.t >= 1140,
+  turmaOn = () => S.livre || ([3, 4, 5].includes(wd()) && S.t >= 1140),
+  anthraxSo = () => !S.livre && ![3, 4, 5].includes(wd()) && S.t >= 1140,
   // na praça: banda no coreto no domingo de manhã; pelada da meninada à tarde e no fim de semana
-  bandaOn = () => wd() == 6 && S.t >= 570 && S.t < 720,
-  bolaNaPraca = () => (wd() > 4 ? S.t > 540 && S.t < 1060 : S.t > 960 && S.t < 1085) && !chuva(),
+  bandaOn = () => S.livre || (wd() == 6 && S.t >= 570 && S.t < 720),
+  bolaNaPraca = () => (S.livre || wd() > 4 ? S.t > 540 && S.t < 1060 : S.t > 960 && S.t < 1085) && !chuva(),
   lurdesNaFeira = () => brotou('banca', 4),
   joaquimNaFeira = () => brotou('mudas', 4);
 

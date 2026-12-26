@@ -290,7 +290,7 @@ function cafeFachada(n) {
     w = 248,
     q = x - w / 2,
     H = 208,
-    ab = S.t >= 480 && S.t < 1260,
+    ab = naHora(480, 1260),
     am = mix('#f0c23e', '#3b3a30', n * 0.55),
     am2 = mix('#dba92a', '#33342c', n * 0.55),
     br = mix('#fff3d6', '#4d5c58', n * 0.5),
@@ -350,7 +350,7 @@ function botecoFachada(n) {
   const x = 1945,
     q = x - 73,
     w = 146,
-    ab = S.t >= 660 && S.t < 1440;
+    ab = naHora(660, 1440);
   pousa(q, w);
   parede(q, FL - 172, w, 172, '#efe6cc', n, { k: 0.55, beiral: 18 });
   telhado(q, w, FL - 169, 20, n, 7);
@@ -1634,7 +1634,7 @@ function culturaFachada(n, y0) {
   const am = mix('#f2c95c', '#2c4a52', n * 0.6),
     br = mix('#fff6e6', '#3d6670', n * 0.6),
     az = mix('#2d5f9a', '#1c3550', n * 0.5),
-    ab = S.t >= 540 && S.t < 1020 && wd() < 6;
+    ab = S.livre || (naHora(540, 1020) && wd() < 6);
   pousa(1262, 180, y0);
   parede(1262, y0 - 156, 180, 156, '#f2c95c', n, { barra: '#d9a83a', bh: 13, beiral: 18 });
   telhado(1262, 180, y0 - 153, 24, n, 7);
@@ -1950,7 +1950,7 @@ function portalPousada(x, n, dentro) {
   const br = mix('#f7f0e1', '#3d5d66', n * 0.8),
     br2 = mix('#dcd2bc', '#2f4c55', n * 0.8),
     md = mix('#5a3a26', '#231c1e', n * 0.6),
-    ab = S.t >= 420 && S.t < 1260;
+    ab = naHora(420, 1260);
   if (dentro) {
     R(c, x - 33, FL - 124, 66, 118, 0, mix('#bfe0e6', '#16323c', n));
     O(c, x + 8, FL - 104, 30, mix('#4fae78', '#14504a', n), 20);
@@ -2101,7 +2101,7 @@ function deckPousada(n) {
       FL - 47,
       'Z',
     ]);
-  if (S.t < 630) {
+  if (naHora(0, 630)) {
     R(c, ap + 5, FL - 79, 10, 22, 3, '#c9ced4');
     R(c, ap + 6.6, FL - 83, 6.8, 5, 2, '#2b2320');
     R(c, ap + 15, FL - 73, 4, 2.4, 1, '#2b2320');
@@ -2982,7 +2982,7 @@ function pracaOdilon(n, L, V) {
       O(c, x + k, FL - 9, 3, '#c9ced4');
     }
     Ln(c, 3, '#5b3a2e', x + 26, FL - 46, x + 37, FL - 56);
-    if (S.t >= 520 && S.t <= 1300) person(c, 'pipoq', x + 52, FL + 2, 0.98, { f: -1, arm: Math.sin(T * 0.8) > 0.4 });
+    if (naHora(520, 1301)) person(c, 'pipoq', x + 52, FL + 2, 0.98, { f: -1, arm: Math.sin(T * 0.8) > 0.4 });
     if (n > 0.3) glow(x, FL - 68, 64, '#ffcf7a88', n);
   }
   if (vis(300, 60)) bancoPraca(300, n);
@@ -3702,7 +3702,7 @@ const SC = {
       });
       trecho(RUA.pastel - 417, () => {
         if (vis(417)) {
-          if (S.t >= 450 && S.t <= 1200) person(c, 'seu', 446, FL, 1, { f: -1, arm: 1 });
+          if (naHora(450, 1201)) person(c, 'seu', 446, FL, 1, { f: -1, arm: 1 });
           O(c, 417, FL + 1, 40, '#1a10202e', 4);
           R(c, 386, FL - 44, 62, 34, 4, noite('#d8432f', n, 0.4));
           R(c, 384, FL - 47, 66, 5, 1.6, noite('#f1e6d2', n, 0.4));
@@ -4071,7 +4071,7 @@ const SC = {
           return this.p ? 'Falar com Seu Arnaldo' : 'Ver o carrinho de pastel';
         },
         get p() {
-          return S.t >= 450 && S.t <= 1200 ? 'seu' : null;
+          return naHora(450, 1201) ? 'seu' : null;
         },
         ops: () => [{ t: 'Um pastel e um caldo de cana.', fala: 1, sub: 'R$ 15', f: () => snack() }],
         f: () => snack(),
@@ -4143,7 +4143,7 @@ const SC = {
       R(c, 308, 68, 74, 46, 3, '#fff6e6');
       txt('Aqui a gente', 345, 88, 10, '#d8432f');
       txt('escuta.', 345, 103, 14, '#0f6b68');
-      const k = S.day % 7 < 5 && !S.done.acolh && !faltaHoje('caps') ? quem('caps') : null;
+      const k = capsOn() && !S.done.acolh && !faltaHoje('caps') ? quem('caps') : null;
       for (const x of [312, 384]) {
         // poltrona: encosto com botão, assento fofo e braços
         O(c, x - 1, FL + 0.8, 28, '#1a10202e', 3);
@@ -4363,7 +4363,7 @@ const SC = {
       {
         x: 345,
         get l() {
-          const k = util() && quem('caps');
+          const k = capsOn() && quem('caps');
           return 'Começar o ' + (k && novoAqui(k) ? 'acolhimento' : k && S.alta[k] != null ? 'retorno' : 'atendimento');
         },
         f: () => session('caps'),
@@ -4908,7 +4908,7 @@ const SC = {
           return this.p ? 'Falar com o pipoqueiro' : 'Ver o carrinho de pipoca';
         },
         get p() {
-          return S.t >= 520 && S.t <= 1300 ? 'pipoq' : null;
+          return naHora(520, 1301) ? 'pipoq' : null;
         },
         ops: () => [{ t: 'Um saquinho de pipoca.', fala: 1, sub: 'R$ 6', f: () => pracaPipoca() }],
         f: () => pracaPipoca(),
@@ -5445,13 +5445,24 @@ const SC = {
     w: 1240,
     // tem banda toda noite: o Trio Capivara muda de música a cada dia; na sexta de show, é a Fuzz da Serra
     get mus() {
-      return showOn() ? 'r2' : ['r4', 'r1', 'r3'][S.day % 3];
+      return 'vivo';
     },
     draw() {
       const sh = showOn(),
         tur = turmaOn(),
         M = QUEENS.mesa,
-        pulo = (i) => (calm ? 0 : Math.abs(Math.sin(T * 5.2 + i)) * 3);
+        // a banda de verdade: o palco inteiro se mexe com o que está soando
+        B = Som.banda(noPalco()),
+        toca = B.fase == 'toca',
+        bk = calm ? 0 : Math.exp(-Som.faz('k') * 9),
+        cx = calm ? 0 : Math.exp(-Som.faz('s') * 9),
+        nt = Som.faz('n'),
+        mao = { n: nt, l: Som.faz('l'), no: B.no || 0 },
+        baixo = { n: Math.min(nt, Som.faz('k')), l: 9, no: (B.no || 0) + 2 },
+        coro = toca && Som.faz('c') < 0.9,
+        // o corpo marca o tempo da música; entre uma e outra, todo mundo fica quieto
+        pulo = (i) => (calm || !toca ? 0 : Math.abs(Math.sin(Som.tempo() * Math.PI + i * 0.35)) * 3.4 * B.f);
+      palcoFala(B);
       room(1240, '#302d36', '#25232b', '#3a3432', '#17161b', 'cimento');
       // teto baixo de laje, com vigas
       c.fillStyle = '#18171c';
@@ -5680,8 +5691,8 @@ const SC = {
           ]) {
             O(c, x + 17, FL + yy, r, '#0d0e11');
             O(c, x + 17, FL + yy, r - 1.6, '#33363d');
-            O(c, x + 17, FL + yy, r * 0.62, '#23252b');
-            O(c, x + 17, FL + yy, r * 0.28, '#4a4f58');
+            O(c, x + 17, FL + yy, r * (0.62 + bk * 0.1), '#23252b');
+            O(c, x + 17, FL + yy, r * (0.28 + bk * 0.06), '#4a4f58');
             O(c, x + 17 - r * 0.3, FL + yy - r * 0.34, r * 0.18, '#ffffff1f');
           }
         }
@@ -5691,16 +5702,21 @@ const SC = {
         // a baterista (ou o baterista da Fuzz) marca o tempo com o braço
         person(c, sh ? 'bandaD' : 'capD', 652, FL - 24 - pulo(2) * 0.4, 0.95, {
           f: -1,
-          arm: calm || Math.floor(T * (sh ? 6.6 : 5)) & 1,
+          bate: { s: Som.faz('s'), h: Math.min(Som.faz('h'), Som.faz('b')), k: Som.faz('k') },
           mood: 1,
         });
         O(c, 650, FL - 40, 19, '#d8432f');
-        O(c, 650, FL - 40, 15, '#fff6e6');
+        O(c, 650, FL - 40, 15 + bk * 0.7, '#fff6e6');
         txt(sh ? 'FS' : 'TC', 650, FL - 35.4, 12.5, '#2b2320');
         for (const x of [624, 676]) O(c, x, FL - 52, 11, '#d8432f', 7);
         for (const x of [612, 690]) {
           Ln(c, 1.6, '#c9ced4', x, FL - 20, x, FL - 76);
-          O(c, x, FL - 77, 13, '#f6b93b', 2.5);
+          // o prato balança a cada pancada
+          c.save();
+          c.translate(x, FL - 77);
+          c.rotate(Math.sin(T * 16) * 0.16 * cx);
+          O(c, 0, 0, 13, '#f6b93b', 2.5);
+          c.restore();
         }
         Ln(c, 2, '#c9ced4', 560, FL - 20, 560, FL - 78);
         O(c, 561, FL - 81, 4, '#17181b');
@@ -5709,8 +5725,10 @@ const SC = {
           const x = 520 + i * 90,
             a = Math.sin(T * 1.2 + i * 2) * 30;
           c.save();
-          c.globalAlpha = (sh ? 0.24 : 0.19) + (calm ? 0 : Math.max(0, Math.sin(T * 5.2 + i * 2)) * (sh ? 0.14 : 0.09));
-          c.fillStyle = hue[i];
+          // luz do palco: acende no bumbo e na caixa, sobe no refrão e baixa entre as músicas
+          c.globalAlpha =
+            (toca ? 0.1 + 0.13 * B.f : 0.12) + (calm ? 0 : (i == 1 ? cx : bk) * (0.1 + 0.16 * (toca ? B.f : 0)));
+          c.fillStyle = toca ? hue[(i + 'IABSPF'.indexOf(B.parte)) % 3] : '#ffcf8a';
           c.beginPath();
           c.moveTo(x - 4, 66);
           c.lineTo(x + 4, 66);
@@ -5731,24 +5749,41 @@ const SC = {
             for (let i = 0; i < 5; i++)
               O(c, 487 + Math.cos(i * 1.26 + T * 2) * 9, FL - 84 + b + Math.sin(i * 1.26 + T * 2) * 9, 1.5, '#c9ced4');
           }
-          person(c, frente, 590, FL - 20 - pulo(0), 0.95, { f: -1, guit: 1, mood: 1 });
-          person(c, 'bandaB', 716, FL - 20 - pulo(1), 0.95, { f: -1, guit: 1, mood: 1 });
-          if (!calm && Math.random() < 0.06) part('nota', 520 + Math.random() * 200, FL - 96, 1, { s: 0.8 });
+          person(c, frente, 590, FL - 20 - pulo(0), 0.95, { f: -1, guit: 1, toca: mao, canta: coro, mood: 1 });
+          person(c, 'bandaB', 716, FL - 20 - pulo(1), 0.95, {
+            f: -1,
+            guit: 'baixo',
+            toca: baixo,
+            canta: coro,
+            mood: 1,
+          });
+          if (!calm && toca && Math.random() < 0.06) part('nota', 520 + Math.random() * 200, FL - 96, 1, { s: 0.8 });
           // plateia colada no palco
           ['p1', 'p3', 'p2', 'p4'].forEach((k, i) =>
             person(c, k, 388 + i * 23, FL + 3 - pulo(i * 1.7), 0.97, {
               f: 1,
-              arm: i % 2 == (Math.floor(T * 1.3) & 1),
+              // palma entre as músicas e na hora em que a banda para; no refrão, metade da casa canta de braço para cima
+              palma:
+                !toca || B.parte == 'P'
+                  ? { c: toca ? Som.faz('c') : ((T * 6 + i * 0.3) % 1) * 0.2 }
+                  : B.f > 0.9 && i % 2 == (Math.floor(Som.tempo() / 8) & 1)
+                    ? { c: 9, alto: 1 }
+                    : 0,
+              canta: coro,
               mood: 1,
             }),
           );
         } else {
           // nas outras noites, a banda da casa: guitarra e voz na frente, baixo do lado, e dois fregueses batendo o pé
-          person(c, 'capV', 590, FL - 20 - pulo(0) * 0.5, 0.95, { f: -1, guit: 1, mood: 1 });
-          person(c, 'capB', 716, FL - 20 - pulo(1) * 0.5, 0.95, { f: -1, guit: 1, mood: 1 });
-          if (!calm && Math.random() < 0.035) part('nota', 520 + Math.random() * 200, FL - 96, 1, { s: 0.8 });
+          person(c, 'capV', 590, FL - 20 - pulo(0) * 0.5, 0.95, { f: -1, guit: 1, toca: mao, canta: coro, mood: 1 });
+          person(c, 'capB', 716, FL - 20 - pulo(1) * 0.5, 0.95, { f: -1, guit: 'baixo', toca: baixo, mood: 1 });
+          if (!calm && toca && Math.random() < 0.035) part('nota', 520 + Math.random() * 200, FL - 96, 1, { s: 0.8 });
           ['p2', 'p4'].forEach((k, i) =>
-            person(c, k, 372 + i * 68, FL + 3 - pulo(i * 1.7) * 0.3, 0.97, { f: 1, mood: 1 }),
+            person(c, k, 372 + i * 68, FL + 3 - pulo(i * 1.7) * 0.3, 0.97, {
+              f: 1,
+              mood: 1,
+              palma: toca ? 0 : { c: ((T * 6 + i * 0.3) % 1) * 0.2 },
+            }),
           );
         }
       });
@@ -5832,14 +5867,17 @@ const SC = {
       {
         x: QUEENS.palco,
         get l() {
-          return showOn()
-            ? 'Assistir ao show'
-            : [3, 5, 6].includes(wd()) && !S.done.pal
-              ? 'Tocar no palco aberto'
-              : 'Ouvir a banda';
+          return showOn() && !S.done.show ? 'Assistir ao show' : 'Ouvir a banda';
         },
+        f: () => (showOn() && !S.done.show ? show() : ouvirBanda()),
+      },
+      {
+        x: QUEENS.palco,
+        l: 'Tocar no palco aberto',
+        if: () => (S.livre || !showOn()) && palcoAberto(),
         f: () => palco(),
       },
+      { x: QUEENS.palco, l: 'Pedir uma música', f: () => pedeMusica() },
     ],
   },
   // Pousada Bougainville: na rua do Téo, meia quadra antes da casa. Quem atende são o Vinci e a Sil;
@@ -5878,7 +5916,7 @@ const SC = {
       redeQuintal(n);
       if (vis(POU.vinci, 60)) person(c, 'vinci', POU.vinci, FL - 6, 1, { mood: 1, arm: Math.sin(T * 0.5) > 0.93 });
       if (vis(silX(), 60))
-        person(c, 'sil', silX(), FL - 6, 1, { f: S.t < 630 ? 1 : -1, mood: 1, arm: Math.sin(T * 0.6 + 2) > 0.93 });
+        person(c, 'sil', silX(), FL - 6, 1, { f: naHora(0, 630) ? 1 : -1, mood: 1, arm: Math.sin(T * 0.6 + 2) > 0.93 });
       if (!P.sit) mesa2(POU.mesa, '#fbf7ee', 0);
       if (fuzzNaPousada() && vis(FUZZX, 50)) gatoPreto(FUZZX, FL - 3, Math.abs(S.x - FUZZX) < 62);
       cadelaVive();
@@ -5912,7 +5950,7 @@ const SC = {
         l: 'Falar com a Sil',
         p: 'sil',
         ops: () =>
-          S.t < 630
+          naHora(0, 630)
             ? [
                 {
                   t: 'Tem café para quem não é hóspede?',
@@ -5979,7 +6017,7 @@ const SC = {
         if: () => cadelaFase() != 'rua',
         f: () => carinhoCadela(),
       },
-      { x: POU.mesa - 22, l: 'Sentar', if: () => S.t < 615, f: () => sentar() },
+      { x: POU.mesa - 22, l: 'Sentar', if: () => naHora(0, 615), f: () => sentar() },
       { x: POU.rede, l: 'Deitar na rede', h: -96, f: () => rede() },
     ],
   },
@@ -6030,6 +6068,30 @@ function g_fone(x, y) {
   c.stroke();
   R(c, x - 11, y - 2, 5, 9, 2, '#26242a');
   R(c, x + 6, y - 2, 5, 9, 2, '#26242a');
+}
+// a vocalista fala com a casa entre uma música e outra: agradece no fim e anuncia a próxima
+const PFA = { mu: null, fase: '' };
+function palcoFala(B) {
+  if (B.fase == PFA.fase && B.mu == PFA.mu) return;
+  const ini = !PFA.mu,
+    fim = B.fase == 'palmas' && PFA.fase == 'toca',
+    vem = B.fase == 'conta' && PFA.fase == 'palmas';
+  PFA.mu = B.mu;
+  PFA.fase = B.fase;
+  if (ini || !B.mu || S.sc != 'bar' || (mode != 'walk' && mode != 'sit')) return;
+  if (!fim && !vem) return;
+  const k = showOn() ? 'bandaV' : 'capV';
+  balao(
+    pes(k, QUEENS.palco + 6, { y: -138 }),
+    fim
+      ? gira([
+          'Valeu, Três Corações!',
+          'Brigada, gente! Bebe uma água aí.',
+          'Eita, que casa boa!',
+          'Valeu demais, Queens!',
+        ])
+      : `Essa é “${B.mu.n}”!`,
+  );
 }
 function guit(x, y, a) {
   c.save();
@@ -6518,7 +6580,7 @@ const guardada = (f, ni, area, muda) =>
     const id = a.map((v, i) => (i == ni || typeof v == 'function' ? '' : v)).join('|') + (muda ? '#' + muda() : '');
     bloco(f.name + id, x, y, w, h, nq(a[ni]), () => f(...a));
   };
-const aberto = (a, b) => () => (S.t >= a && S.t < b ? 1 : 0);
+const aberto = (a, b) => () => (naHora(a, b) ? 1 : 0);
 lojaRua = guardada(lojaRua, 5, (x, y0, h, cor, nome, n) => [x - 8, y0 - h - 10, 138, h + 24]);
 shop = guardada(shop, 8, (x, w, h, cor, aw, nm, sub, dc, n) => [x - w / 2 - 12, FL - h - 14, w + 24, h + 28]);
 muro = guardada(muro, 2, (x, w, n) => [x - 18, FL - 98, w + 36, 112]);
@@ -6527,7 +6589,7 @@ culturaFachada = guardada(
   culturaFachada,
   0,
   (n, y0) => [1240, y0 - 188, 224, 202],
-  () => aberto(540, 1020)() && wd() < 6,
+  () => S.livre || (aberto(540, 1020)() && wd() < 6),
 );
 armarinhoFachada = guardada(armarinhoFachada, 0, (n, y0) => [1440, y0 - 124, 134, 138]);
 cafeFachada = guardada(cafeFachada, 0, (n) => [2014, FL - 224, 272, 238], aberto(480, 1260));
