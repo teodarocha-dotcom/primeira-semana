@@ -239,6 +239,7 @@ function toldo(x, y, w, h, cor, n = 0, cor2 = '#fff6e6') {
 /* ---------- porta ---------- */
 function door(x, col, sign) {
   // porta já aberta no desenho da cena: só a placa
+  if (c.eh3 && !['street', 'avenida', 'praca', 'feira'].includes(S.sc)) sign = 0; // por dentro, a porta já diz o que é
   if (col.length > 7) return void (sign && letreiro(x, FL - 142, 78, 20, '#2b2320', sign, 13, '#fff6e6'));
   const n = nightK(S.t),
     dentro = !['street', 'avenida', 'praca', 'feira'].includes(S.sc),
@@ -510,7 +511,7 @@ function win(x, y, w, h, fr = '#fff6e6') {
   R(c, x - 10, y + h + 5, w + 20, 5, 1.4, fr);
   c.fillStyle = grad(y + h + 10, y + h + 18, '#1a102038', '#1a102000');
   c.fillRect(x - 8, y + h + 10, w + 16, 8);
-  if (n < 0.9 && !chuva()) {
+  if (n < 0.9 && !chuva() && !c.eh3) {
     // sol entrando: a mancha de luz desce pela parede e se quebra no chão
     c.save();
     c.globalAlpha = 0.17 * (1 - n);
@@ -532,8 +533,10 @@ function win(x, y, w, h, fr = '#fff6e6') {
   }
 }
 function lamp(x, y, on, col = '#d8432f') {
-  c.fillStyle = '#2b2320';
-  c.fillRect(x - 0.7, -900, 1.4, 900 + y - 4);
+  if (!c.eh3) {
+    c.fillStyle = '#2b2320';
+    c.fillRect(x - 0.7, -900, 1.4, 900 + y - 4);
+  }
   R(c, x - 3, y - 6, 6, 7, 1.4, '#2b2320');
   const e = esfria(col, 0.28);
   Pt(c, e, [
@@ -657,9 +660,9 @@ function cadeira(x, f = 1) {
   R(c, -15, FL - 70, 4.6, 70, 2, '#6b4030');
   R(c, -15, FL - 70, 1.6, 70, 1, '#8f5a3b');
   R(c, 9.6, FL - 28, 4, 28, 1, '#6b4030');
-  R(c, -11, FL - 66, 4, 4, 1, '#8f5a3b');
-  R(c, -11, FL - 56, 4, 4, 1, '#8f5a3b');
-  R(c, -11, FL - 46, 4, 4, 1, '#8f5a3b');
+  if (!c.eh3) R(c, -11, FL - 66, 4, 4, 1, '#8f5a3b');
+  if (!c.eh3) R(c, -11, FL - 56, 4, 4, 1, '#8f5a3b');
+  if (!c.eh3) R(c, -11, FL - 46, 4, 4, 1, '#8f5a3b');
   R(c, -14, FL - 33, 31, 4, 1.6, '#96603d');
   R(c, -14, FL - 30, 31, 3.4, 1.4, '#6b4030');
   R(c, -12, FL - 12, 24, 2, 1, '#5b3a2e');
@@ -669,25 +672,29 @@ function mesa2(x, cor, st) {
   O(c, x, FL + 0.6, 26, '#1a102030', 3.4);
   R(c, x - 5, FL - 46, 7, 44, 1, '#5b3a2e');
   R(c, x - 5, FL - 46, 2.4, 44, 1, '#7d5340');
-  Pt(c, '#5b3a2e', [
-    'M',
-    x - 19,
-    FL,
-    'Q',
-    x - 8,
-    FL - 3,
-    x - 5,
-    FL - 8,
-    'L',
-    x + 2,
-    FL - 8,
-    'Q',
-    x + 5,
-    FL - 3,
-    x + 16,
-    FL,
-    'Z',
-  ]);
+  if (c.eh3) {
+    R(c, x - 17, FL - 4, 31, 4, 1.4, '#4a2c20');
+    R(c, x - 10, FL - 8, 17, 5, 1.4, '#5b3a2e');
+  } else
+    Pt(c, '#5b3a2e', [
+      'M',
+      x - 19,
+      FL,
+      'Q',
+      x - 8,
+      FL - 3,
+      x - 5,
+      FL - 8,
+      'L',
+      x + 2,
+      FL - 8,
+      'Q',
+      x + 5,
+      FL - 3,
+      x + 16,
+      FL,
+      'Z',
+    ]);
   R(c, x - 29, FL - 51.6, 56, 4, 2, aclara(cor, 0.12));
   R(c, x - 29, FL - 48.6, 56, 3.4, 1.6, esfria(cor, 0.16));
   R(c, x - 24, FL - 45.4, 46, 2.4, 1, '#1a102040');
@@ -712,9 +719,9 @@ function mesa2(x, cor, st) {
 
 /* ---------- folhagem: copa em massas de folha, com luz de um lado e sombra do outro ---------- */
 const VERDE = [
-  ['#1f6b4a', '#2f8a5c', '#4fae78', '#8fd49a'],
-  ['#2c6a3a', '#418a48', '#6bb35c', '#aedb84'],
-  ['#1d5f54', '#2b7f6c', '#48a58a', '#8accae'],
+  ['#23592f', '#34753a', '#549848', '#a3cc74'],
+  ['#3a6328', '#558234', '#83a946', '#c8d77c'],
+  ['#245038', '#356c48', '#548c5a', '#9dbf86'],
 ];
 const faixaN = (n) => Math.round(n * 5) / 5;
 function massa(g, bolas, tom, n, s = 0) {
@@ -829,9 +836,9 @@ function moita(x, w, h, n, flor, sd = 0) {
 function copaPalma(q) {
   CORPO.guarda(c, 'palmc' + q, -66, -50, 132, 122, (g) => {
     const f = [
-      noite('#256b4c', q, 0.85, '#0f3f3c'),
-      noite('#3f9a6b', q, 0.85, '#14504a'),
-      noite('#6cc08a', q, 0.85, '#1d6055'),
+      noite('#2f6a35', q, 0.85, '#0f3f3c'),
+      noite('#4f9448', q, 0.85, '#14504a'),
+      noite('#8cc268', q, 0.85, '#1d6055'),
     ];
     // cada folha é uma haste curva com os folíolos caindo dos dois lados
     const L = [];
@@ -1401,31 +1408,41 @@ function pinho(x, y, s, n) {
   c.save();
   c.translate(x, y);
   c.scale(s, s);
-  CORPO.guarda(c, 'pinho' + q, -36, -106, 72, 110, (g) => {
-    R(g, -3, -24, 6, 27, 1, noite('#5b3a2e', q, 0.85, '#16292c'));
+  CORPO.guarda(c, 'pinho' + q, -38, -110, 76, 114, (g) => {
+    const tr = noite('#5b3a2e', q, 0.85, '#16292c');
+    R(g, -3.4, -26, 6.8, 29, 1, tr);
+    R(g, -3.4, -26, 2.2, 29, 1, noite('#7d5540', q, 0.85, '#22383c'));
     const k = [
-      noite('#24543c', q, 0.86, '#0c2c30'),
-      noite('#336f4f', q, 0.86, '#114040'),
-      noite('#4d8f65', q, 0.86, '#1a5350'),
+      noite('#1d4a30', q, 0.86, '#0c2c30'),
+      noite('#2c6440', q, 0.86, '#114040'),
+      noite('#47854f', q, 0.86, '#1a5350'),
+      noite('#7fb166', q, 0.86, '#2b6a5e'),
     ];
-    for (let i = 4; i >= 0; i--) {
-      const yb = -14 - (4 - i) * 15 + 0,
-        w = 8 + i * 5.4,
-        yt = yb - 28;
-      const saia = (cor, m, d) => {
-        g.fillStyle = cor;
-        g.beginPath();
-        g.moveTo(d, yt);
-        for (let j = 0; j <= 6; j++)
-          g.lineTo(d * 0.4 + w * m * (1 - j / 3), yb + (j % 2 ? -4.4 : 0) + Math.abs(j - 3) * -0.9);
-        g.fill();
-      };
-      saia(k[0], 1, 0);
-      saia(k[1], 0.8, -1.4);
-      g.save();
-      g.globalAlpha = 0.75;
-      saia(k[2], 0.4, -5);
-      g.restore();
+    // sete saias de galho, de baixo para cima; cada uma é um leque de agulhas com a ponta caída
+    for (let i = 6; i >= 0; i--) {
+      const yb = -14 - (6 - i) * 11,
+        w = 8 + i * 4.1,
+        yt = yb - 26,
+        m = 15 + i * 3;
+      g.fillStyle = k[0];
+      g.beginPath();
+      g.moveTo(0, yt);
+      for (let j = 0; j <= m; j++) {
+        const u = 1 - (2 * j) / m;
+        g.lineTo(w * u, yb + (j % 2 ? -3.4 : 1.2) - Math.abs(u) * 3.2 + sorte(j, i) * 1.4);
+      }
+      g.fill();
+      for (let c2 = 1; c2 < 4; c2++)
+        for (let j = 0; j < m * 1.5; j++) {
+          const u = sorte(j, i * 5 + c2) * 2 - 1,
+            v = 0.35 + sorte(j, i * 7 + c2 + 3) * 0.6;
+          // luz de cima e da esquerda
+          if (c2 == 3 && u > 0.15) continue;
+          if (c2 == 2 && u > 0.6) continue;
+          const x1 = w * u * v,
+            y1 = yt + (yb - yt) * v - Math.abs(u) * 2.6;
+          Ln(g, 1.5, k[c2], x1, y1 - 1.6, x1 + u * 5.4, y1 + 3.4);
+        }
     }
   });
   c.restore();

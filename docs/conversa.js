@@ -274,12 +274,78 @@ function fundo(g, w, h, k, tp) {
     O(g, w * 0.16, h * 0.85, h * 0.42, '#ffffff16');
   }
 }
+// desfoque sem filtro (nem todo celular tem): encolhe em passos e devolve ao tamanho, liso
+function desfoca(src, sx, sy, sw, sh, w, h, p = 44) {
+  const passo = (o, a, b, x, y, u, v) => {
+    const q = document.createElement('canvas');
+    q.width = Math.max(2, Math.round(a));
+    q.height = Math.max(2, Math.round(b));
+    const z = q.getContext('2d');
+    z.imageSmoothingEnabled = true;
+    z.imageSmoothingQuality = 'high';
+    z.drawImage(o, x, y, u, v, 0, 0, q.width, q.height);
+    return q;
+  };
+  const r = h / w;
+  let q = passo(src, p * 4, p * 4 * r, sx, sy, sw, sh);
+  for (const l of [p * 2, p, p * 2.4, p * 6, w]) q = passo(q, l, l * r, 0, 0, q.width, q.height);
+  return q;
+}
+// volume no retrato: a luz entra por cima, à esquerda, e a borda de cá cai na sombra
+const VOL = {};
+function volume(o, luz, fria, mg) {
+  const W0 = o.canvas.width,
+    H0 = o.canvas.height,
+    pq = (n, w) => {
+      const q = (VOL[n] ??= document.createElement('canvas')),
+        h = Math.round((w * H0) / W0);
+      if (q.width != w || q.height != h) ((q.width = w), (q.height = h));
+      const z = q.getContext('2d');
+      z.globalCompositeOperation = 'source-over';
+      z.globalAlpha = 1;
+      z.clearRect(0, 0, w, h);
+      return [z, w, h];
+    },
+    borda = (n, w, cor, dx, dy, a) => {
+      const [s, sw, sh] = pq('s' + n, w),
+        [z] = pq('z' + n, w);
+      s.drawImage(o.canvas, 0, 0, sw, sh);
+      z.fillStyle = cor;
+      z.fillRect(0, 0, sw, sh);
+      z.globalCompositeOperation = 'destination-out';
+      z.drawImage(VOL['s' + n], dx, dy);
+      z.drawImage(VOL['s' + n], dx, dy);
+      // passa por um papel médio antes de voltar ao tamanho: a borda da sombra sai lisa
+      const [q] = pq('q' + n, w * 4);
+      q.imageSmoothingEnabled = true;
+      q.imageSmoothingQuality = 'high';
+      q.drawImage(VOL['z' + n], 0, 0, VOL['q' + n].width, VOL['q' + n].height);
+      o.globalAlpha = a;
+      o.drawImage(VOL['q' + n], 0, 0, W0, H0);
+    };
+  o.save();
+  o.setTransform(1, 0, 0, 1, 0, 0);
+  o.imageSmoothingEnabled = true;
+  o.globalCompositeOperation = 'source-atop';
+  if (mg) {
+    // várias pessoas pequenas no mesmo papel
+    borda('e', 150, '#1a0d30', -1.6, -1, 0.42);
+    borda('f', 190, luz, 1.1, 1.3, 0.3);
+    o.restore();
+    return;
+  }
+  borda('a', 26, '#1a0d30', -1.7, -0.5, 0.42);
+  borda('b', 74, '#1a0d30', -2.4, -1.4, 0.4);
+  borda('c', 74, luz, 1.5, 1.8, 0.2);
+  borda('d', 120, fria, -1.2, 0.4, 0.24);
+  o.restore();
+}
 function cenaConversa(m, k, mood, ef) {
   const t0 = performance.now(),
     ROT = {
-      bom: ['Abriu espaço', '#0f6b68', '#fff'],
+      bom: ['Abriu espaço', '#1f8a6e', '#fff'],
       meh: ['Seguiu a conversa', '#fff6e6', '#2b2320'],
-      ruim: ['Fechou um pouco', '#6b5a4d', '#fff'],
+      ruim: ['Fechou um pouco', '#5a3a52', '#fff'],
     }[ef];
   if (ef == 'ruim' && !calm)
     m.animate(
@@ -308,19 +374,58 @@ function cenaConversa(m, k, mood, ef) {
   const eg = est.getContext('2d');
   eg.scale(d, d);
   fundo(eg, w, h, k, tp);
+  // no visual novo, atrás de quem fala está o próprio lugar, fora de foco; em outro lugar, o desenho dele, também mais macio
+  const real = M3.on && (tp == S.sc || (tp == 'rua' && S.sc == 'street')),
+    nt = nightK(S.t),
+    acaba = (q) => {
+      eg.setTransform(1, 0, 0, 1, 0, 0);
+      eg.drawImage(q, 0, 0, est.width, est.height);
+      const W1 = est.width,
+        H1 = est.height,
+        v = eg.createRadialGradient(W1 * 0.42, H1 * 0.36, H1 * 0.1, W1 * 0.5, H1 * 0.5, W1 * 0.72);
+      v.addColorStop(0, '#fff3d62e');
+      v.addColorStop(0.45, '#14101c1a');
+      v.addColorStop(1, '#14101c8c');
+      eg.fillStyle = v;
+      eg.fillRect(0, 0, W1, H1);
+      const b = eg.createLinearGradient(0, H1 * 0.62, 0, H1);
+      b.addColorStop(0, '#231b3100');
+      b.addColorStop(1, '#231b31');
+      eg.fillStyle = b;
+      eg.fillRect(0, H1 * 0.62, W1, H1 * 0.4);
+    };
+  acaba(desfoca(est, 0, 0, est.width, est.height, est.width, est.height, tp == 'on' ? 110 : 70));
+  if (real)
+    M3.foto((q) => {
+      const sh = (q.width * h) / w;
+      acaba(desfoca(q, 0, cl(q.height * 0.6 - sh * 0.62, 0, q.height - sh), q.width, sh, est.width, est.height, 46));
+    });
+  const fig = document.createElement('canvas');
+  fig.width = m.width;
+  fig.height = m.height;
+  const fg = fig.getContext('2d');
   const f = () => {
     if (!m.isConnected) return;
     cenaT = T;
     md += (e.mood - md) * 0.12;
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.drawImage(est, 0, 0);
-    g.scale(d, d);
     const s = Math.min(h / 206, w / 205);
-    g.save();
-    g.translate(w / 2 - 120 * s, h - 204 * s);
-    g.scale(s, s);
-    busto(g, k, md, { fala: e.fala && !calm, badge: k == 'teo' && S.sc == 'caps' });
-    g.restore();
+    fg.setTransform(1, 0, 0, 1, 0, 0);
+    fg.clearRect(0, 0, fig.width, fig.height);
+    fg.setTransform(d * s, 0, 0, d * s, d * (w / 2 - 120 * s), d * (h - 204 * s));
+    busto(fg, k, md, { fala: e.fala && !calm, badge: k == 'teo' && S.sc == 'caps' });
+    volume(fg, nt > 0.5 ? '#ffd9a0' : '#fff6e0', nt > 0.5 ? '#7f9dff' : '#bfe4ff');
+    g.drawImage(fig, 0, 0);
+    {
+      // o retrato se desfaz no cartão, sem linha de corte
+      const b = g.createLinearGradient(0, m.height * 0.8, 0, m.height);
+      b.addColorStop(0, '#221a3000');
+      b.addColorStop(1, '#221a30');
+      g.fillStyle = b;
+      g.fillRect(0, m.height * 0.8, m.width, m.height * 0.2 + 1);
+    }
+    g.scale(d, d);
     if (tp == 'on') {
       const q = g.createLinearGradient(0, 0, 0, 40);
       q.addColorStop(0, '#10161acc');

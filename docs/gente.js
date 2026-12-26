@@ -1026,6 +1026,7 @@ function busto(g, k, m = 0, o = {}) {
     fala = o.fala ? Math.max(0, Math.sin(t * 15) * 0.6 + Math.sin(t * 9.3) * 0.4) : 0,
     ct = L.ct,
     cor = L.c,
+    guri = k.startsWith('kid'),
     cs = esc2(cor, 0.28);
   // respiração, olhar e cabeça; cada pessoa tem uma mania que mexe nisso de tempos em tempos
   let resp = Math.sin(t * 1.5) * 1.3,
@@ -1168,14 +1169,17 @@ function busto(g, k, m = 0, o = {}) {
   g.translate(120, resp);
   Pt(g, sd, ['M', -17, 138, 'L', 17, 138, 'Q', 17, 168, 26, 180, 'L', -26, 180, 'Q', -17, 168, -17, 138, 'Z']);
   Pt(g, sdd, ['M', -16.6, 148, 'Q', 0, 170, 16.6, 148, 'L', 17, 140, 'L', -17, 140, 'Z']);
-  const W =
-      ct == 'puf'
-        ? 98
-        : L.velho
-          ? 80
-          : L.saia || ['bia', 'dani', 'sonia', 'nair', 'lu', 'iara', 'neide', 'day', 'cida'].includes(k)
-            ? 76
-            : 88,
+  const W = L.gordo
+      ? 106
+      : guri
+        ? 66
+        : ct == 'puf'
+          ? 98
+          : L.velho
+            ? 80
+            : L.saia || ['bia', 'dani', 'sonia', 'nair', 'lu', 'iara', 'neide', 'day', 'cida'].includes(k)
+              ? 76
+              : 88,
     omb = [
       'M',
       -22,
@@ -1499,6 +1503,56 @@ function busto(g, k, m = 0, o = {}) {
     } else {
       Pt(g, sk, ['M', -19, 162, 'Q', 0, 190, 19, 162, 'Z']);
       Pt(g, 0, ['M', -21, 168, 'Q', 0, 194, 21, 168], ct == 'tee' ? cla(cor, 0.14) : cs, 3.4);
+      if (ct == 'tatico') {
+        // colete de bolsos por cima da camisa: alça, fita, emblema de garfo e faca e pedido no bolso
+        const v = '#17181d',
+          vl = '#3a3e48';
+        Pt(g, v, [
+          'M',
+          -66,
+          172,
+          'L',
+          -34,
+          168,
+          'Q',
+          -30,
+          206,
+          0,
+          212,
+          'Q',
+          30,
+          206,
+          34,
+          168,
+          'L',
+          66,
+          172,
+          'L',
+          74,
+          262,
+          'L',
+          -74,
+          262,
+          'Z',
+        ]);
+        for (const d of [-1, 1]) {
+          Ln(g, 1.6, vl, d * 38, 172, d * 42, 206);
+          R(g, d * 52 - 9, 186, 18, 9, 2, vl);
+          O(g, d * 52, 190.5, 2, '#8d939d');
+        }
+        for (let i = 0; i < 2; i++) Pt(g, 0, ['M', -71, 214 + i * 9, 'Q', 0, 226 + i * 9, 71, 214 + i * 9], vl, 2.4);
+        for (const x of [-60, 24]) {
+          R(g, x, 236, 36, 30, 4, vl);
+          R(g, x - 1, 234, 38, 10, 3, '#24262c');
+          O(g, x + 18, 240, 2, '#8d939d');
+        }
+        R(g, 34, 224, 15, 14, 1, '#fff6e6');
+        for (let i = 0; i < 3; i++) Ln(g, 1.2, '#b9a98a', 37, 227 + i * 3, 46, 227 + i * 3);
+        O(g, 0, 224, 12, '#f2efe6');
+        O(g, 0, 224, 10, '#d8432f');
+        Ln(g, 2.4, '#fff6e6', -5, 230, 5, 218);
+        Ln(g, 2.4, '#fff6e6', 5, 230, -5, 218);
+      }
       if (L.raio)
         Pt(g, '#f0921e', [
           'M',
@@ -1554,6 +1608,11 @@ function busto(g, k, m = 0, o = {}) {
   g.save();
   g.translate(120 + Math.sin(t * 0.7) * 0.8 * sw + hdx, Hy);
   g.rotate(Math.sin(t * 0.6) * 0.012 * sw + (m < 0 ? 0.02 : 0) + hrot);
+  // rosto cheio é mais largo; o de criança é menor e mais redondo, apoiado no mesmo pescoço
+  if (L.gordo || guri) {
+    g.translate(0, guri ? 20 : 0);
+    g.scale(L.gordo ? 1.13 : 0.96, guri ? 0.875 : 1);
+  }
   for (const d of [-1, 1]) {
     O(g, d * 39, 108, 7.5, sd, 11);
     O(g, d * 39.4, 108, 3.6, sdd, 6);
@@ -1569,8 +1628,15 @@ function busto(g, k, m = 0, o = {}) {
       O(g, d * 42, 123, 1.3, '#ffffffaa');
     }
   }
-  const jw =
-      L.bd == 'full' || k == 'marcos' ? 31 : ['bia', 'dani', 'lu', 'sonia', 'nair', 'iara'].includes(k) ? 25 : 28,
+  const jw = L.gordo
+      ? 37
+      : guri
+        ? 33
+        : L.bd == 'full' || k == 'marcos'
+          ? 31
+          : ['bia', 'dani', 'lu', 'sonia', 'nair', 'iara'].includes(k)
+            ? 25
+            : 28,
     rosto = [
       'M',
       -38,
@@ -1608,6 +1674,10 @@ function busto(g, k, m = 0, o = {}) {
       92,
       'Z',
     ];
+  if (L.gordo) {
+    O(g, 0, 156, 33, sd, 15);
+    O(g, 0, 153, 31, mix(sk, sd, 0.4), 13);
+  }
   Pt(g, sk, rosto);
   g.save();
   g.clip();
@@ -1630,6 +1700,11 @@ function busto(g, k, m = 0, o = {}) {
     g.fillRect(d * 22 - 16, 108, 32, 32);
   }
   g.restore();
+  if (L.gordo)
+    for (const d of [-1, 1]) {
+      Pt(g, 0, ['M', d * 17, 131, 'Q', d * 25, 136, d * 24, 146], sd, 1.8);
+      O(g, d * 25, 122, 8, cla(sk, 0.14) + '66', 5);
+    }
   if (L.sarda)
     for (const [a, b] of [
       [-24, 119],
@@ -1659,6 +1734,7 @@ function busto(g, k, m = 0, o = {}) {
     if (L.olheira) Pt(g, 0, ['M', ex - 8, ey + 9.5, 'Q', ex, ey + 13.5, ex + 8, ey + 9], sdd + 'aa', 2);
     g.save();
     g.translate(ex, ey);
+    if (guri || L.fundo) g.scale(guri ? 1.14 : 1.24, guri ? 1.3 : 1.24);
     g.beginPath();
     g.moveTo(-9.4 * 1, 1);
     g.quadraticCurveTo(-1 * d * 1.5, -10.4 * ab - 0.4, 9.4, 0.4);
@@ -1716,8 +1792,40 @@ function busto(g, k, m = 0, o = {}) {
     1.9,
   );
   O(g, -1.5, 112, 1.8, '#ffffff2b', 7);
-  if (L.bd == 'full' || L.bd == 'ralo' || L.bd == 'curta') {
-    g.globalAlpha = L.bd == 'ralo' ? 0.2 : L.bd == 'curta' ? 0.66 : 1;
+  if (L.bd == 'ralo' || L.bd == 'curta') {
+    const cu2 = L.bd == 'curta',
+      cb = L.bc || h;
+    g.save();
+    Pt(g, '#00000000', rosto);
+    g.clip();
+    // sombra que nasce na mandíbula e some na bochecha
+    const sb2 = g.createLinearGradient(0, 122, 0, 158);
+    sb2.addColorStop(0, cb + '00');
+    sb2.addColorStop(1, cb + (cu2 ? '88' : '3c'));
+    g.fillStyle = sb2;
+    g.fillRect(-44, 116, 88, 50);
+    for (let i = 0; i < (cu2 ? 560 : 300); i++) {
+      const u = ((i * 0.6180339) % 1) * 2 - 1,
+        v = (i * 0.7548776) % 1,
+        x = u * 38,
+        lim = 131 - Math.abs(u) ** 2.2 * 36,
+        y = lim + v * (163 - lim);
+      // sem fio em cima da boca nem na maçã do rosto
+      if (Math.abs(x) < 13 && y > 134.5 && y < 147) continue;
+      if (Math.abs(x) > 13 && Math.abs(x) < 26 && y < 134) continue;
+      Ln(
+        g,
+        cu2 ? 1.1 : 0.9,
+        (i % 3 ? cb : esc2(cb, 0.25)) + (cu2 ? 'dd' : '9a'),
+        x,
+        y,
+        x + u * 1.4,
+        y + (cu2 ? 3.4 : 2.2),
+      );
+    }
+    g.restore();
+  }
+  if (L.bd == 'full') {
     Pt(g, L.bc || h, [
       'M',
       -39,
@@ -1783,7 +1891,6 @@ function busto(g, k, m = 0, o = {}) {
       96,
       'Z',
     ]);
-    g.globalAlpha = 1;
     if (L.bd == 'full') {
       g.save();
       g.globalAlpha = 0.55;
@@ -1835,7 +1942,37 @@ function busto(g, k, m = 0, o = {}) {
     bo = fala * 6,
     cu = m * 4.6,
     la = L.bd == 'full' ? '#c77f70' : L.batom || mix(sk, '#b5403a', L.bd || !fem ? 0.3 : 0.45);
-  if (fala > 0.12) {
+  if (L.sorriso && m > -0.2) {
+    const a = 13 + bo * 0.8;
+    Pt(g, '#4a1a1c', [
+      'M',
+      -17,
+      by - 3,
+      'Q',
+      0,
+      by + 1,
+      17,
+      by - 3,
+      'Q',
+      13,
+      by + a,
+      0,
+      by + a,
+      'Q',
+      -13,
+      by + a,
+      -17,
+      by - 3,
+      'Z',
+    ]);
+    g.save();
+    g.clip();
+    Pt(g, '#fffaf0', ['M', -17, by - 4, 'L', 17, by - 4, 'L', 15, by + 3.6, 'Q', 0, by + 6.6, -15, by + 3.6, 'Z']);
+    O(g, 0, by + a + 1, 8, '#c9605a', 5);
+    g.restore();
+    for (const d of [-1, 1])
+      Pt(g, 0, ['M', d * 17.4, by - 5, 'Q', d * 20, by - 1.6, d * 17.4, by + 0.6], sdd + '99', 1.8);
+  } else if (fala > 0.12) {
     Pt(g, '#4a1a1c', [
       'M',
       -10.6,
@@ -1928,6 +2065,46 @@ function busto(g, k, m = 0, o = {}) {
       131.6,
       'Z',
     ]);
+  if (L.bd == 'bigode') {
+    Pt(g, h, [
+      'M',
+      -26,
+      138,
+      'C',
+      -24,
+      127,
+      -12,
+      124.6,
+      0,
+      129.4,
+      'C',
+      12,
+      124.6,
+      24,
+      127,
+      26,
+      138,
+      'C',
+      19,
+      139.4,
+      10,
+      141.6,
+      0,
+      137.4,
+      'C',
+      -10,
+      141.6,
+      -19,
+      139.4,
+      -26,
+      138,
+      'Z',
+    ]);
+    for (let i = 0; i < 13; i++) {
+      const x = -21 + i * 3.5;
+      Ln(g, 1.1, cla(h, 0.24), x * 0.86, 128.6 + Math.abs(x) * 0.09, x, 135 + Math.abs(x) * 0.08);
+    }
+  }
   if (L.bd == 'big')
     Pt(g, h, [
       'M',
@@ -2441,7 +2618,25 @@ function busto(g, k, m = 0, o = {}) {
         'Z',
       ]);
       g.restore();
-      Pt(g, 0, l, G, 3.8);
+      if (L.fundo) {
+        // círculos de vidro grosso e o reflexo na borda
+        g.save();
+        Pt(g, '#e8f6ff2e', l);
+        g.clip();
+        for (const [r, al] of [
+          [15.4, '66'],
+          [13, '44'],
+          [10.6, '33'],
+        ]) {
+          g.strokeStyle = '#ffffff' + al;
+          g.lineWidth = 1.5;
+          g.beginPath();
+          g.ellipse(d * 17.4, 108, r, r * 0.86, 0, 0, 7);
+          g.stroke();
+        }
+        g.restore();
+      }
+      Pt(g, 0, l, G, L.fundo ? 5 : 3.8);
       Ln(g, 3.6, G, d * 30, 100.4, d * 39, 101.6);
       Pt(g, 0, ['M', d * 8, 97.2, 'Q', d * 17, 94.8, d * 27, 96.8], '#ffffff66', 1);
     }

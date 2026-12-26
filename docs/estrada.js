@@ -1956,25 +1956,11 @@ function vistaEstrada(m, tp) {
   m.height = h * d;
   const g = m.getContext('2d');
   g.scale(d, d);
-  if (tp == 'luneta') return vistaLuneta(g, w, h);
-  const s = sky(S.t),
-    n = nightK(S.t),
-    q = g.createLinearGradient(0, 0, 0, h),
+  if (tp == 'luneta') return vistaLuneta(g, w, h, +m.dataset.i || 0);
+  const n = nightK(S.t),
     N = (a, b = '#17464c') => mix(a, b, n * 0.8),
-    onda = (y, a, f, cor, ph = 0) => {
-      g.fillStyle = cor;
-      g.beginPath();
-      g.moveTo(0, h);
-      for (let x = 0; x <= w + 6; x += 6)
-        g.lineTo(x, y - a * Math.sin(x * f + ph) - a * 0.4 * Math.sin(x * f * 2.7 + ph * 2));
-      g.lineTo(w, h);
-      g.fill();
-    };
-  q.addColorStop(0, s[0]);
-  q.addColorStop(1, s[1]);
-  g.fillStyle = q;
-  g.fillRect(0, 0, w, h);
-  O(g, w * 0.76, h * 0.26, 17, n > 0.5 ? '#fff6e6' : '#fff3c4');
+    onda = (y, a, f, cor, ph = 0, k = 0) => serra(g, w, h, y, a, f, cor, ph, k);
+  ceuVista(g, w, h);
   const ch = h - 20;
   if (tp == 'praia') {
     const mar = g.createLinearGradient(0, h * 0.46, 0, h);
@@ -1985,8 +1971,9 @@ function vistaEstrada(m, tp) {
     for (let i = 0; i < 16; i++)
       Ln(g, 1.4, '#ffffff66', (i * 61) % w, h * 0.5 + ((i * 23) % 40), ((i * 61) % w) + 12, h * 0.5 + ((i * 23) % 40));
     Pt(g, N('#6fa58f', '#1a4852'), ['M', w * 0.05, h * 0.46, 'Q', w * 0.16, h * 0.3, w * 0.3, h * 0.46, 'Z']);
-    onda(h * 0.8, 4, 0.02, N('#ecdcae', '#3a4a48'), 1);
-    Ln(g, 2.4, '#ffffffcc', 0, h * 0.775, w * 0.3, h * 0.79, w * 0.6, h * 0.77, w, h * 0.785);
+    clarao(g, w * 0.76, h * 0.52, h * 0.5, n > 0.5 ? '#a9c4ff' : '#ffe2a0', 0.5);
+    onda(h * 0.8, 4, 0.02, N('#ecdcae', '#3a4a48'), 1, 1.5);
+    Ln(g, 3, '#ffffffe0', 0, h * 0.775, w * 0.3, h * 0.79, w * 0.6, h * 0.77, w, h * 0.785);
     const fx = w * 0.9;
     Pt(g, N('#f3ede2', '#55666c'), ['M', fx - 9, ch, 'L', fx - 5, ch - 84, 'L', fx + 5, ch - 84, 'L', fx + 9, ch, 'Z']);
     R(g, fx - 7, ch - 60, 14, 12, 0, N('#d8432f', '#5a2a30'));
@@ -2005,16 +1992,19 @@ function vistaEstrada(m, tp) {
       N('#a3d7de', '#2a6070'),
       5,
     );
-    onda(h * 0.9, 5, 0.03, N('#417c5a', '#12383a'), 1);
+    onda(h * 0.9, 5, 0.03, N('#417c5a', '#12383a'), 1, 1);
   } else if (tp == 'posto') {
     onda(h * 0.56, 16, 0.012, N('#b6d0d8', '#1f4a58'), 1);
     onda(h * 0.68, 10, 0.02, N('#a0c99b', '#1a4850'), 3);
-    R(g, 0, ch - 2, w, 30, 0, N('#6c7078', '#27363e'));
+    R(g, 0, ch - 2, w, 30, 0, forro(g, 'asfalto', N('#6c7078', '#27363e'), 0.35));
     const x = w * 0.66;
+    O(g, x, ch + 1, 84, '#00000040', 5);
     R(g, x - 70, ch - 96, 7, 96, 2, N('#6b727c', '#27363e'));
     R(g, x + 64, ch - 96, 7, 96, 2, N('#6b727c', '#27363e'));
     R(g, x - 88, ch - 110, 176, 16, 5, N('#f3ede2', '#3a4c52'));
     R(g, x - 88, ch - 98, 176, 5, 0, N('#2f9a5b', '#1a4a3c'));
+    R(g, x - 88, ch - 93, 176, 7, 0, '#0000002e');
+    if (n > 0.35) clarao(g, x, ch - 84, 90, '#fff0c0', 0.6);
     R(g, x - 10, ch - 52, 20, 52, 4, '#2b3038');
     R(g, x - 6, ch - 46, 12, 15, 2, '#9fe8b0');
     O(g, x, ch - 22, 2.6, '#7dffa0');
@@ -2027,13 +2017,37 @@ function vistaEstrada(m, tp) {
   } else if (tp == 'cafe') {
     onda(h * 0.5, 20, 0.012, N('#bcd9b6', '#1c4a52'), 1);
     onda(h * 0.64, 14, 0.018, N('#98c781', '#184548'), 3);
-    onda(h * 0.84, 4, 0.03, N('#79b25a', '#173e3a'), 2);
+    onda(h * 0.84, 4, 0.03, N('#79b25a', '#173e3a'), 2, 1);
     const x = w * 0.7;
-    R(g, x - 62, ch - 76, 124, 76, 3, N('#f1e2c6', '#3a4a50'));
-    Pt(g, N('#b5533c', '#3a2a30'), ['M', x - 76, ch - 72, 'L', x, ch - 112, 'L', x + 76, ch - 72, 'Z']);
+    O(g, x + 8, ch + 1, 78, '#0d201870', 6);
+    R(g, x - 62, ch - 76, 124, 76, 3, forro(g, 'reboco', N('#f1e2c6', '#3a4a50'), 0.3, 0.6));
+    {
+      const lq = g.createLinearGradient(x - 62, 0, x + 62, 0);
+      lq.addColorStop(0, '#ffffff30');
+      lq.addColorStop(1, '#2a143430');
+      R(g, x - 62, ch - 76, 124, 76, 3, lq);
+      R(g, x - 62, ch - 74, 124, 10, 0, '#2a143440');
+    }
+    Pt(g, forro(g, 'telha', N('#c25f45', '#3a2a30'), 0.28, 0.9), [
+      'M',
+      x - 76,
+      ch - 72,
+      'L',
+      x,
+      ch - 112,
+      'L',
+      x + 76,
+      ch - 72,
+      'Z',
+    ]);
     R(g, x - 12, ch - 46, 24, 46, [4, 4, 0, 0], N('#5b3a2e', '#22201f'));
-    R(g, x - 52, ch - 54, 30, 24, 2, n > 0.35 ? '#ffd98a' : '#cfe6e2');
-    R(g, x + 22, ch - 54, 30, 24, 2, n > 0.35 ? '#ffd98a' : '#cfe6e2');
+    for (const k of [x - 52, x + 22]) {
+      R(g, k - 2.5, ch - 56.5, 35, 29, 2, N('#7a4a33', '#2a2226'));
+      R(g, k, ch - 54, 30, 24, 1, n > 0.35 ? '#ffd98a' : '#a9cfd6');
+      Pt(g, '#ffffff50', ['M', k + 4, ch - 30, 'L', k + 16, ch - 54, 'L', k + 22, ch - 54, 'L', k + 10, ch - 30, 'Z']);
+      R(g, k + 14, ch - 54, 2, 24, 0, N('#7a4a33', '#2a2226'));
+      if (n > 0.35) clarao(g, k + 15, ch - 42, 34, '#ffc46a', 0.6);
+    }
     R(g, x - 34, ch - 96, 68, 18, 5, '#2b2320');
     g.fillStyle = '#ffc55c';
     g.font = '700 13px "Baloo 2",sans-serif';
@@ -2043,8 +2057,8 @@ function vistaEstrada(m, tp) {
   } else {
     onda(h * 0.5, 24, 0.01, N('#aec6d2', '#1f4a58'), 0.4);
     onda(h * 0.6, 18, 0.015, N('#8ab2a4', '#1a4850'), 2.2);
-    onda(h * 0.72, 10, 0.02, N('#79b25a', '#173e3a'), 4);
-    Pt(g, N('#62656d', '#22313b'), [
+    onda(h * 0.72, 10, 0.02, N('#79b25a', '#173e3a'), 4, 1);
+    Pt(g, forro(g, 'asfalto', N('#62656d', '#22313b'), 0.35), [
       'M',
       w * 0.62,
       h * 0.66,
@@ -2069,34 +2083,49 @@ function vistaEstrada(m, tp) {
   }
   if (tp != 'estrada') {
     if (tp != 'praia' && tp != 'posto')
-      R(g, 0, ch - 2, w, 30, 0, N(tp == 'mirante' ? '#8f5a3b' : '#6c7078', '#27363e'));
-    g.save();
-    g.translate(w * 0.3, ch + 2);
-    moto(g, -30, 0, 1, 0, 0);
-    person(
-      g,
-      'teo',
-      44,
-      0,
-      0.95,
-      tp == 'cafe'
-        ? { f: 1, gole: 'media', mood: 1 }
-        : tp == 'posto'
-          ? { f: 1, ler: 'cel', mood: 1 }
-          : { f: 1, mood: 1 },
-    );
-    g.restore();
+      R(
+        g,
+        0,
+        ch - 2,
+        w,
+        30,
+        0,
+        forro(g, tp == 'mirante' ? 'tabua' : 'asfalto', N(tp == 'mirante' ? '#9a6442' : '#6c7078', '#27363e'), 0.4),
+      );
+    O(g, w * 0.3 - 26, ch + 3, 44, '#00000048', 5);
+    O(g, w * 0.3 + 46, ch + 3, 20, '#00000048', 4);
+    figuras(g, m, n > 0.5 ? '#ffd9a8' : '#fff0cc', '#bfe4ff', (g) => {
+      g.translate(w * 0.3, ch + 2);
+      moto(g, -30, 0, 1, 0, 0);
+      person(
+        g,
+        'teo',
+        44,
+        0,
+        0.95,
+        tp == 'cafe'
+          ? { f: 1, gole: 'media', mood: 1 }
+          : tp == 'posto'
+            ? { f: 1, ler: 'cel', mood: 1 }
+            : { f: 1, mood: 1 },
+      );
+    });
     if (tp == 'mirante') {
-      R(g, 0, ch - 40, w, 4, 1, N('#5b3a2e', '#22201f'));
-      for (let i = 0; i < w / 44; i++) R(g, i * 44 + 8, ch - 40, 4, 40, 1, N('#5b3a2e', '#22201f'));
+      for (let i = 0; i < w / 44; i++)
+        (R(g, i * 44 + 8, ch - 40, 4, 42, 1, N('#5b3a2e', '#22201f')),
+          R(g, i * 44 + 8, ch - 40, 1.4, 42, 0, '#ffffff30'));
+      R(g, 0, ch - 41, w, 5, 1.5, N('#6b4636', '#22201f'));
+      R(g, 0, ch - 41, w, 1.6, 1, '#ffffff45');
     }
   } else {
-    g.save();
-    g.translate(w * 0.34, h - 6);
-    moto(g, 0, 0, 1, 0, 1);
-    person(g, 'teo', -9, -15.5, 0.95, { sit: 1, ride: 1, arm: 'bar', helm: 1, mood: 1 });
-    g.restore();
+    O(g, w * 0.34, h - 4, 46, '#00000050', 5);
+    figuras(g, m, n > 0.5 ? '#ffd9a8' : '#fff0cc', '#bfe4ff', (g) => {
+      g.translate(w * 0.34, h - 6);
+      moto(g, 0, 0, 1, 0, 1);
+      person(g, 'teo', -9, -15.5, 0.95, { sit: 1, ride: 1, arm: 'bar', helm: 1, mood: 1 });
+    });
   }
+  vinheta(g, w, h, '70');
 }
 
 /* ---------- as paradas, a pé ---------- */
@@ -2374,7 +2403,7 @@ async function luneta() {
     ];
   f.ln = (f.ln || 0) + 1;
   await ask(
-    `<canvas class="vista" data-v="luneta"></canvas><h2>Luneta</h2><p>${L[(V.pe + f.ln) % 4]}</p>`,
+    `<canvas class="vista" data-v="luneta" data-i="${(V.pe + f.ln) % 4}"></canvas><h2>Luneta</h2><p>${L[(V.pe + f.ln) % 4]}</p>`,
     ['Guardar a vista'],
     0,
     1,
@@ -2623,6 +2652,44 @@ function janelaSerra(x, y, w, h) {
   R(c, x, y + h / 2 - 2, w, 4, 0, '#5b3a2e');
   R(c, x - 11, y + h + 5, w + 22, 6, 2, '#7b4a2f');
 }
+// ave planando, vista de baixo: asas em arco, corpo e cauda; a é a batida das asas
+function passaro(x, y, e, a, cor) {
+  tresD({ tp: 'movel', nome: 'ave' + Math.round(e * 100), sol: 1, pe: 2, zf: -3, d: 0.02 }, () => {
+    c.save();
+    c.translate(x, y);
+    c.scale(e, e);
+    for (const d of [-1, 1])
+      Pt(c, cor, [
+        'M',
+        0,
+        -1.6,
+        'Q',
+        d * 7,
+        -7 - a,
+        d * 17,
+        -4 - a * 1.6,
+        'Q',
+        d * 20,
+        -2.6 - a * 1.6,
+        d * 22,
+        0.6 - a * 1.4,
+        'Q',
+        d * 13,
+        -1.4 - a * 0.7,
+        d * 7,
+        1.8,
+        'Q',
+        d * 3,
+        2.6,
+        0,
+        2.4,
+        'Z',
+      ]);
+    O(c, 0, 0.6, 2.4, cor, 4.4);
+    Pt(c, cor, ['M', -1.4, 3, 'L', 1.4, 3, 'L', 3, 8.4, 'L', -3, 8.4, 'Z']);
+    c.restore();
+  });
+}
 SC.cafeserra = {
   est: 1,
   w: 560,
@@ -2718,8 +2785,10 @@ SC.mirante = {
       morro(0.93, 134, 60, mix('#93b6ae', '#1a4850', n), 5, 0.006, 0.016);
     });
     tresD({ tp: 'longe', nome: 'morro1_m' }, () => {
-      c.fillStyle = mix('#f1f6f2', '#2a5560', n) + '55';
-      c.fillRect(L, 142, Wd, 14);
+      if (!c.eh3) {
+        c.fillStyle = mix('#f1f6f2', '#2a5560', n) + '55';
+        c.fillRect(L, 142, Wd, 14);
+      }
       morro(0.86, 170, 44, mix('#6fa086', '#164246', n), 6, 0.007, 0.018);
     });
     tresD({ tp: 'longe', nome: 'vale' }, () => {
@@ -2795,7 +2864,10 @@ SC.mirante = {
       const x = cam + vw * 0.5 + Math.sin(T * 0.3) * vw * 0.3,
         y = 60 + Math.sin(T * 0.47) * 22,
         a = Math.sin(T * 0.6) * 2;
-      Ln(c, 2.4, mix('#4a3a30', '#1a2226', n), x - 15, y - 4 + a, x - 4, y, x, y + 2, x + 4, y, x + 15, y - 4 - a);
+      if (c.eh3) {
+        if (n < 0.6) passaro(x, y, 1, a, '#5a4636');
+      } else
+        Ln(c, 2.4, mix('#4a3a30', '#1a2226', n), x - 15, y - 4 + a, x - 4, y, x, y + 2, x + 4, y, x + 15, y - 4 - a);
     }
     tresD({ tp: 'longe', nome: 'encosta' }, () => {
       // encosta de cá: as copas dos pinheiros sobem até o deque
@@ -2867,14 +2939,16 @@ SC.praia = {
     if (c.eh3) {
       // mar de verdade até o horizonte, com a espuma indo e vindo na areia
       const v = Math.sin(T * 0.7) * 0.16;
-      M3.piso({ x: -9000, w: 19000, z0: -260, z1: -1.5 + v, mar: 1, m: ['reboco', 2, 0.6, 1, '#1f7f98'] });
-      M3.piso({ x: -9000, w: 19000, z0: -3.4 + v, z1: -1.5 + v, mar: 1, m: ['reboco', 2, 0.6, 1, '#4fb3ae'] });
-      for (const [z, l] of [
-        [-1.56 + v, 0.13],
-        [-2.5 + Math.sin(T * 0.6 + 1) * 0.3, 0.07],
-        [-4.4 + Math.sin(T * 0.5 + 2) * 0.4, 0.07],
-      ])
-        M3.piso({ x: -9000, w: 19000, z0: z, z1: z + l, liso: 1, m: ['reboco', 1.2, 0.5, 0.2, '#ffffff'] });
+      M3.piso({
+        x: -9000,
+        w: 19000,
+        z0: -260,
+        z1: -0.6 + v,
+        mar: 1,
+        orla: [1, -1.15 + v],
+        raso: '#7fd6c8',
+        m: ['reboco', 2, 0.6, 1, '#1f86a0'],
+      });
     } else {
       c.fillStyle = grad(hz, FL, mix('#2f86ad', '#0c3044', n), mix('#8fdbd9', '#1d5a66', n));
       c.fillRect(L, hz, Wd, 500);
@@ -2896,6 +2970,7 @@ SC.praia = {
           hz - 22,
           x + w,
           hz + 1,
+          ...(c.eh3 ? ['L', x + w, hz + 16, 'L', x - w, hz + 16] : []),
           'Z',
         ]);
       });
@@ -2948,9 +3023,32 @@ SC.praia = {
     arv(590, FL + 2, 1.3, n, 2);
     // guarda-sol e cadeira
     R(c, 299, FL - 100, 4, 104, 1, mad2);
-    Pt(c, '#d8432f', ['M', 244, FL - 92, 'Q', 301, FL - 138, 358, FL - 92, 'Z']);
-    Pt(c, '#fff6e6', ['M', 266, FL - 92, 'Q', 284, FL - 130, 301, FL - 121, 'L', 301, FL - 92, 'Z']);
-    Pt(c, '#fff6e6', ['M', 322, FL - 92, 'Q', 330, FL - 116, 318, FL - 122, 'L', 340, FL - 104, 'Z']);
+    for (let k = 0; k < 6; k++) {
+      const X = (q) => 301 + 57 * (q / 3 - 1),
+        C = (q) => 301 + 57 * (q / 3 - 1) * 0.86;
+      Pt(c, k % 2 ? '#fff6e6' : '#d8432f', [
+        'M',
+        301,
+        FL - 128,
+        'Q',
+        C(k),
+        FL - 120,
+        X(k),
+        FL - 93,
+        'Q',
+        (X(k) + X(k + 1)) / 2,
+        FL - 87,
+        X(k + 1),
+        FL - 93,
+        'Q',
+        C(k + 1),
+        FL - 120,
+        301,
+        FL - 128,
+        'Z',
+      ]);
+    }
+    O(c, 301, FL - 129.4, 2.6, mad2);
     Ln(c, 4, mix('#3c6fb0', '#1d3a52', n), 312, FL + 2, 322, FL - 18, 352, FL - 18, 366, FL - 42);
     Ln(c, 3, mad2, 322, FL - 18, 318, FL + 4);
     Ln(c, 3, mad2, 352, FL - 18, 358, FL + 4);
@@ -2964,37 +3062,56 @@ SC.praia = {
     }
     for (let i = 0; i < 6; i++)
       O(c, 478 + i * 9 + (i % 2) * 3, FL + 6 + (i % 3) * 4, 2.8, ['#fff6e6', '#f0a7a0', '#f6d7c0'][m3(i)], 2);
-    Pt(c, mix('#0f6b68', '#0c3a40', n * 0.6), [
-      'M',
-      648,
-      FL - 20,
-      'Q',
-      700,
-      FL + 8,
-      760,
-      FL - 24,
-      'L',
-      748,
-      FL + 2,
-      'L',
-      662,
-      FL + 2,
-      'Z',
-    ]);
-    R(c, 652, FL - 22, 104, 4, 2, mix('#fff6e6', '#6a7a80', n));
-    txt('Dona Zefa', 704, FL - 7, 8.5, '#fff6e6');
+    noChao('barcoareia', 0.95, 0.55, () => {
+      // casco com o costado subindo na proa, friso branco e o banco de tábua
+      Pt(c, mix('#0f6b68', '#0c3a40', n * 0.6), [
+        'M',
+        640,
+        FL - 30,
+        'Q',
+        700,
+        FL - 14,
+        768,
+        FL - 36,
+        'L',
+        750,
+        FL - 4,
+        'Q',
+        700,
+        FL + 4,
+        660,
+        FL - 3,
+        'Z',
+      ]);
+      Pt(c, 0, ['M', 641, FL - 29, 'Q', 700, FL - 13, 767, FL - 35], '#fff6e6', 4);
+      Pt(c, 0, ['M', 652, FL - 12, 'Q', 702, FL - 3, 756, FL - 14], '#e9b949', 2);
+      R(c, 676, FL - 20, 52, 11, 2, '#fff6e6');
+      txt('Dona Zefa', 702, FL - 11.6, 8.2, '#0f6b68');
+    });
     for (let i = 0; i < 3; i++) {
       const x = L + ((((i * 280 + T * 26) % (Wd + 80)) + Wd + 80) % (Wd + 80)) - 40,
         y = 64 + i * 16 + Math.sin(T * 0.7 + i) * 6,
         a = Math.sin(T * 6 + i * 2) * 3;
-      Ln(c, 1.7, mix('#fff6e6', '#8fb0b8', n), x - 8, y - a, x, y, x + 8, y - a);
+      if (c.eh3) {
+        if (n < 0.6) passaro(x, y, 0.62, a, '#f7f4ec');
+      } else Ln(c, 1.7, mix('#fff6e6', '#8fb0b8', n), x - 8, y - a, x, y, x + 8, y - a);
     }
   },
   // o mar entra pela direita: quem vai até lá fica com a água no tornozelo
   frente() {
     const n = nightK(S.t),
       x0 = 742 + Math.sin(T * 0.9) * 16;
-    if (c.eh3) return M3.piso({ x: x0, w: 2000, z0: -1.6, z1: 9, mar: 1, m: ['reboco', 2, 0.6, 1, '#4fb3ae'] });
+    if (c.eh3)
+      return M3.piso({
+        x: x0 - 420,
+        w: 2400,
+        z0: -1.9,
+        z1: 9,
+        mar: 1,
+        orla: [2, x0 / 71.4],
+        raso: '#8adccf',
+        m: ['reboco', 2, 0.6, 1, '#2f9aa8'],
+      });
     c.fillStyle = mix('#8fdbd9', '#1d5a66', n) + 'c8';
     c.beginPath();
     c.moveTo(x0, FL + 3);
@@ -3023,88 +3140,3 @@ SC.praia = {
   ],
 };
 // o que a luneta mostra: a cidade pequena lá embaixo, num círculo
-function vistaLuneta(g, w, h) {
-  const s = sky(S.t),
-    n = nightK(S.t),
-    N = (a, b = '#17464c') => mix(a, b, n * 0.8),
-    cx = w / 2,
-    cy = h / 2,
-    r = Math.min(w, h) * 0.47;
-  g.fillStyle = '#14181c';
-  g.fillRect(0, 0, w, h);
-  g.save();
-  g.beginPath();
-  g.arc(cx, cy, r, 0, 7);
-  g.clip();
-  const q = g.createLinearGradient(0, 0, 0, h);
-  q.addColorStop(0, s[0]);
-  q.addColorStop(1, s[1]);
-  g.fillStyle = q;
-  g.fillRect(0, 0, w, h);
-  g.fillStyle = N('#93b6ae', '#1a4850');
-  g.beginPath();
-  g.moveTo(0, h);
-  for (let x = 0; x <= w; x += 6) g.lineTo(x, h * 0.42 - 16 * Math.sin(x * 0.02 + 1) - 6 * Math.sin(x * 0.05));
-  g.lineTo(w, h);
-  g.fill();
-  g.fillStyle = N('#8fbd76', '#163e3c');
-  g.fillRect(0, h * 0.56, w, h);
-  Pt(
-    g,
-    0,
-    ['M', cx - r, h * 0.84, 'Q', cx - 30, h * 0.66, cx + 20, h * 0.8, 'Q', cx + 60, h * 0.9, cx + r, h * 0.74],
-    N('#9fdcc4', '#2a6070'),
-    9,
-  );
-  for (let i = 0; i < 9; i++) {
-    const x = cx - 78 + i * 18 - (i % 2) * 5,
-      y = h * 0.6 - (i % 3) * 5;
-    R(g, x, y - 13, 15, 13, 1, N(i == 4 ? '#f6b93b' : '#f3ede2', '#35505a'));
-    Pt(g, N('#c96a4a', '#3a3238'), ['M', x - 2, y - 13, 'L', x + 7.5, y - 22, 'L', x + 17, y - 13, 'Z']);
-    if (n > 0.4) R(g, x + 5, y - 9, 4, 4, 0, '#ffd98a');
-  }
-  // a torre da Matriz, azul-clara, com a agulha dourada
-  R(g, cx + 30, h * 0.6 - 44, 11, 32, 1, N('#cdeaf6', '#35687a'));
-  O(g, cx + 35.5, h * 0.6 - 36, 2.6, '#fffdf4');
-  Pt(g, N('#b89a58', '#4d5b52'), [
-    'M',
-    cx + 27,
-    h * 0.6 - 44,
-    'L',
-    cx + 35.5,
-    h * 0.6 - 70,
-    'L',
-    cx + 44,
-    h * 0.6 - 44,
-    'Z',
-  ]);
-  Ln(
-    g,
-    2.4,
-    N('#4a3a30', '#1a2226'),
-    cx - 50,
-    cy - 46,
-    cx - 40,
-    cy - 41,
-    cx - 36,
-    cy - 39,
-    cx - 32,
-    cy - 41,
-    cx - 22,
-    cy - 46,
-  );
-  g.restore();
-  g.strokeStyle = '#2b3038';
-  g.lineWidth = 7;
-  g.beginPath();
-  g.arc(cx, cy, r, 0, 7);
-  g.stroke();
-  g.strokeStyle = '#ffffff22';
-  g.lineWidth = 1;
-  g.beginPath();
-  g.moveTo(cx - r, cy);
-  g.lineTo(cx + r, cy);
-  g.moveTo(cx, cy - r);
-  g.lineTo(cx, cy + r);
-  g.stroke();
-}

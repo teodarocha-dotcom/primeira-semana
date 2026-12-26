@@ -1171,6 +1171,7 @@ function penaltis() {
     '<p class="sm">A mira vai e volta. Toque no campo para chutar: o Dudu escolhe um canto e pula.</p>',
     270,
   );
+  const fundoP = fundoMg(m, bw, bh, '#8fd0d6', { y: 0.5 });
   return new Promise((res) => {
     let k = 0,
       gols = 0,
@@ -1203,6 +1204,20 @@ function penaltis() {
         fecha();
         res(gols);
       };
+    // bola de capotão com gomos, girando
+    const bola3 = (x, y, r, a) => {
+      esfera(g, x, y, r, '#f3efe6', 0);
+      g.save();
+      g.beginPath();
+      g.arc(x, y, r, 0, 7);
+      g.clip();
+      for (let i = 0; i < 6; i++) {
+        const b = a + (i ? (i / 5) * 6.2832 : 0),
+          k = i ? r * 0.82 : 0;
+        O(g, x + Math.cos(b) * k, y + Math.sin(b) * k, r * (i ? 0.27 : 0.32), '#2b2730d0');
+      }
+      g.restore();
+    };
     m.onpointerdown = chuta;
     addEventListener('keydown', tecla, true);
     laco(m, (dt) => {
@@ -1241,41 +1256,78 @@ function penaltis() {
         }
       }
       // gramado da praça e a trave de cano
-      g.fillStyle = '#8fd0d6';
-      g.fillRect(0, 0, bw, bh);
-      g.fillStyle = '#74b06c';
-      g.fillRect(0, gy + gh - 4, bw, bh);
-      g.fillStyle = '#5e9f60';
-      for (let i = 0; i < 9; i++) g.fillRect(i * (bw / 8) - 6, gy + gh - 4, bw / 16, bh);
-      g.strokeStyle = '#ffffff66';
-      g.lineWidth = 1;
-      for (let i = 0; i <= 12; i++) {
+      fundoP(g);
+      const hy = gy + gh - 6;
+      g.fillStyle = forro(g, 'grama', '#74ad54', 0.4, 0.7);
+      g.fillRect(0, hy, bw, bh);
+      // faixas do corte em perspectiva e a luz do fim do campo
+      for (let i = -6; i < 6; i += 2)
+        Pt(g, '#1d4a2430', [
+          'M',
+          cx + i * 26,
+          hy,
+          'L',
+          cx + (i + 1) * 26,
+          hy,
+          'L',
+          cx + (i + 1) * 74,
+          bh,
+          'L',
+          cx + i * 74,
+          bh,
+          'Z',
+        ]);
+      const lz = g.createLinearGradient(0, hy, 0, bh);
+      lz.addColorStop(0, '#12301a80');
+      lz.addColorStop(0.16, '#12301a00');
+      lz.addColorStop(1, '#0d201855');
+      g.fillStyle = lz;
+      g.fillRect(0, hy, bw, bh);
+      g.strokeStyle = '#ffffffb0';
+      g.lineWidth = 2;
+      g.beginPath();
+      g.moveTo(0, hy + 7);
+      g.lineTo(bw, hy + 7);
+      g.stroke();
+      // rede com barriga e a trave de cano, redonda
+      g.strokeStyle = '#ffffff70';
+      g.lineWidth = 0.9;
+      for (let i = 0; i <= 16; i++) {
+        const a = X(-1) + (i * gw) / 16;
         g.beginPath();
-        g.moveTo(X(-1) + (i * gw) / 12, gy);
-        g.lineTo(X(-1) + (i * gw) / 12, gy + gh);
+        g.moveTo(a, gy);
+        g.quadraticCurveTo(a + (cx - a) * 0.09, gy + gh * 0.6, a + (cx - a) * 0.05, gy + gh - 3);
         g.stroke();
       }
-      for (let i = 0; i <= 5; i++) {
+      for (let i = 1; i <= 7; i++) {
+        const y = gy + (i * gh) / 7.4;
         g.beginPath();
-        g.moveTo(X(-1), gy + (i * gh) / 5);
-        g.lineTo(X(1), gy + (i * gh) / 5);
+        g.moveTo(X(-1), y);
+        g.quadraticCurveTo(cx, y + 5, X(1), y);
         g.stroke();
       }
-      Ln(g, 5, '#fff6e6', X(-1), gy + gh, X(-1), gy, X(1), gy, X(1), gy + gh);
+      const cano = (w, k, ...p) => {
+        Ln(g, w, '#00000040', ...p.map((v, i) => v + (i % 2 ? 3 : 3)));
+        Ln(g, w, '#b9c0c8', ...p);
+        Ln(g, w * 0.6, '#ffffff', ...p.map((v, i) => v - (i % 2 ? k : k)));
+      };
+      cano(6.4, 0.8, X(-1), gy + gh, X(-1), gy, X(1), gy, X(1), gy + gh);
       // o Dudu
       const mergulho = fase ? gk : Math.sin(t * 3) * 0.08;
-      g.save();
-      g.translate(X(mergulho), gy + gh - 2);
-      g.rotate(fase ? gk * 0.9 : 0);
-      person(g, 'kid2', 0, 0, 0.9, { arm: 1, mood: fase == 2 && msg == 'Defendeu!' ? 1 : 0 });
-      g.restore();
+      O(g, X(mergulho) + 4, gy + gh + 3, 30, '#12301a70', 5);
+      figuras(g, m, '#fff3d6', '#bfe4ff', (z) => {
+        z.translate(X(mergulho), gy + gh - 2);
+        z.rotate(fase ? gk * 0.9 : 0);
+        person(z, 'kid2', 0, 0, 0.9, { arm: 1, mood: fase == 2 && msg == 'Defendeu!' ? 1 : 0, ns: 1 });
+      });
       // mira e bola
       const by0 = bh - 26;
       if (fase == 0) {
         const mx = X(mira),
           my = gy + gh * 0.45;
-        g.strokeStyle = '#d8432f';
-        g.lineWidth = 2.5;
+        clarao(g, mx, my, 34, '#ff3d6e', 0.55);
+        g.strokeStyle = '#ff3d6e';
+        g.lineWidth = 3;
         g.beginPath();
         g.arc(mx, my, 12, 0, 7);
         g.moveTo(mx - 17, my);
@@ -1283,25 +1335,19 @@ function penaltis() {
         g.moveTo(mx, my - 17);
         g.lineTo(mx, my + 17);
         g.stroke();
-        O(g, cx, by0, 11, '#ffffff');
-        O(g, cx, by0, 4, '#2b2320');
+        bola3(cx, by0, 12, 0);
       } else {
         const u = fase == 1 ? tf : 1,
           bx = cx + (X(alvo) - cx) * u,
           by = by0 + (gy + gh * 0.45 - by0) * u;
-        O(g, bx, by, 11 - 5 * u, '#ffffff');
-        O(g, bx, by, 4 - 1.8 * u, '#2b2320');
+        O(g, bx, by0 + (gy + gh - by0) * u + 4, 11 - 5 * u, '#12301a60', 3.4);
+        bola3(bx, by, 12 - 5.4 * u, u * 9);
       }
       // placar
       for (let i = 0; i < 5; i++)
-        O(g, 16 + i * 17, 16, 6, i < hist.length ? (hist[i] ? '#2f7d5b' : '#d8432f') : '#ffffff88');
+        esfera(g, 16 + i * 18, 16, 6.4, i < hist.length ? (hist[i] ? '#35d68a' : '#ff3d6e') : '#6b6276', 0);
       if (fase == 2) {
-        g.font = '700 30px "Baloo 2",sans-serif';
-        g.textAlign = 'center';
-        g.fillStyle = '#2b2320';
-        g.fillText(msg, cx + 1.5, bh * 0.86 + 1.5);
-        g.fillStyle = msg == 'Gol!' ? '#f6b93b' : '#fff6e6';
-        g.fillText(msg, cx, bh * 0.86);
+        letra(g, msg, cx, bh * 0.86, 32, msg == 'Gol!' ? '#ffcf6a' : '#fff6e6');
       }
     });
   });

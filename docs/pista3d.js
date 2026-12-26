@@ -8,10 +8,11 @@ const PISTA3 = (() => {
   // d0 e dk dizem que distância da estrada fica na linha do piloto e quantos metros vale cada unidade do corte
   let d0 = 3,
     dk = 0.085,
-    ox = 0;
+    ox = 0,
+    TR = 0; // na trilha do mirante o relevo é outro
   const ZP = (d) => 1.9 + (d - d0) * dk,
-    alt = (x) => (208 - piso(x)) / UN,
-    Y = (x) => FL + piso(x) - 208,
+    alt = (x) => (TR ? FL - 41 - chao(x) : 208 - piso(x)) / UN,
+    Y = (x) => (TR ? chao(x) + 41 : FL + piso(x) - 208),
     incl = (x, l) => (alt(x + l / 2) - alt(x - l / 2)) / (l / UN),
     // quanto do relevo da pista chega àquela distância
     freio = (z) => {
@@ -749,7 +750,404 @@ const PISTA3 = (() => {
     transito3(q);
     if (nightK(S.t) > 0.99 && !X.mar) return;
   }
+  /* a trilha do mirante: terra batida com dois sulcos, pinheiral dos dois lados e o deque no fim */
+  function trilha3(q) {
+    d0 = 3;
+    dk = 0.085;
+    ox = 0;
+    const n = nightK(S.t),
+      z0 = ZP(3),
+      carta = (ch, x, z, ex, f) =>
+        M3.carta({ ch, tp: 'bicho', nome: ch, x, y: solo(x, z), gh: alt(x), z, esc: 1, ...ex }, f);
+    ceuAberto(cam + vw * 0.72, 46, n, 0.03);
+    serras(1, 1, n);
+    M3.pista({
+      d0,
+      dk,
+      ox,
+      h: alt,
+      hv: () => 0,
+      za: ZP(-66),
+      zb: ZP(46),
+      zmar: -400,
+      vg: '#6f9a4a',
+      agua: [],
+      terra: 1,
+    });
+    for (const [z, passo, sd, e, k] of [
+      [-36, 210, 90, 3, 0.9],
+      [-25, 190, 70, 2.7, 0.85],
+      [-16, 190, 50, 2.3, 0.75],
+      [-10, 220, 30, 2.1, 0.62],
+      [ZP(-92), 300, 21, 1.9, 0.6],
+    ])
+      fila(z, passo, sd, (x, i) => {
+        const h = hx(i * 5 + sd);
+        if (x > EF - 420 && z > -12) return;
+        if (h < k) pe3(h < 0.09 ? 0 : 1, x, z, e * (0.8 + hx(i + sd) * 0.5), i);
+        else if (z > -12 && h > 0.86) carta('pedra', x, z, { esc: 1.7 }, () => pedrao(0, FL + 2, 1, n));
+      });
+    // beira: capim, flor do campo e pedaços de cerca
+    for (const [z, passo, sd, e] of [
+      [ZP(-38), 74, 3, 1],
+      [ZP(-54), 96, 13, 1.3],
+      [ZP(-76), 140, 17, 1.6],
+      [ZP(30), 80, 23, 1],
+      [ZP(44), 96, 27, 1.3],
+      [ZP(64), 130, 33, 1.6],
+    ])
+      fila(z, passo, sd, (x, i) => {
+        const h = hx(i + sd);
+        if (h < 0.6) capim(x, z, e * (0.8 + hx(i * 7 + sd) * 0.5), i & 1 ? '#5f9140' : '#4f8038', i);
+        else if (h > 0.8)
+          carta('florzinha' + (i % 3), x, z, { esc: e, semS: 1 }, () => {
+            for (let j = 0; j < 7; j++) {
+              const a = (hx(j * 3 + i) - 0.5) * 44,
+                b = 8 + hx(j * 7 + i) * 12;
+              Ln(c, 1.3, '#4f8038', a * 0.7, FL + 1, a, FL - b);
+              O(c, a, FL - b, 2.8, ['#f6c93b', '#fff6e6', '#e0568a'][((i % 3) + 3) % 3]);
+              O(c, a, FL - b, 1.1, '#a5531c');
+            }
+          });
+      });
+    for (let i = Math.floor((cam - 300) / 760); i * 760 < cam + vw + 300; i++) {
+      const x = i * 760 + 210;
+      if (x > 300 && x < EF - 700)
+        carta('cercatri', x, ZP(-62), { y: assenta(x, 150), esc: 1.1, inc: incl(x, 150), semS: 1 }, () => {
+          for (let j = 0; j < 3; j++) R(c, j * 64 - 68, FL - 34, 6, 38, 1.4, '#8a5a38');
+          for (const dy of [-28, -15]) R(c, -74, FL + dy, 148, 4.6, 1.6, '#a5733f');
+        });
+    }
+    for (const o of q.ob) {
+      if (!vis(o.x, 130)) continue;
+      const y = Y(o.x);
+      if (o.t == 0)
+        carta('pedratri', o.x, z0, { y, gh: alt(o.x) }, () => {
+          Pt(c, '#8a8d94', [
+            'M',
+            -19,
+            FL + 1,
+            'Q',
+            -21,
+            FL - 12,
+            -9,
+            FL - 17,
+            'Q',
+            3,
+            FL - 22,
+            12,
+            FL - 14,
+            'Q',
+            20,
+            FL - 8,
+            18,
+            FL + 1,
+            'Z',
+          ]);
+          Pt(c, '#a9acb3', [
+            'M',
+            -14,
+            FL - 8,
+            'Q',
+            -10,
+            FL - 17,
+            2,
+            FL - 17,
+            'Q',
+            8,
+            FL - 15,
+            5,
+            FL - 9,
+            'Q',
+            -4,
+            FL - 6,
+            -14,
+            FL - 8,
+            'Z',
+          ]);
+          O(c, 23, FL - 3, 5.4, '#7b7e85', 4);
+        });
+      else if (o.t == 1)
+        M3.carta({ ch: 'toratri', tp: 'peca', nome: 'tora', d: 0.95, x: o.x, y, gh: alt(o.x), z: z0 + 0.45 }, () => {
+          O(c, 0, FL - 9, 11, '#7b4a2f');
+          O(c, 0, FL - 9, 8.4, '#e0a65c');
+          O(c, 0, FL - 9, 5.6, '#c98a42');
+          O(c, 0, FL - 9, 2.8, '#e0a65c');
+        });
+      else
+        tresD({ tp: 'chao' }, () => {
+          O(c, o.x, FL + 3, 44, '#6b4a2e', 9);
+          O(c, o.x, FL + 3, 37, '#6f8f9c', 6.6);
+          O(c, o.x - 7, FL + 2, 24, '#b5d3dc', 3.6);
+        });
+    }
+    for (const o of q.no)
+      if (!o.g && vis(o.x, 90)) {
+        const y = o.y + 41 + Math.sin(T * 2.4 + o.i) * 4;
+        M3.carta({ ch: 'nota', tp: 'bicho', nome: 'nota', x: o.x, y, gh: alt(o.x), z: z0, esc: 1.15, semS: 1 }, () => {
+          Ln(c, 3, '#fff6e6', 4, FL, 4, FL - 18, 14, FL - 14);
+          O(c, 0, FL, 6, '#f0921e', 4.8);
+        });
+        M3.brilho(o.x, y - 6, 26, '#ffd98a', 0.8, z0);
+      }
+    // chegada: o deque e a placa do mirante
+    if (vis(EF - 150, 460)) {
+      const x = EF - 150;
+      M3.carta({ ch: 'deque', tp: 'peca', nome: 'deque', d: 1.3, x, y: Y(x), gh: alt(x), z: ZP(-34) }, () => {
+        R(c, -40, FL - 6, 230, 12, 2, '#a5733f');
+      });
+      M3.carta(
+        { ch: 'dequecerca', tp: 'peca', nome: 'dequecerca', d: 0.08, x, y: Y(x), gh: alt(x), z: ZP(-48) },
+        () => {
+          for (let i = 0; i < 6; i++) R(c, -38 + i * 44, FL - 48, 5, 46, 1, '#7b4a2f');
+          for (const dy of [-50, -30]) R(c, -42, FL + dy, 234, 5, 1.6, '#a5733f');
+        },
+      );
+      M3.carta(
+        {
+          ch: 'mirplaca',
+          tp: 'peca',
+          nome: 'mirplaca',
+          d: 0.07,
+          x: x - 96,
+          y: Y(x - 96),
+          gh: alt(x - 96),
+          z: ZP(-40),
+          esc: 1.25,
+        },
+        () => {
+          R(c, -3, FL - 92, 6, 94, 1.4, '#7b4a2f');
+          R(c, -46, FL - 112, 92, 28, 5, '#0f6b68');
+          R(c, -43, FL - 109, 86, 22, 4, '#ffffff22');
+          txt('Mirante', 0, FL - 93, 15, '#fff6e6');
+        },
+      );
+    }
+    M3.carta(
+      { ch: 'trilheiro', vivo: 1, tp: 'bicho', nome: 'teo', x: q.x, y: q.y + 41, gh: alt(q.x), z: z0, gira: -q.a },
+      () => {
+        moto(c, 0, FL + 2, 1, q.x / 13, 1);
+        person(c, 'teo', -9, FL - 13.5, 0.95, { sit: 1, ride: 1, arm: 'bar', helm: 1, mood: 1 });
+      },
+    );
+    if (n > 0.3) {
+      M3.brilho(q.x + 58, q.y - 1, 60, '#fff1c0', 0.8, z0);
+      M3.luz(q.x + 150, q.y + 1, 150, '#fff1c0', 1.2 * n, z0 + 0.2);
+    }
+    M3.capa();
+    for (const f of q.fx) {
+      const [x, y, e] = M3.tela(f.x, f.y + 41, z0 + 0.1);
+      c.globalAlpha = cl(f.l * 1.6, 0, 0.75);
+      O(c, x, y, (f.r || 3) * e, f.c || '#d9b58a');
+    }
+    c.globalAlpha = 1;
+    if (chuva()) rain();
+    M3.cena();
+  }
+  /* o sonho: ilhas boiando num mar de nuvens, com pedaços da cidade ao longe e uma lua enorme */
+  function sonho3(q) {
+    const p = S.day % 3,
+      z0 = 1.95,
+      mar = [
+        ['#ffc9ad', '#e79db2', '#a97fc0'],
+        ['#ffb9c6', '#d98cc0', '#8f7fc9'],
+        ['#ffd9a3', '#eda38c', '#a98aa8'],
+      ][p];
+    M3.ceu(
+      [
+        ['#171d55', '#8a4a92', '#ff9d72'],
+        ['#241350', '#a2417f', '#ff8f9a'],
+        ['#12265c', '#a0607a', '#ffc470'],
+      ][p],
+      0.8,
+      [cam + vw * 0.64, 30, 2.5],
+    );
+    for (const [z, passo, sd, e, y, t] of [
+      [-34, 620, 9, 6.4, 34, 0],
+      [-20, 470, 19, 4.2, 44, 0],
+      [-11, 360, 29, 2.9, 62, 1],
+      [-4.6, 270, 39, 2.1, 96, 1],
+      [1.2, 260, 45, 1.7, 122, 2],
+      [4.2, 230, 49, 1.5, 176, 2],
+    ])
+      fila(z, passo, sd, (x, i) => {
+        const v = ((i % 3) + 3) % 3;
+        M3.carta(
+          {
+            ch: 'nuvemar' + p + t + v,
+            tp: 'bicho',
+            nome: 'nuvemar',
+            x: x + Math.sin(T * 0.11 + i) * 26,
+            y: FL + y + Math.sin(T * 0.5 + i * 2) * 5,
+            z,
+            esc: e * (0.85 + hx(i + sd) * 0.4),
+            semS: 1,
+          },
+          () => {
+            const cor = mar[t];
+            R(c, -100, FL - 12, 200, 118, 14, esfria(cor, 0.05));
+            for (let j = 0; j < 7; j++) {
+              const a = j * 27 - 81,
+                r = 24 + hx(j * 3 + v * 11) * 20 * (1 - Math.abs(a) / 130);
+              O(c, a, FL - 8 - r * 0.3, r * 1.08, cor, r * 0.9);
+            }
+            // a luz da lua só no alto de cada tufo, bem de leve
+            for (let j = 0; j < 7; j++) {
+              const a = j * 27 - 81,
+                r = 24 + hx(j * 3 + v * 11) * 20 * (1 - Math.abs(a) / 130);
+              O(c, a + r * 0.12, FL - 12 - r * 0.52, r * 0.74, aclara(cor, 0.13), r * 0.5);
+              O(c, a + r * 0.16, FL - 15 - r * 0.66, r * 0.46, aclara(cor, 0.24), r * 0.28);
+            }
+          },
+        );
+      });
+    // ilha: grama em cima, pedra afinando para baixo
+    const ilha = (w, h, sd) => {
+      const m = w / 2,
+        pts = ['M', -m + 3, FL + 5];
+      for (let k = 0; k <= 8; k++) {
+        const u = k / 8;
+        pts.push(
+          'L',
+          -m + 5 + (w - 10) * u,
+          FL + 12 + h * Math.pow(Math.sin(u * 3.1416), 0.7) * (0.62 + 0.38 * hx(k * 5 + sd)),
+        );
+      }
+      pts.push('L', m - 3, FL + 5, 'Z');
+      Pt(c, '#80618a', pts);
+      for (let k = 0; k < 5; k++) {
+        const a = (hx(k * 7 + sd) - 0.5) * w * 0.66;
+        Pt(c, k % 2 ? '#89689a' : '#775888', [
+          'M',
+          a - 9,
+          FL + 9,
+          'L',
+          a + 8,
+          FL + 9,
+          'L',
+          a + 3,
+          FL + 12 + h * (0.35 + 0.3 * hx(k + sd)),
+          'Z',
+        ]);
+      }
+      R(c, -m, FL, w, 9, 4, '#7cc06e');
+      for (let k = 0; k < w / 9; k++) O(c, -m + 6 + k * 9, FL + 8, 5, '#6bb060', 4 + (k % 3) * 1.6);
+    };
+    // pedaços da cidade que ele conhece, boiando longe
+    fila(-9, 640, 61, (x, i) => {
+      const v = ((i % 4) + 4) % 4;
+      M3.carta(
+        {
+          ch: 'ilhaonga' + v,
+          tp: 'bicho',
+          nome: 'ilhaonga',
+          x,
+          y: FL - 70 - hx(i + 3) * 70 + Math.sin(T * 0.45 + i * 1.7) * 9,
+          z: -9 - hx(i) * 3,
+          esc: 1.15,
+          semS: 1,
+        },
+        () => {
+          if (v == 0) matriz(0, FL, 0.62, 0);
+          else if (v == 1) {
+            c.save();
+            c.translate(0, FL);
+            c.scale(1.9, 1.9);
+            c.translate(0, -FL);
+            violao(0, FL);
+            c.restore();
+          } else if (v == 2) {
+            ipe(-14, 1, 0);
+            moto(c, 40, FL, 1, 0, 0);
+          } else {
+            vinil(0, FL - 38, 38, DISC[1][2], 0);
+            pinho(-44, FL, 0.8, 0);
+          }
+          ilha(v == 0 ? 110 : v == 2 ? 150 : 104, 52, v * 13);
+        },
+      );
+    });
+    q.pl.forEach((o, i) => {
+      if (!vis(o.x + o.w / 2, o.w + 60)) return;
+      M3.carta(
+        { ch: 'plat' + q.id + '_' + i, tp: 'peca', nome: 'plat', d: 1, x: o.x + o.w / 2, y: o.y, z: 2.45, semS: 1 },
+        () => ilha(o.w + 8, 26 + hx(i) * 20, i * 7),
+      );
+    });
+    for (const l of q.li)
+      if (!l.g && vis(l.x, 80)) {
+        const y = l.y + Math.sin(T * 2 + l.i) * 4;
+        M3.brilho(l.x, y, 46, '#ffe2a0', 0.95, z0);
+        M3.carta(
+          { ch: 'luzinha', tp: 'bicho', nome: 'luzinha', x: l.x, y, z: z0 + 0.02, semS: 1, gira: T + l.i },
+          () => {
+            Pt(c, '#fffbe6', [
+              'M',
+              0,
+              FL - 12,
+              'Q',
+              1.6,
+              FL - 1.6,
+              12,
+              FL,
+              'Q',
+              1.6,
+              FL + 1.6,
+              0,
+              FL + 12,
+              'Q',
+              -1.6,
+              FL + 1.6,
+              -12,
+              FL,
+              'Q',
+              -1.6,
+              FL - 1.6,
+              0,
+              FL - 12,
+              'Z',
+            ]);
+            O(c, 0, FL, 4.6, '#ffffff');
+          },
+        );
+      }
+    // a porta de acordar, acesa na última ilha
+    const e = q.pl.at(-1),
+      px = e.x + e.w - 26;
+    if (vis(px, 200)) {
+      M3.carta({ ch: 'portasonho', tp: 'peca', nome: 'portasonho', d: 0.16, x: px, y: e.y, z: 1.62, semS: 1 }, () => {
+        R(c, -25, FL - 82, 50, 82, [25, 25, 0, 0], '#fffaf0');
+        R(c, -19, FL - 75, 38, 75, [19, 19, 0, 0], '#ffe9a8');
+        glow(0, FL - 38, 60, '#ffe2a0', 0.9);
+      });
+      M3.brilho(px, e.y - 38, 110, '#ffe2a0', 0.9, 1.8);
+    }
+    if (q.gr)
+      M3.carta({ ch: 'somsonho', tp: 'bicho', nome: 'somsonho', x: q.x, y: q.y + 2, z: z0 - 0.02, semS: 1 }, () =>
+        O(c, 0, FL, 15, '#2a1838a0', 2.6),
+      );
+    M3.carta({ ch: 'sonhador', vivo: 1, tp: 'bicho', nome: 'teo', x: q.x, y: q.y, z: z0, semS: 1 }, () =>
+      person(c, 'pij', 0, FL, 0.86, { f: P.f, walk: P.w, mv: P.mv && q.gr, air: !q.gr, mood: 1, ns: 1 }),
+    );
+    M3.capa();
+    for (const f of q.fx) {
+      const [x, y, k] = M3.tela(f.x, f.y, z0);
+      c.globalAlpha = cl(f.l, 0, 1);
+      O(c, x, y, 2.6 * k, '#fff3c4');
+    }
+    c.globalAlpha = 1;
+    M3.cena();
+  }
   return {
+    trilha(q) {
+      TR = 1;
+      try {
+        trilha3(q);
+      } finally {
+        TR = 0;
+      }
+    },
+    sonho: sonho3,
     // distância da linha das construções, para quem desenha a parada
     fundo: () => (d0 < 0 ? 0 : -6.4),
     viagem(q) {

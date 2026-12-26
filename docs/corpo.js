@@ -1181,9 +1181,25 @@ const CORPO = (() => {
       b = o.zz ? 0 : boca(fala),
       olho = o.ler || o.ag > 0.4 ? 1 : 0,
       h = o.helm ? 1 : 0;
-    guarda(g, `c${k}|${m}|${pisca}|${b}|${olho}|${h}`, -25, -28, 50, 58, (q) =>
-      rosto(q, k, L, F, { m, p: pisca, b, o: olho, h }),
-    );
+    guarda(g, `c${k}|${m}|${pisca}|${b}|${olho}|${h}|${o.fone ? 1 : 0}`, -25, -28, 50, 58, (q) => {
+      rosto(q, k, L, F, { m, p: pisca, b, o: olho, h });
+      if (!o.fone) return;
+      // fone de professora: arco por cima do cabelo, concha na orelha e o microfone perto da boca
+      q.lineCap = 'round';
+      q.strokeStyle = '#2b2d33';
+      q.lineWidth = 2.3;
+      q.beginPath();
+      q.arc(-1.6, -3.2, 13.6, Math.PI * 1.02, Math.PI * 1.72);
+      q.stroke();
+      R(q, -6.4, -4.6, 6.2, 9.4, 3, '#2b2d33');
+      R(q, -5.2, -3, 2, 6, 1, '#6b7079');
+      q.lineWidth = 1.1;
+      q.beginPath();
+      q.moveTo(-3, 4);
+      q.quadraticCurveTo(-1, 10.5, 6.6, 10.6);
+      q.stroke();
+      O(q, 7.4, 10.4, 1.7, '#2b2d33', 1.3);
+    });
   }
 
   /* ---------- a pessoa inteira ---------- */

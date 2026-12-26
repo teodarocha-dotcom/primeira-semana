@@ -77,6 +77,8 @@ function drawBaloes() {
     vozBalao(b);
     const [px, py] = M3.leva(b.fx(), FL + b.y, b.eu ? 'eu' : b.k || 'eu'),
       x = cl(px, cam + b.w / 2 + 5, cam + vw - b.w / 2 - 5);
+    // quem falou já saiu de vista: o balão não fica pendurado na borda
+    if (!b.eu && (px < cam - 22 || px > cam + vw + 22)) continue;
     let y = Math.max(py - b.h, (M3.on ? 84 - KY : -1e4) / KZ),
       subiu = 0;
     for (const p of postos)
