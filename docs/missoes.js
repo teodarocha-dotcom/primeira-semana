@@ -30,9 +30,11 @@ const NIVEIS = [
   desde = (st, k) => (S.fa[k] || 0) - ((st.b && st.b[k]) || 0),
   mdef = (id) => MIS.find((m) => m.id == id),
   feitas = (cap) => MIS.filter((m) => (!cap || m.cap == cap) && S.mi[m.id]?.e == 2).length,
+  // para a história andar, a missão pulada conta como passada: ninguém fica preso por não querer fazer um pedido
+  passadas = (cap) => MIS.filter((m) => m.cap == cap && S.mi[m.id]?.e >= 2).length,
   // o capítulo 2 abre com duas missões do primeiro; o 3, com três do segundo
   // os capítulos abrem com missões cumpridas e com tempo de cidade: ninguém vira gente daqui em um dia
-  capAberto = (cap) => cap == 1 || (cap == 2 ? feitas(1) >= 2 && S.day >= 3 : feitas(2) >= 3 && S.day >= 7),
+  capAberto = (cap) => cap == 1 || (cap == 2 ? passadas(1) >= 2 && S.day >= 3 : passadas(2) >= 3 && S.day >= 7),
   disp = (m) => !S.mi[m.id]?.e && capAberto(m.cap) && (!m.pre || m.pre()),
   capsAberto = () => util() && S.t >= 450 && S.t < 1020,
   dayFala = () => !!DAYX[ondeDay()] && ondeDay() != 'aula',
@@ -830,7 +832,12 @@ function misTick() {
 }
 const minus = (s) => s[0].toLowerCase() + s.slice(1);
 async function oferta(m) {
-  const i = await pergunta(m.de, m.pede, [{ t: 'Aceitar a missão', go: 1 }, 'Agora não']);
+  const i = await pergunta(m.de, m.pede, [
+    { t: 'Aceitar a missão', go: 1 },
+    'Agora não',
+    `Pular essa missão${custo(custoMis(m))}`,
+  ]);
+  if (i == 2) return pulaMis(m, 1);
   if (i) {
     S.mi[m.id] = { ...(S.mi[m.id] || { e: 0, p: 0 }), av: 1, ad: S.day };
     return toast('Fica para outro dia. O pedido continua de pé.');
@@ -842,6 +849,137 @@ async function oferta(m) {
   misTick();
   // aceito o pedido, o aviso dourado já passa a mostrar o primeiro passo; o bilhete só vem se ele não mostrar
   if (!guiaNaMissao()) toast('Missão nova: ' + m.nome, 4200, 'mis');
+}
+/* pular: ninguém é obrigado a seguir missão nem agenda, mas o que era para fazer e não foi feito tira ponto */
+const PULAR = 10, // cada tarefa do trabalho do dia
+  custoMis = (m) => Math.max(5, Math.round(m.xp / 10) * 5), // metade do que a missão valia, de cinco em cinco
+  custo = (n) => (n ? ` · perde ${n} pontos` : ' · não perde nada'),
+  // no modo livre a agenda não cobra: lá, só missão pulada tira ponto
+  custoDia = () => (S.livre ? 0 : PULAR),
+  NAOFAZ = {
+    kid2: 'Ih, o tio ficou com medo do Dudu!',
+    day: 'Tá bom, love. Mas eu vou lembrar disso no meu aniversário.',
+    anthrax: 'Eu já esperava. Não crio expectativa justamente por isso.',
+    kaikin: 'Eeeee… ah. Beleza então.',
+    maryjene: 'Sem problema, menino. Eu me viro com os três aqui no colo.',
+    iara: 'Tudo bem. Saber dizer não também é do ofício.',
+  };
+function perdePontos(n) {
+  const tinha = S.xp || 0,
+    n0 = nivel();
+  S.xp = Math.max(0, tinha - n);
+  const p = tinha - S.xp;
+  return { p, nv: nivel() < n0 ? NIVEIS[nivel() - 1][1] : '' };
+}
+// tira os pontos e conta o que aconteceu, com a etiqueta vermelha saindo do aviso dourado
+function pagaPulo(n, s) {
+  const r = perdePontos(n);
+  if (r.p) {
+    const e = document.createElement('span');
+    e.className = 'flo ch neg';
+    e.textContent = `−${r.p} pontos`;
+    e.style.left = '50%';
+    e.style.top = '34%';
+    $('flo').append(e);
+    setTimeout(() => e.remove(), 1500);
+    snd(330, 0.2, 'triangle', 0.07, 196);
+  }
+  toast(
+    s +
+      (!n
+        ? ''
+        : r.p
+          ? ` Menos ${r.p} pontos: agora são ${S.xp}.${r.nv ? ` Você voltou para o nível “${r.nv}”.` : ''}`
+          : ' Você ainda não tinha ponto para perder.'),
+    4600,
+  );
+}
+async function pulaMis(m, fala) {
+  const st = S.mi[m.id] || { e: 0, p: 0, av: 1 };
+  if (st.e >= 2) return;
+  if (fala) await diz(m.de, NAOFAZ[m.de] || 'Tudo bem, doutor. Fica pra outra vez.');
+  // no meio da caminhada com a Dona Lurdes, ela volta para casa e o passo recomeça do início
+  if (m.id == 'la' && S.aco) {
+    await fade(() => (S.aco = 0));
+    st.p = 0;
+  }
+  S.mi[m.id] = { ...st, era: st.e || 0, e: 3, pl: S.day };
+  if (S.mseg == m.id) S.mseg = (MIS.find((q) => S.mi[q.id]?.e == 1) || {}).id || '';
+  mode = 'walk';
+  pagaPulo(custoMis(m), `Missão pulada: ${m.nome}.`);
+  hud();
+  save();
+  misTick();
+}
+// arrependeu: a missão volta de onde parou. Os pontos perdidos não voltam, mas cumprir rende tudo
+function retoma(m) {
+  const st = S.mi[m.id];
+  if (st?.e != 3) return;
+  st.e = st.era || 0;
+  delete st.ad;
+  if (st.e) S.mseg = m.id;
+  save();
+  misTick();
+}
+// o que o trabalho pede hoje: chave e nome
+function deveres() {
+  if (!util()) return [];
+  const k = quem('caps'),
+    o = ofHoje();
+  return [
+    LOOK[k] && ['acolh', minus(tipoAt(k)) + curto(k)],
+    o && [o, minus(nomeOf())],
+    wd() == 3 && ['vis', 'visitar a Dona Lurdes'],
+    ['on', 'sessão online'],
+  ].filter(Boolean);
+}
+// no fim do dia, o que ficou sem fazer e não foi pulado antes; o primeiro dia é de aprender e não cobra
+const faltasDoDia = () => (S.livre || !S.day ? [] : deveres().filter(([k]) => !S.done[k] && !S.done['pl_' + k]));
+// tocar no aviso dourado: seguir, pular, deixar para depois ou andar sem aviso nenhum
+async function avisoMenu() {
+  const g = meta(),
+    m = g.mis && mdef(g.mis),
+    ops = [{ t: g.sc ? 'Seguir com isso' : 'Fechar', go: 1 }],
+    fz = [null],
+    poe = (t, f) => (ops.push(t), fz.push(f));
+  let txtA = 'Nada marcado para agora. O dia é seu.';
+  if (m) {
+    txtA = g.of
+      ? `Você pode ouvir o pedido, deixar para outro dia ou pular. Pular custa <b>${custoMis(m)} pontos</b>.`
+      : `Missão “${m.nome}”, pedido ${deQuem(m.de)}. Você não é obrigado a fazer. Pular custa <b>${custoMis(m)} pontos</b>, metade do que ela vale.`;
+    poe('Pular a missão' + custo(custoMis(m)), () => pulaMis(m));
+    poe((g.of ? 'Hoje não' : 'Parar de seguir') + custo(0), () => {
+      if (g.of) S.mi[m.id] = { ...(S.mi[m.id] || { e: 0, p: 0 }), av: 1, ad: S.day };
+      else S.mseg = '-';
+      save();
+      toast(
+        g.of ? 'Fica para outro dia. O pedido continua de pé.' : 'A missão fica guardada no Celular, na aba Missões.',
+        3600,
+      );
+    });
+  } else if (g.pula) {
+    const n = g.vale ? custoDia() : 0;
+    txtA = n
+      ? `É o trabalho de hoje. Dá para não fazer, mas custa <b>${n} pontos</b>. Você tem ${S.xp || 0}.`
+      : 'É só uma sugestão. Pode dispensar sem perder nada.';
+    poe((n ? 'Pular' : 'Dispensar por hoje') + custo(n), () => {
+      S.done['pl_' + g.pula] = 1;
+      pagaPulo(n, n ? 'Pulado.' : 'Dispensado por hoje.');
+      save();
+    });
+  }
+  poe('Ver a agenda do dia', () => {
+    aba = 'hoje';
+    celular();
+  });
+  poe('Andar sem aviso nenhum', () => {
+    S.dica = false;
+    save();
+    toast('Aviso dourado desligado. Para voltar: Celular, aba Hoje.', 4200);
+  });
+  const i = await ask(`<h2>${g.t}</h2><p>${txtA}</p>`, ops);
+  fecha();
+  fz[i]?.();
 }
 async function cumpre(m, i) {
   const st = S.mi[m.id],
@@ -883,7 +1021,7 @@ async function conclui(m) {
   setTimeout(festa, 300);
   snd(523, 0.16, 'triangle', 0.09, 1046);
   await say(
-    `<h2>Missão cumprida</h2><p class="mnome">${m.nome}</p><p>${m.fim}</p><p class="premio"><b>+${m.xp} de experiência</b>${m.m ? ` · R$ ${m.m}` : ''}${m.premio ? ' · ' + m.premio : ''}</p>`,
+    `<h2>Missão cumprida</h2><p class="mnome">${m.nome}</p><p>${m.fim}</p><p class="premio"><b>+${m.xp} pontos</b>${m.m ? ` · R$ ${m.m}` : ''}${m.premio ? ' · ' + m.premio : ''}</p>`,
     0,
     1,
     'Boa',
@@ -911,7 +1049,8 @@ async function conclui(m) {
 }
 // passo e destino da missão seguida, para o aviso dourado
 function misMeta() {
-  if (!S.mi) return null;
+  // escolheu não seguir nenhuma: o aviso dourado não fala de missão até ele voltar a seguir
+  if (!S.mi || S.mseg == '-') return null;
   const a = mdef(S.mseg),
     m = a && S.mi[a.id]?.e == 1 ? a : MIS.find((q) => S.mi[q.id]?.e == 1);
   if (m) {
@@ -921,10 +1060,10 @@ function misMeta() {
       irv = typeof p.ir == 'function' ? p.ir(st) : p.ir,
       ir = pode ? irv || p.em || null : null,
       t = 'Missão: ' + (val(p.dica, st) || minus(p.t));
-    return ir ? { sc: ir.sc, x: val(ir.x), t } : { t, espera: !pode };
+    return ir ? { sc: ir.sc, x: val(ir.x), t, mis: m.id } : { t, espera: !pode, mis: m.id };
   }
   const o = MIS.find((q) => disp(q) && S.mi[q.id]?.ad != S.day && (!q.quando || q.quando()));
-  return o ? { sc: o.onde.sc, x: val(o.onde.x), t: curto(o.de) + ' tem um pedido' } : null;
+  return o ? { sc: o.onde.sc, x: val(o.onde.x), t: curto(o.de) + ' tem um pedido', mis: o.id, of: 1 } : null;
 }
 // pontos de ação das missões, postos na frente dos pontos normais de cada lugar
 (function misPontos() {
@@ -1180,8 +1319,10 @@ function misTela() {
     ativas = MIS.filter((m) => S.mi[m.id]?.e == 1),
     livres = MIS.filter((m) => disp(m)),
     prontas = MIS.filter((m) => S.mi[m.id]?.e == 2),
+    puladas = MIS.filter((m) => S.mi[m.id]?.e == 3),
+    btPula = (m) => `<button class="sec pl" data-pula="${m.id}">Pular<em>−${custoMis(m)} pontos</em></button>`,
     cap = capAberto(3) ? 3 : capAberto(2) ? 2 : 1;
-  let h = `<div class="nv"><b>Nível ${nv} · ${NIVEIS[nv - 1][1]}</b><span>${S.xp || 0} de experiência${nv < NIVEIS.length ? ` · faltam ${a1 - (S.xp || 0)} para “${NIVEIS[nv][1]}”` : ''}</span><i><u style="width:${pc}%"></u></i><em>História: ${prontas.length} de ${MIS.length} missões · capítulo ${cap}, “${CAPIT[cap]}”</em></div>`;
+  let h = `<div class="nv"><b>Nível ${nv} · ${NIVEIS[nv - 1][1]}</b><span>${S.xp || 0} pontos${nv < NIVEIS.length ? ` · faltam ${a1 - (S.xp || 0)} para “${NIVEIS[nv][1]}”` : ''}</span><i><u style="width:${pc}%"></u></i><em>História: ${prontas.length} de ${MIS.length} missões · capítulo ${cap}, “${CAPIT[cap]}”</em></div>`;
   if (ativas.length) {
     h += '<h2 class="h3">Em andamento</h2>';
     for (const m of ativas) {
@@ -1189,19 +1330,33 @@ function misTela() {
       h += `<div class="mis${S.mseg == m.id ? ' seg' : ''}"><b>${m.nome}</b><em>pedido ${deQuem(m.de)}</em><ul class="ag">${m.passos
         .map((p, i) => `<li class="${i < st.p ? 'ok' : i == st.p ? 'at' : ''}"><i></i><span>${p.t}</span></li>`)
         .join('')}</ul>${
+        S.mseg == m.id ? '<small>O aviso dourado está seguindo esta missão.</small>' : ''
+      }<div class="par">${
         S.mseg == m.id
-          ? '<small>O aviso dourado está seguindo esta missão.</small>'
-          : `<button class="sec" data-seg="${m.id}">Seguir esta missão</button>`
-      }</div>`;
+          ? '<button class="sec" data-seg="-">Parar de seguir</button>'
+          : `<button class="sec" data-seg="${m.id}">Seguir</button>`
+      }${btPula(m)}</div></div>`;
     }
   }
   if (livres.length)
     h +=
       '<h2 class="h3">Pedidos esperando</h2><ul class="ag">' +
-      livres.map((m) => `<li><span>${curto(m.de)}</span><em>${m.lugar}</em></li>`).join('') +
+      livres
+        .map((m) => `<li class="pd"><span><b>${curto(m.de)}</b><em>${m.lugar}</em></span>${btPula(m)}</li>`)
+        .join('') +
       '</ul>';
   if (!ativas.length && !livres.length)
     h += `<p class="sm">${prontas.length == MIS.length ? 'Todas as missões cumpridas. A cidade agora é sua também.' : 'Nenhum pedido por enquanto. Eles aparecem conforme você trabalha, conversa e circula pela cidade.'}</p>`;
+  if (puladas.length)
+    h +=
+      '<h2 class="h3">Puladas</h2><ul class="ag">' +
+      puladas
+        .map(
+          (m) =>
+            `<li class="pd"><span><b>${m.nome}</b><em>pedido ${deQuem(m.de)}</em></span><button class="sec pl" data-volta="${m.id}">Retomar<em>+${m.xp} pontos</em></button></li>`,
+        )
+        .join('') +
+      '</ul>';
   if (prontas.length)
     h +=
       '<h2 class="h3">Cumpridas</h2><div class="vit">' +

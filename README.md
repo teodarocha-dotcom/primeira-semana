@@ -30,7 +30,9 @@ A cidade é inspirada no centro de Três Corações, sem copiar rua por rua. A r
 
 **Vontade de voltar.** Ao acordar, o jogo mostra o que o dia anterior rendeu (vínculo, dinheiro, experiência) e o que o dia promete, com a conta de sexta em contagem. O guia da cidade registra dez lugares de verdade: cada um, na primeira visita, rende um fato de Três Corações e experiência, e o mapa do celular mostra quantos faltam.
 
-**Recompensas.** Experiência vem das missões e também do ofício (cada atendimento e cada atividade do CAPS rendem um pouco). Subir de nível aumenta o adicional de sexta e faz atender cansar menos. Em casa há a caixinha do consultório: guardar dinheiro libera confortos (poltrona, luminária, a placa de latão) e dá um objetivo ao modo livre. O final das duas semanas considera vínculos, missões, nível, a turma nova da Day e a caixinha.
+**Pular custa ponto.** Ninguém é obrigado a seguir as missões. Tocar no aviso dourado (ou na aba Missões do celular) abre a escolha: seguir, pular, parar de seguir ou andar sem aviso nenhum. Pular uma missão tira metade dos pontos que ela valia, e ela pode ser retomada depois; pular um trabalho do dia tira 10. O que ficar sem fazer até a hora de dormir também tira 10, menos no primeiro dia e no modo livre. Café, almoço, feira e show são sugestões: dispensar não custa nada.
+
+**Recompensas.** Os pontos vêm das missões e também do ofício (cada atendimento e cada atividade do CAPS rendem um pouco). Subir de nível aumenta o adicional de sexta e faz atender cansar menos. Em casa há a caixinha do consultório: guardar dinheiro libera confortos (poltrona, luminária, a placa de latão) e dá um objetivo ao modo livre. O final das duas semanas considera vínculos, missões, nível, a turma nova da Day e a caixinha.
 
 Pessoas, pacientes e histórias são inventados. As falas saem em mineirês: o texto é escrito em português corrente e ganha o sotaque na hora de aparecer.
 

@@ -530,7 +530,7 @@ async function session(w) {
   if (w == 'caps') S.rec += pay;
   const v = veredito(eq);
   await ask(
-    `<h2>${v[0]}</h2><p>${v[1]}</p><p><b>Vínculo +${pts}</b> e +${xg} de experiência. ${w == 'caps' ? `R$ ${pay} a receber na sexta` : `R$ ${pay} no Pix`}.</p>${volta ? '<p class="sm">Alguma coisa dita hoje ainda vai voltar, daqui a uns dias.</p>' : ''}`,
+    `<h2>${v[0]}</h2><p>${v[1]}</p><p><b>Vínculo +${pts}</b> e +${xg} pontos. ${w == 'caps' ? `R$ ${pay} a receber na sexta` : `R$ ${pay} no Pix`}.</p>${volta ? '<p class="sm">Alguma coisa dita hoje ainda vai voltar, daqui a uns dias.</p>' : ''}`,
     ['Continuar'],
   );
   if (alta) {
@@ -3012,9 +3012,9 @@ async function superv() {
 function nair() {
   const f = [];
   const qm = LOOK[quem('caps')];
-  if (!S.done.acolh && qm) f.push('atendimento com ' + qm.n.split(',')[0]);
-  if (ofHoje() && !S.done[ofHoje()]) f.push(nomeOf().toLowerCase());
-  if (wd() == 3 && !S.done.vis) f.push('visita na casa da Dona Lurdes, depois da Matriz');
+  if (!S.done.acolh && !S.done.pl_acolh && qm) f.push('atendimento com ' + qm.n.split(',')[0]);
+  if (ofHoje() && !S.done[ofHoje()] && !S.done['pl_' + ofHoje()]) f.push(nomeOf().toLowerCase());
+  if (wd() == 3 && !S.done.vis && !S.done.pl_vis) f.push('visita na casa da Dona Lurdes, depois da Matriz');
   const p = pes('nair', 196),
     b = balao('eu', 'O que tem pra hoje, Nair?');
   P.aceno = T + 1;
@@ -3073,30 +3073,36 @@ function meta() {
   if (S.en < 16) return { t: 'Energia baixa: coma algo ou descanse' };
   const mm = misMeta();
   if (mm && mm.urg) return mm;
-  if (!d.rit && !d.pepadaria && !d.pepousada && t < 630 && S.m >= 4 && S.sc != 'caps')
-    return { sc: 'padaria', x: 432, t: 'Café da manhã na padaria' };
+  if (!d.rit && !d.pl_rit && !d.pepadaria && !d.pepousada && t < 630 && S.m >= 4 && S.sc != 'caps')
+    return { sc: 'padaria', x: 432, t: 'Café da manhã na padaria', pula: 'rit' };
   // hora do almoço: quem ainda não comeu desde o café é chamado para o prato feito, ou para o fogão de casa
-  if (t >= 720 && t < 870 && !d.alm && !d.eat && !d.sn && S.en < 78 && !S.aco && !S.pas) {
-    if (S.m >= 26) return { sc: 'boteco', x: 210, t: 'Almoço: prato feito no Bar do Russo' };
-    if (S.m >= 8) return { sc: 'home', x: 165, t: 'Almoço em casa: arroz, feijão e ovo' };
+  if (t >= 720 && t < 870 && !d.alm && !d.pl_alm && !d.eat && !d.sn && S.en < 78 && !S.aco && !S.pas) {
+    if (S.m >= 26) return { sc: 'boteco', x: 210, t: 'Almoço: prato feito no Bar do Russo', pula: 'alm' };
+    if (S.m >= 8) return { sc: 'home', x: 165, t: 'Almoço em casa: arroz, feijão e ovo', pula: 'alm' };
   }
   if (u && t < 1000) {
     const k = quem('caps');
-    if (!d.acolh && LOOK[k]) return { sc: 'caps', x: 345, t: tipoAt(k) + LOOK[k].n.split(',')[0] + ' no CAPS' };
-    if (wd() == 3 && !d.vis && t >= 480) return { sc: 'street', x: RUA.lurdes, t: 'Visita na casa da Dona Lurdes' };
+    if (!d.acolh && !d.pl_acolh && LOOK[k])
+      return { sc: 'caps', x: 345, t: tipoAt(k) + LOOK[k].n.split(',')[0] + ' no CAPS', pula: 'acolh', vale: 1 };
+    if (wd() == 3 && !d.vis && !d.pl_vis && t >= 480)
+      return { sc: 'street', x: RUA.lurdes, t: 'Visita na casa da Dona Lurdes', pula: 'vis', vale: 1 };
     // a atividade do dia, pela grade
     const of = ofHoje();
-    if (of && !d[of])
+    if (of && !d[of] && !d['pl_' + of])
       return {
+        pula: of,
+        vale: 1,
         sc: 'caps',
         x: { art: 530, mus: 708, hor: 1120 }[of],
         t: of == 'hor' ? 'Horta do CAPS' : nomeOf() + ' no CAPS',
       };
   }
-  if (u && !d.on && t < 1320)
+  if (u && !d.on && !d.pl_on && t < 1320)
     return t < 1050
-      ? (mm && !mm.espera ? mm : null) || { t: 'Tempo livre. Às 18h, sessão online em casa' }
+      ? (mm && !mm.espera ? mm : null) || { t: 'Tempo livre. Às 18h, sessão online em casa', pula: 'on', vale: 1 }
       : {
+          pula: 'on',
+          vale: 1,
           sc: 'home',
           x: 288,
           t:
@@ -3105,12 +3111,19 @@ function meta() {
               : 'Sessão online com ' + (LOOK[quem('on')] || { n: 'o paciente' }).n + ', no notebook',
         };
   if (mm && !mm.espera && t < 1230 && S.en >= 20) return mm;
-  if (!u && !d.feira && t >= 420 && t < 750) return { sc: 'feira', x: 340, t: 'Feira livre, até as 13h' };
-  if (bandaOn() && !d.pbd && t < 700) return { sc: 'praca', x: 850 + PRC, t: 'Domingo: banda no coreto da praça' };
-  if ([3, 5, 6].includes(wd()) && !d.pal && t >= 1080 && t < 1350 && S.en >= 20)
-    return { sc: 'bar', x: QUEENS.palco, t: 'Palco aberto no Queens' };
-  if (wd() == 4 && !d.show && t >= 1140 && t < 1390 && S.m >= 15 && S.en >= 14)
-    return { sc: 'bar', x: QUEENS.palco, t: t < 1200 ? 'Às 20h tem show no Queens' : 'Show no Queens: Fuzz da Serra' };
+  if (!u && !d.feira && !d.pl_feira && t >= 420 && t < 750)
+    return { sc: 'feira', x: 340, t: 'Feira livre, até as 13h', pula: 'feira' };
+  if (bandaOn() && !d.pbd && !d.pl_pbd && t < 700)
+    return { sc: 'praca', x: 850 + PRC, t: 'Domingo: banda no coreto da praça', pula: 'pbd' };
+  if ([3, 5, 6].includes(wd()) && !d.pal && !d.pl_pal && t >= 1080 && t < 1350 && S.en >= 20)
+    return { sc: 'bar', x: QUEENS.palco, t: 'Palco aberto no Queens', pula: 'pal' };
+  if (wd() == 4 && !d.show && !d.pl_show && t >= 1140 && t < 1390 && S.m >= 15 && S.en >= 14)
+    return {
+      sc: 'bar',
+      x: QUEENS.palco,
+      t: t < 1200 ? 'Às 20h tem show no Queens' : 'Show no Queens: Fuzz da Serra',
+      pula: 'show',
+    };
   if (t >= 1230 || S.en < 28) return { sc: 'home', x: 630, t: 'Hora de dormir' };
   return { t: u ? 'Noite livre' : 'Dia livre: passeie, toque, descanse' };
 }
@@ -3128,6 +3141,7 @@ function guiaUI() {
       G.className = V.dir > 0 ? 'dir' : 'esq';
       $('gtxt').textContent = tx;
     }
+    $('gpu').hidden = true;
     G.hidden = false;
     gx = null;
     return;
@@ -3140,6 +3154,7 @@ function guiaUI() {
       G.className = '';
       $('gtxt').textContent = tx;
     }
+    $('gpu').hidden = true;
     G.hidden = false;
     gx = null;
     return;
@@ -3159,6 +3174,7 @@ function guiaUI() {
     G.className = dir;
     $('gtxt').textContent = tx;
   }
+  $('gpu').hidden = !(m.mis || m.pula);
   if (G._m != m.t) {
     G._m = m.t;
     if (!calm)
@@ -3177,8 +3193,8 @@ function guiaUI() {
 $('guia').onclick = () => {
   if (mode != 'walk' || P.ato || (P.r && Math.abs(P.v) > 20)) return;
   click();
-  aba = 'hoje';
-  celular();
+  fechaMenu();
+  avisoMenu();
 };
 // tocar no cenário: anda até lá; tocar numa porta ou objeto: vai e usa
 cv.addEventListener('pointerdown', (e) => {
@@ -3360,12 +3376,15 @@ const VIT = [
 ];
 function celular() {
   const mx = maximos(),
-    li = (k, h, t) => `<li class="${S.done[k] ? 'ok' : ''}"><i></i><span>${t}</span><em>${h}</em></li>`,
+    li = (k, h, t) => {
+      const pl = !S.done[k] && S.done['pl_' + k];
+      return `<li class="${S.done[k] ? 'ok' : pl ? 'pul' : ''}"><i></i><span>${t}</span><em>${pl ? 'pulado' : h}</em></li>`;
+    },
     abas = { hoje: 'Hoje', mis: 'Missões', rec: 'Recados', pac: 'Vínculos', som: 'Música', mapa: 'Mapa' };
   let h = '';
   if (aba == 'mis') h = misTela();
   if (aba == 'hoje') {
-    h = `<h2>${DAYS[wd()]}, ${hm(S.t)}</h2><ul class="ag">${li('rit', 'até 11h', 'Café da manhã sentado')}${util() ? li('acolh', 'CAPS', S.done.facolh ? curto(quem('caps')) + ' não veio hoje' : tipoAt(quem('caps')) + LOOK[quem('caps')].n) + li(ofHoje(), 'CAPS', nomeOf()) + (wd() == 3 ? li('vis', 'até 18h', 'Visitar a casa da Dona Lurdes') : '') + li('on', '18h às 22h', S.done.fon ? LOOK[quem('on')].n + ' desmarcou' : LOOK[quem('on')].n + ', online') : ''}${[3, 5, 6].includes(wd()) ? li('pal', 'após 18h', 'Palco aberto no Queens') : ''}${wd() == 4 ? li('show', '20h', 'Show no Queens: Fuzz da Serra') : ''}${util() ? '' : li('feira', 'até 13h', 'Feira livre')}${util() ? '' : li('tri', 'de dia', 'Trilha do mirante') + li('ped', 'R$ 12', 'Pedalinho')}${!util() || S.livre ? li('est', 'de moto', 'Pegar a estrada') : ''}</ul><div class="din"><p><b>R$ ${Math.round(S.m)}</b>na conta</p><p><b>R$ ${S.rec}</b>do CAPS, cai na sexta</p><p><b>R$ ${conta()[0] || 0}</b>${conta()[0] ? conta()[2] : 'contas em dia'}</p></div>${S.livre ? `<p class="sm">Modo livre · semana ${Math.floor(S.day / 7) + 1} · ${Math.round(S.km || 0)} km de estrada</p>` : ''}<div class="cfg"><button id="bdica">Dica dourada: ${S.dica ? 'ligada' : 'desligada'}</button><button id="binicio">Tela inicial</button></div>`;
+    h = `<h2>${DAYS[wd()]}, ${hm(S.t)}</h2><ul class="ag">${li('rit', 'até 11h', 'Café da manhã sentado')}${util() ? li('acolh', 'CAPS', S.done.facolh ? curto(quem('caps')) + ' não veio hoje' : tipoAt(quem('caps')) + LOOK[quem('caps')].n) + li(ofHoje(), 'CAPS', nomeOf()) + (wd() == 3 ? li('vis', 'até 18h', 'Visitar a casa da Dona Lurdes') : '') + li('on', '18h às 22h', S.done.fon ? LOOK[quem('on')].n + ' desmarcou' : LOOK[quem('on')].n + ', online') : ''}${[3, 5, 6].includes(wd()) ? li('pal', 'após 18h', 'Palco aberto no Queens') : ''}${wd() == 4 ? li('show', '20h', 'Show no Queens: Fuzz da Serra') : ''}${util() ? '' : li('feira', 'até 13h', 'Feira livre')}${util() ? '' : li('tri', 'de dia', 'Trilha do mirante') + li('ped', 'R$ 12', 'Pedalinho')}${!util() || S.livre ? li('est', 'de moto', 'Pegar a estrada') : ''}</ul><div class="din"><p><b>R$ ${Math.round(S.m)}</b>na conta</p><p><b>R$ ${S.rec}</b>do CAPS, cai na sexta</p><p><b>R$ ${conta()[0] || 0}</b>${conta()[0] ? conta()[2] : 'contas em dia'}</p></div>${S.livre ? `<p class="sm">Modo livre · semana ${Math.floor(S.day / 7) + 1} · ${Math.round(S.km || 0)} km de estrada</p>` : ''}<div class="cfg"><button id="bdica">Aviso dourado: ${S.dica ? 'ligado' : 'desligado'}</button><button id="binicio">Tela inicial</button></div>`;
   }
   if (aba == 'rec') {
     const n = recados(),
@@ -3490,6 +3509,28 @@ function celular() {
         click();
         S.mseg = b.dataset.seg;
         save();
+        celular();
+      }),
+  );
+  B.querySelectorAll('[data-pula]').forEach(
+    (b) =>
+      (b.onclick = async () => {
+        click();
+        const m = mdef(b.dataset.pula),
+          i = await ask(
+            `<h2>Pular “${m.nome}”?</h2><p>Você perde <b>${custoMis(m)} pontos</b>, metade do que a missão vale. Se mudar de ideia, dá para retomar aqui no celular.</p>`,
+            [{ t: 'Continuar com ela', go: 1 }, 'Pular' + custo(custoMis(m))],
+          );
+        if (!i) return celular();
+        fecha();
+        pulaMis(m);
+      }),
+  );
+  B.querySelectorAll('[data-volta]').forEach(
+    (b) =>
+      (b.onclick = () => {
+        click();
+        retoma(mdef(b.dataset.volta));
         celular();
       }),
   );
@@ -4914,6 +4955,9 @@ async function wake(got, end, out) {
   } catch {}
   await wait(out ? 0 : 250);
   if (end && got >= 10) S.fe.son = 1;
+  // trabalho do dia que ficou sem fazer tira ponto, a não ser o que ele já tinha pulado
+  const falta = faltasDoDia(),
+    pdeu = perdePontos(PULAR * falta.length);
   // o que o dia rendeu, para o resumo de quando ele acordar
   const d0 = S.d0 || { b: 0, m: 0, xp: 0 },
     somaB = () => Object.values(S.b).reduce((a, v) => a + v, 0),
@@ -4923,14 +4967,16 @@ async function wake(got, end, out) {
     feitos = ['acolh', 'art', 'mus', 'hor', 'on', 'vis'].filter((k) => S.done[k]).length,
     resumo = !S.d0
       ? ''
-      : `<div class="res"><b>${feitos >= 3 ? 'Ontem: dia cheio' : feitos >= 2 ? 'Ontem: dia bom' : 'Ontem: dia leve'}</b>${rB > 0 ? `<span>vínculo +${rB}</span>` : ''}<span>R$ ${rM < 0 ? '−' : '+'}${Math.abs(rM)}</span>${rX > 0 ? `<span>+${rX} de experiência</span>` : ''}</div>`;
+      : `<div class="res"><b>${feitos >= 3 ? 'Ontem: dia cheio' : feitos >= 2 ? 'Ontem: dia bom' : 'Ontem: dia leve'}</b>${rB > 0 ? `<span>vínculo +${rB}</span>` : ''}<span>R$ ${rM < 0 ? '−' : '+'}${Math.abs(rM)}</span>${rX ? `<span>${rX > 0 ? '+' : '−'}${Math.abs(rX)} pontos</span>` : ''}</div>`;
   const e0 = Math.round(S.en),
     late = S.t > 1380,
     ress = (S.done.bebe || 0) >= 3,
     gain = (out ? 28 : 38 + got * 3 + (end ? 6 : 0) - (late ? 10 : 0)) - (ress ? 12 : 0);
   let ex = ress ? ' A terceira cerveja cobrou: boca seca e a cabeça pesada.' : '';
   if (cxTem(1)) S.an = cl(S.an + 3, 0, 100);
-  if (util() && !S.done.on) ex += ' A sessão online ficou sem acontecer.';
+  if (falta.length)
+    ex += ` Ficou sem fazer: ${falta.map((q) => q[1]).join(', ')}.${pdeu.p ? ` <b>−${pdeu.p} pontos.</b>` : ''}${pdeu.nv ? ` Você voltou para o nível “${pdeu.nv}”.` : ''}`;
+  else if (util() && !S.done.on && !S.done.pl_on) ex += ' A sessão online ficou sem acontecer.';
   if (wd() == 4 && conta()[0]) {
     const [v, pago, , nome] = conta(),
       r = S.rec + bonusNivel();
@@ -5003,8 +5049,9 @@ async function ending() {
     r = tot / mt,
     L = (k, a, z) => `<li>${b[k] >= mx[k] * 0.55 ? a : z}</li>`,
     fm = MIS.filter((m) => S.mi[m.id]?.e == 2).length,
+    fp = MIS.filter((m) => S.mi[m.id]?.e == 3).length,
     vida =
-      `${fm} de ${MIS.length} pedidos da cidade atendidos, nível “${NIVEIS[nivel() - 1][1]}”. ` +
+      `${fm} de ${MIS.length} pedidos da cidade atendidos${fp ? ` e ${fp} ${fp > 1 ? 'pulados' : 'pulado'}` : ''}, ${S.xp || 0} pontos, nível “${NIVEIS[nivel() - 1][1]}”. ` +
       (S.fe.aprov
         ? 'A Day fechou uma turma nova de inglês, com a lista de alunos no quadro branco. '
         : 'A Day segue dando aula de inglês em casa, com o plano da semana no quadro branco. ') +
@@ -5211,7 +5258,7 @@ const marcaMis = (x, y) => {
     {
       cena: { sc: 'caps', x: 916, t: 600, d: 1, eu: -52, fn: () => marcaMis(936, FL - 134) },
       h: 'As missões',
-      t: '<p>Gente da cidade vai te fazer pedidos. Quem tem um aparece com um <b class="ex">!</b>.</p><p>Cada missão tem passos, rende experiência e muda alguma coisa na cidade. São treze, em três capítulos, e a última é uma festa na praça.</p>',
+      t: '<p>Gente da cidade vai te fazer pedidos. Quem tem um aparece com um <b class="ex">!</b>.</p><p>Cada missão rende pontos e muda alguma coisa na cidade. São treze, e a última é uma festa na praça.</p><p>Não quer fazer? <b>Pode pular</b>, a missão ou o trabalho do dia. Só que pular tira pontos.</p>',
     },
     {
       cena: { sc: 'street', x: RUA.padaria, t: 480, d: 1, eu: -62 },
@@ -5219,7 +5266,7 @@ const marcaMis = (x, y) => {
       t:
         '<ul class="ctl"><li><span class="ck"><i><svg viewBox="0 0 10 10"><path d="M7.5 1 2 5l5.5 4z"/></svg></i><i><svg viewBox="0 0 10 10" class="dir"><path d="M7.5 1 2 5l5.5 4z"/></svg></i></span><span><b>Andar</b>Toque no cenário ou segure as setas.</span></li>' +
         '<li><span class="ck"><i class="a">Ação</i></span><span><b>Agir e falar</b>O botão vermelho mostra o que dá para fazer ali. Perto de gente, abre o que dizer.</span></li>' +
-        '<li><span class="ck"><i class="g"><svg viewBox="0 0 10 10" class="dir"><path d="M7.5 1 2 5l5.5 4z"/></svg>Guia</i></span><span><b>Aviso dourado</b>No alto da tela: o próximo passo e para que lado ele fica.</span></li>' +
+        '<li><span class="ck"><i class="g"><svg viewBox="0 0 10 10" class="dir"><path d="M7.5 1 2 5l5.5 4z"/></svg>Guia</i></span><span><b>Aviso dourado</b>No alto da tela: o próximo passo e para que lado ele fica. Toque nele para pular.</span></li>' +
         '<li><span class="ck"><i>Celular</i></span><span><b>Celular</b>Agenda do dia, missões, recados e mapa.</span></li></ul>' +
         (matchMedia('(pointer:fine)').matches
           ? '<p class="tecl">No computador: setas para andar, espaço para agir.</p>'
