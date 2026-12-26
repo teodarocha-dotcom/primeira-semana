@@ -1658,8 +1658,8 @@ function culturaFachada(n, y0) {
   } else Ln(c, 1, '#00000044', 1352, y0 - 66, 1352, y0);
   letreiro(1352, y0 - 88, 106, 16, az, 'Casa da Cultura', 10, '#fff6e6', n);
   // no térreo, o museu do filho mais famoso da cidade
-  R(c, 1378, y0 - 22, 62, 13, 2, mix('#8a7a4a', '#3a4238', n * 0.8));
-  txt('Museu Terra do Rei', 1409, y0 - 12.6, 6, '#f3e3b0');
+  R(c, 1379, y0 - 19, 54, 11, 1.6, mix('#8a7a4a', '#3a4238', n * 0.8));
+  txt('Museu Terra do Rei', 1406, y0 - 11.6, 5.2, '#f3e3b0');
 }
 // armarinho do calçadão, com os novelos na vitrine
 function armarinhoFachada(n, y0) {
@@ -2232,9 +2232,9 @@ function esquinaRua(x, n, nome, tur) {
     R(c, x - 1.4 * (1 - u * 0.6), y - 7 * (1 - u * 0.5), 2.8 * (1 - u * 0.6), 9 * (1 - u * 0.5), 0, '#ffffff77');
   }
   for (let i = 0; i < 8; i++) R(c, x - 42 + i * 11, FL + 30, 7, 26, 1, '#ffffffaa');
-  R(c, x + 62, FL - 118, 3, 114, 1, pl);
-  placaAzul(x + 63.5, FL - 122, 92, nome, 10);
-  if (tur) placaTur(x + 63.5, FL - 96, 92, tur, 9.4);
+  R(c, x + 37, FL - 146, 3, 150, 1, pl);
+  placaAzul(x - 7.5, FL - 132, 90, nome, 10);
+  if (tur) placaTur(x - 7.5, FL - 107, 90, tur, 9.4);
 }
 const esquinaAv = (x, n) => esquinaRua(x, n, 'Av. Rei Pelé', 'Queens Pub');
 // Queens Pub visto da avenida: sobrado escuro de tijolo, letreiro aceso e a boca do porão, com a escada que desce
@@ -2263,8 +2263,11 @@ function queensFachada(x, n) {
   glow(x, FL - 22, 62, '#d8432f66', 0.95);
   for (let i = 0; i < 5; i++)
     R(c, x - 31 + i * 3, FL - 30 + i * 6, 62 - i * 6, 6, 0, mix('#6a5a62', '#1a1418', i / 4.4));
-  Ln(c, 2.4, '#c9ced4', x - 31, FL - 52, x - 12, FL - 20);
-  Ln(c, 2, '#c9ced4', x - 31, FL - 52, x - 31, FL - 2);
+  // corrimão dos dois lados, acompanhando a descida
+  for (const k of [-1, 1]) {
+    Ln(c, 2, '#8d949c', x + k * 32, FL - 1, x + k * 32, FL - 34);
+    Ln(c, 2.2, '#c9ced4', x + k * 32, FL - 34, x + k * 21, FL - 44);
+  }
   // cavalete da programação e cartaz
   R(c, x + 58, FL - 92, 54, 62, 3, '#fff6e6');
   txt('ROCK', x + 85, FL - 72, 12, '#7d2335');
@@ -2393,8 +2396,8 @@ function pracaPele(n) {
   palmeira(1886, 0.86, n);
   lampiao(1566, n);
   lampiao(2016, n);
-  R(c, 1738.5, FL - 74, 3, 68, 1, mix('#6b727c', '#1d3a44', n));
-  placaAzul(1740, FL - 84, 74, 'Praça Pelé', 10.5);
+  R(c, 1754.5, FL - 92, 3, 86, 1, mix('#6b727c', '#1d3a44', n));
+  placaAzul(1756, FL - 100, 56, 'Praça Pelé', 9);
   // boca do Calçadão da 18: a rua de pedestres some entre as lojas, debaixo dos varais de luz
   const a = 1895,
     b = 2005,
@@ -2854,31 +2857,48 @@ function calcadaoLojas(n) {
   for (let k = 0; k < 4; k++) {
     const x0 = -30 + k * 160;
     if (!vis(x0 + 80, 100)) continue;
-    Pt(c, 0, ['M', x0, FL - 158, 'Q', x0 + 80, FL - 128, x0 + 160, FL - 158], '#5b3a2e', 1);
+    Pt(c, 0, ['M', x0, FL - 130, 'Q', x0 + 80, FL - 100, x0 + 160, FL - 130], '#5b3a2e', 1);
     for (let i = 1; i < 9; i++) {
       const u = i / 9;
       O(
         c,
         x0 + u * 160,
-        FL - 158 + 60 * u * (1 - u) + 2,
+        FL - 130 + 60 * u * (1 - u) + 2,
         2.2,
         n > 0.3 ? '#ffe9a8' : ['#f6b93b', '#d8432f', '#0f6b68'][i % 3],
       );
-      if (n > 0.3 && i % 3 == 1) glow(x0 + u * 160, FL - 156 + 60 * u * (1 - u), 20, '#ffcf7a66', n);
+      if (n > 0.3 && i % 3 == 1) glow(x0 + u * 160, FL - 128 + 60 * u * (1 - u), 20, '#ffcf7a66', n);
     }
   }
   for (const x of [366, 614, 1154]) if (vis(x, 90)) lampiao(x, n);
   // a placa da avenida e as mesinhas da lanchonete
   if (vis(748, 70)) {
-    R(c, 746.5, FL - 124, 3, 118, 1, mix('#6b727c', '#1d3a44', n));
-    placaAzul(748, FL - 134, 104, 'Av. Getúlio Vargas', 8.6);
+    R(c, 750.5, FL - 136, 3, 130, 1, mix('#6b727c', '#1d3a44', n));
+    placaAzul(702, FL - 123, 100, 'Av. Getúlio Vargas', 8.6);
   }
   mesinha(1046, n);
   mesinha(1112, n, '#0f6b68');
   // de volta para a Praça Pelé
-  R(c, 38, FL - 96, 4, 96, 1, '#5b3a2e');
-  Pt(c, '#0f6b68', ['M', 14, FL - 108, 'L', 86, FL - 108, 'L', 86, FL - 86, 'L', 14, FL - 86, 'L', 4, FL - 97, 'Z']);
-  txt('Praça Pelé', 50, FL - 92.8, 10.5, '#fff6e6');
+  R(c, 114, FL - 146, 4, 146, 1, '#5b3a2e');
+  Pt(c, '#0f6b68', [
+    'M',
+    40,
+    FL - 148,
+    'L',
+    114,
+    FL - 148,
+    'L',
+    114,
+    FL - 126,
+    'L',
+    40,
+    FL - 126,
+    'L',
+    30,
+    FL - 137,
+    'Z',
+  ]);
+  txt('Praça Pelé', 77, FL - 133.2, 10.5, '#fff6e6');
 }
 // Praça Odilon Rezende Andrade, a do coreto: comércio em volta, cerca-viva, fonte luminosa, o mural e a meninada
 function pracaOdilon(n, L, V) {
@@ -2889,7 +2909,7 @@ function pracaOdilon(n, L, V) {
       y0,
       100 + ((i * 37) % 3) * 18,
       ['#e9894a', '#f3e2bb', '#9ad1c9', '#e7b3a1', '#f6c453', '#c9d7e8'][i % 6],
-      ['Sorveteria', 'Relojoaria', 'Foto', 'Livraria', 'Barbearia', 'Papelaria', 'Lotérica', 'Barbearia'][i],
+      ['Sorveteria', 'Relojoaria', 'Foto', 'Livraria', 'Barbearia', 'Papelaria', 'Lotérica', 'Sapataria'][i],
       n,
       i,
     ),
@@ -2929,7 +2949,7 @@ function pracaOdilon(n, L, V) {
       palmeira(x, s, n, y0 + 2);
       caiado(x, n, 10 * s, 26);
     }
-  for (const x of [206, 1262]) if (vis(x, 30)) placaE(x, n);
+  if (vis(1222, 30)) placaE(1222, n);
   fonte(560, n);
   // pipoqueiro
   if (vis(150, 100)) {
@@ -3559,10 +3579,14 @@ const SC = {
               flor: i == 1 ? '#f6b93b' : 0,
               i,
             });
-          door(82, '#0f6b68', 'Casa');
+          door(82, '#0f6b68');
           // número da casa, medidor de luz e o canteiro
-          R(c, 118, FL - 84, 15, 10, 1.6, '#2d5f9a');
-          txt('82', 125.5, FL - 76.4, 7.4, '#fff6e6');
+          R(c, 116.5, FL - 97, 33, 25, 1.6, noite('#fff6e6', n, 0.4));
+          c.strokeStyle = '#2d5f9a';
+          c.lineWidth = 1.2;
+          c.strokeRect(118.7, FL - 94.8, 28.6, 20.6);
+          txt('82', 133, FL - 80.6, 12, '#2d5f9a');
+          for (const k of [122.6, 143.4]) O(c, k, FL - 84.5, 1.1, '#2d5f9a');
           R(c, 18, FL - 84, 17, 23, 2, noite('#8d949c', n));
           O(c, 26.5, FL - 76, 5, noite('#dfe5ea', n));
           moita(122, 44, 24, n, '#f2a0b8', 4);
@@ -3570,11 +3594,11 @@ const SC = {
       for (let i = Math.floor((L - 200) / 300); i * 300 < L + V + 300; i++) {
         const x = i * 300 + 205,
           wc = mix('#3a3340', '#0f2a33', n);
-        if (x > RUA.parque) break;
-        if (Math.abs(x - RUA.ponte) < 250) continue;
+        const tem = (q) => q < RUA.parque - 60 && Math.abs(q - RUA.ponte) >= 250;
+        if (!tem(x)) continue;
         Ln(c, 4, wc, x, FL - 6, x, FL - 212);
         Ln(c, 3, wc, x - 16, FL - 203, x + 16, FL - 203);
-        for (let k = 0; k < 3; k++) {
+        for (let k = 0; k < (tem(x + 300) ? 3 : 0); k++) {
           c.strokeStyle = wc + 'aa';
           c.lineWidth = 1.1;
           c.beginPath();
@@ -3811,8 +3835,8 @@ const SC = {
             O(c, x, FL - 130, 6, '#fff1c0', 7);
             glow(x, FL - 128, 70, '#ffcf7a88', n);
           }
-          R(c, 1806.5, FL - 94, 3, 52, 1, mix('#6b727c', '#1d3a44', n));
-          placaTur(1808, FL - 104, 112, 'Ponte dos Boiadeiros', 8.6);
+          R(c, 1814.5, FL - 94, 3, 52, 1, mix('#6b727c', '#1d3a44', n));
+          placaTur(1816, FL - 104, 100, 'Ponte dos Boiadeiros', 8.2);
           R(c, 1450.5, FL - 94, 3, 52, 1, mix('#6b727c', '#1d3a44', n));
           placaAzul(1452, FL - 104, 72, 'Rio Verde', 11);
         }
@@ -3907,18 +3931,20 @@ const SC = {
             Ln(c, 2.5, '#f0921e', x + 13, y - 8, x + 16, y - 7.5);
             O(c, x + 10, y - 9, 0.9, '#2b2320');
           }
-          for (const x of [3070, 3230, 3850]) tree(x, 1.15, n);
+          for (const x of [3122, 3246]) tree(x, 1.1, n);
+          tree(3872, 0.9, n);
           R(c, 3360, FL - 34, 70, 5, 2, '#7b4a2f');
           R(c, 3360, FL - 24, 70, 5, 2, '#7b4a2f');
           R(c, 3354, FL - 18, 82, 6, 2, '#5b3a2e');
           for (const x of [3362, 3422]) R(c, x, FL - 14, 5, 14, 1, '#2b2320');
-          R(c, 3130, FL - 74, 5, 74, 1, '#5b3a2e');
-          R(c, 3100, FL - 90, 66, 24, 4, '#0f6b68');
-          txt('Pista de corrida', 3133, FL - 75, 8.5, '#fff');
-          R(c, 3028, FL - 100, 4, 96, 1, '#5b3a2e');
-          placaTur(3030, FL - 110, 112, 'Parque Dondinho', 10);
-          R(c, 3800, FL - 78, 4, 78, 1, '#5b3a2e');
-          placaTur(3802, FL - 88, 92, 'Mirante', 11.5, 1);
+          // marco baixo da pista, na altura da mão, longe das copas
+          R(c, 3182, FL - 40, 4, 40, 1, '#5b3a2e');
+          R(c, 3155, FL - 56, 58, 18, 3, '#0f6b68');
+          txt('Pista de corrida', 3184, FL - 44.4, 7.4, '#fff');
+          for (const q of [2982, 3050]) R(c, q, FL - 118, 4, 116, 1, '#5b3a2e');
+          placaTur(3018, FL - 110, 98, 'Parque Dondinho', 10);
+          R(c, 3772, FL - 78, 4, 78, 1, '#5b3a2e');
+          placaTur(3774, FL - 88, 84, 'Mirante', 11.5, 1);
           for (let i = 0; i < 4; i++) {
             const bx = 3120 + i * 190 + Math.sin(T * 0.7 + i * 2) * 46,
               by = FL - 52 - (i % 2) * 22 + Math.sin(T * 1.9 + i) * 12;
@@ -3956,25 +3982,24 @@ const SC = {
           }
           R(c, 3630, FL - 16, 60, 5, 1, '#7b4a2f');
           // placa de divisa, com os três corações
-          R(c, 3960, FL - 100, 4, 96, 1, mix('#6b727c', '#1d3a44', n));
-          placaAzul(3962, FL - 110, 118, 'Três Corações', 11, 1);
+          R(c, 3966, FL - 100, 4, 96, 1, mix('#6b727c', '#1d3a44', n));
+          placaAzul(3968, FL - 110, 112, 'Três Corações', 10.5, 1);
           // na beira da Fernão Dias, o bronze de doze metros que avisa quem passa: aqui é a terra do Rei
           {
-            const x = 4040,
-              bz = mix('#6f8078', '#24424a', n * 0.8);
+            const x = 4052;
             R(c, x - 15, FL - 74, 30, 68, 2, mix('#b9b3a6', '#3a5a62', n * 0.8));
             R(c, x - 19, FL - 78, 38, 6, 2, mix('#8f897c', '#2b4850', n * 0.8));
-            Ln(c, 7, bz, x - 6, FL - 78, x - 5, FL - 112);
-            Ln(c, 7, bz, x + 7, FL - 78, x + 5, FL - 112);
-            R(c, x - 11, FL - 146, 22, 38, 6, bz);
-            O(c, x, FL - 156, 8.4, bz);
-            Ln(c, 6.4, bz, x + 9, FL - 140, x + 21, FL - 170);
-            Ln(c, 6.4, bz, x - 9, FL - 140, x - 19, FL - 122);
-            O(c, x + 23, FL - 177, 6.4, bz);
+            c.save();
+            c.translate(x, FL - 78);
+            c.scale(1.2, 1.2);
+            bronze(0, 0, n);
+            c.restore();
           }
           // saída da cidade: pórtico da estrada
-          for (const x of [4062, 4272]) R(c, x, FL - 204, 8, 204, 2, mix('#6b727c', '#1d3a44', n));
-          R(c, 4052, FL - 210, 238, 10, 3, mix('#6b727c', '#1d3a44', n));
+          for (const x of [4086, 4286]) R(c, x, FL - 204, 8, 204, 2, mix('#6b727c', '#1d3a44', n));
+          R(c, 4076, FL - 210, 228, 10, 3, mix('#6b727c', '#1d3a44', n));
+          c.save();
+          c.translate(20, 0);
           R(c, 4084, FL - 198, 172, 64, 6, mix('#1f7a4a', '#0f3f33', n * 0.6));
           c.strokeStyle = '#fff6e6';
           c.lineWidth = 2;
@@ -4010,6 +4035,7 @@ const SC = {
             FL - 150,
             'Z',
           ]);
+          c.restore();
           for (let i = 0; i < 6; i++) R(c, 4010 + i * 56, FL - 26, 5, 22, 1, mix('#c9ced4', '#27474f', n));
           R(c, 4004, FL - 24, 300, 6, 2, mix('#c9ced4', '#27474f', n));
         }
@@ -6510,5 +6536,5 @@ portalPousada = guardada(portalPousada, 1, (x, n) => [x - 70, FL - 178, 140, 184
 queensFachada = guardada(queensFachada, 1, (x, n) => [x - 135, FL - 244, 270, 258]);
 predioMural = guardada(predioMural, 0, (n, y0) => [972, y0 - 194, 256, 208]);
 coreto = guardada(coreto, 1, (x, n) => [x - 86, FL - 192, 172, 204]);
-esquinaRua = guardada(esquinaRua, 1, (x, n) => [x - 62, FL - 138, 176, 196]);
+esquinaRua = guardada(esquinaRua, 1, (x, n) => [x - 62, FL - 150, 176, 208]);
 orelhao = guardada(orelhao, 1, (x, n) => [x - 40, FL - 110, 80, 118]);
