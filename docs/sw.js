@@ -1,6 +1,6 @@
 // Guarda o jogo no aparelho para abrir sem internet.
 // Com internet, busca sempre a versão mais nova; sem internet, usa a cópia guardada.
-const CACHE = 'rockpsi-v50';
+const CACHE = 'rockpsi-v51';
 const ARQUIVOS = [
   './',
   'index.html',
@@ -27,6 +27,17 @@ const ARQUIVOS = [
   'manifest.json',
   'icone-192.png',
   'icone-512.png',
+  'mat/asfalto.webp',
+  'mat/azulejo.webp',
+  'mat/cimento.webp',
+  'mat/grama.webp',
+  'mat/ladrilho.webp',
+  'mat/lambri.webp',
+  'mat/marmore.webp',
+  'mat/mosaico.webp',
+  'mat/reboco.webp',
+  'mat/tabua.webp',
+  'mat/tijolo.webp',
   'fontes/baloo2-600.woff2',
   'fontes/baloo2-700.woff2',
   'fontes/nunito-500.woff2',

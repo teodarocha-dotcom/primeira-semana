@@ -10,7 +10,8 @@ const M3 = (() => {
     lin = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4),
     hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255),
     hexL = (h) => hex(h).map(lin),
-    alfa = (h) => (h.length > 7 ? parseInt(h.slice(7, 9), 16) / 255 : 1);
+    // aceita cor longa (#rrggbbaa) e curta (#rgba)
+    alfa = (h) => (h.length > 7 ? parseInt(h.slice(7, 9), 16) / 255 : h.length == 5 ? parseInt(h[4], 16) / 15 : 1);
 
   /* ---------- gravador: finge ser o papel e anota tudo ---------- */
   const NADA = {
@@ -187,6 +188,7 @@ const M3 = (() => {
       this.v(x + (k || r), y + (k || q));
     }
     caixa(b, f = 0) {
+      if (b[0] > b[2] || b[1] > b[3]) return [0, 0, 0, 0]; // traçado vazio não ocupa lugar nenhum
       const m = this.m,
         o = [1e9, 1e9, -1e9, -1e9];
       for (let i = 0; i < 4; i++) {
@@ -562,7 +564,7 @@ const M3 = (() => {
     ])
       predio(n, 3);
     predio('muro', 0.2, { zf: 0.3, d: 0.3 });
-    predio('matriz', 5);
+    predio('matriz', 0);
     // as que são construção têm corpo; o resto do que a cena guarda pronto é peça solta
     const BLOCOS = {
       ppele: { tp: 'predio', zf: -1.4, d: 0.3, fundo: 1.5 },
@@ -654,6 +656,12 @@ const M3 = (() => {
   /* ---------- ajustes de cada lugar ---------- */
   // par/base/chao: [material, metros por repetição, relevo, brilho]; alto: altura do teto; clima: luz do ambiente
   const LUGAR = {
+    capa: {
+      fora: 1,
+      alto: 14,
+      calc: ['mosaico', 1.9, 0.9, 0.8, '#b79c79'],
+      rua: ['asfalto', 2.4, 0.8, 1, '#484b56'],
+    },
     street: {
       fora: 1,
       alto: 12,
@@ -783,6 +791,27 @@ const M3 = (() => {
       for (const q of l) junta(bb, q.bb);
       if (o.tp != 'longe' && o.tp != 'nuvem') bb[1] = Math.max(bb[1], teto);
       else if (o.tp == 'longe') bb[3] = Math.min(bb[3], (o.lin || FL) + 40);
+      if (o.fundo) {
+        let m = null,
+          am = 0;
+        for (const q of l) {
+          const a =
+            q.t == 'f' &&
+            q.p[0] != 'm' &&
+            typeof q.st.fs == 'string' &&
+            alfa(q.st.fs) > 0.9 &&
+            q.st.ga > 0.9 &&
+            q.bb[1] >= bb[1] - 4 &&
+            q.bb[3] > FL - 40
+              ? (q.bb[2] - q.bb[0]) * (q.bb[3] - q.bb[1])
+              : 0;
+          if (a > am * 1.02) ((am = a), (m = q));
+        }
+        if (m && am > 1500) {
+          o.corpo = [m.bb[0] / UN, 0, m.bb[2] / UN, (FL - m.bb[1]) / UN];
+          o.cor3 = hexL(m.st.fs);
+        } else o.fundo = 0;
+      }
       if (l.length && bb[3] > bb[1]) itens.push({ ops: l, bb, n: i, ...o });
     };
     const vt = L.vista;
@@ -974,14 +1003,17 @@ const M3 = (() => {
     med = 16,
     cont = 0,
     auto = true,
+    leve = 0, // poucas luzes, para celular mais simples
     antesQ = null;
   const FOL = new Map(), // chave da peça → textura
     rc = document.createElement('canvas'),
     rp = document.createElement('canvas'),
-    rg = document.createElement('canvas'),
-    gg = rg.getContext('2d'),
-    gc = rc.getContext('2d', { willReadFrequently: false }),
-    gp = rp.getContext('2d');
+    GG = [0, 1].map(() => {
+      const k = document.createElement('canvas');
+      return [k, k.getContext('2d')];
+    }),
+    gc = rc.getContext('2d', { willReadFrequently: true }),
+    gp = rp.getContext('2d', { willReadFrequently: true });
   let qdr = 0,
     feitas = 0;
   const novaTex = (w, h, n) => {
@@ -998,10 +1030,11 @@ const M3 = (() => {
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, cv2);
     gl.generateMipmap(gl.TEXTURE_2D);
   };
+  // o papel tem sempre o tamanho exato do desenho: há placa de celular que recorta errado um pedaço de papel maior
   const papel = (cv2, g, w, h) => {
-    if (cv2.width < w || cv2.height < h) {
-      cv2.width = Math.max(cv2.width, w);
-      cv2.height = Math.max(cv2.height, h);
+    if (cv2.width != w || cv2.height != h) {
+      cv2.width = w;
+      cv2.height = h;
     }
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.globalCompositeOperation = 'source-over';
@@ -1027,8 +1060,7 @@ const M3 = (() => {
     gl.bindTexture(gl.TEXTURE_2D, f[qual]);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
-    // o WebGL 2 lê só o retângulo pedido do canvas
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, cv2);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, cv2);
     gl.generateMipmap(gl.TEXTURE_2D);
   }
   function folha(q, chave, E, noite3) {
@@ -1073,6 +1105,7 @@ const M3 = (() => {
     papel(rp, gp, w2, a2);
     gp.fillStyle = '#000';
     gp.fillRect(0, 0, w2, a2);
+    const pis = []; // placas já postas: [caixa, degrau]
     for (const o of q.ops) {
       const s = o.st,
         r = o.t == 's' || o.t == 'S',
@@ -1101,9 +1134,41 @@ const M3 = (() => {
             : noite3 > 0.05 && ACESA(cor)
               ? Math.round(255 * noite3)
               : 0;
+      // forma cheia tampa o que está atrás: some o relevo e a luz de lá, e ela fica um degrau acima de quem a segura
+      const cheia =
+        o.t != 'x' &&
+        op > 0.94 &&
+        (typeof cor == 'string' || cor.p.every((k) => alfa(k[1]) > 0.94)) &&
+        s.go == 'source-over';
+      if (cheia) {
+        let g = 1;
+        if (!r) {
+          const mx = (o.bb[0] + o.bb[2]) / 2,
+            my = (o.bb[1] + o.bb[3]) / 2;
+          for (let i = pis.length - 1; i >= 0; i--) {
+            const k = pis[i];
+            if (mx > k[0] && mx < k[2] && my > k[1] && my < k[3]) {
+              g = k[4] + 1;
+              break;
+            }
+          }
+          if (lw * lh > 60) pis.push([...o.bb, g]);
+        } else g = 0;
+        if (!r) {
+          gp.globalCompositeOperation = 'multiply';
+          risca2(B2, o, '#ff0000');
+        }
+        gp.globalCompositeOperation = 'lighten';
+        risca2(B2, o, `rgb(${Math.round(dep * 255)},${em ? 0 : Math.min(250, g * 9)},${em})`);
+        if (r && !em) {
+          gp.globalCompositeOperation = 'lighter';
+          risca2(B2, o, 'rgb(0,9,0)');
+        }
+        continue;
+      }
       gp.globalCompositeOperation = 'lighten';
       if (dep || em) risca2(B2, o, `rgb(${Math.round(dep * 255)},0,${em})`);
-      if (o.t != 'x' && !em) {
+      if (o.t != 'x' && !em && typeof cor == 'string') {
         gp.globalCompositeOperation = 'lighter';
         risca2(B2, o, 'rgb(0,9,0)');
       }
@@ -1141,6 +1206,7 @@ const M3 = (() => {
     f.prox = T + (o.mv ? (eu ? 0 : 0.03) : eu ? 0.045 : 0.08);
     const w = Math.round(L * EG),
       a = Math.round(A * EG);
+    const [rg, gg] = GG[larga];
     papel(rg, gg, w, a);
     // a fase do desenho (respiração, piscada) depende do lugar: desenha no x de verdade
     gg.setTransform(EG * (q.inv ? -1 : 1), 0, 0, EG, (L / 2) * EG - q.x * EG * (q.inv ? -1 : 1), (A - 6) * EG);
@@ -1172,22 +1238,22 @@ vec3 ilumina(vec3 b,vec3 w,vec3 N,float br,vec3 sh,float ao){vec3 V=normalize(ol
 for(int i=0;i<${NL};i++){if(i>=nl)break;vec3 L=P[i]-w;float d2=dot(L,L);L*=inversesqrt(d2);float k=1./(d2+.3);if(i<3)k*=1.-sh[i];if(i>=nl-2)k*=.42;float n=max(0.,dot(N,L));s+=C[i]*k*(n*.9+.1)*.33;vec3 h=normalize(L+V);e+=C[i]*k*n*pow(max(0.,dot(N,h)),po)*(po+8.)*.012*br;}
 float so=solar(w);s+=solC*so*max(0.,dot(N,normalize(sol)))*1.;return b*s+e;}`,
     CAB = `#version 300 es
-precision highp float;precision highp int;
+precision highp float;precision highp int;precision highp sampler2D;
 `;
   const FONTE = {
     // paredes, chão e teto: material que se repete, com relevo e brilho de verdade
     plano: [
       `layout(location=0) in vec2 p;uniform mat4 M;uniform vec3 o,u,v;out vec3 w;void main(){w=o+u*(p.x+.5)+v*p.y;gl_Position=M*vec4(w,1.);}`,
       `in vec3 w;out vec4 o;${COM}uniform sampler2D A,B,D,E;uniform int tipo;uniform vec4 ma,mb;uniform vec3 ca,cb,ct;uniform float hb,alto,larg,temE,temD,umid,agua,tt;uniform vec4 ov;uniform vec3 cx2;uniform float xad;uniform vec4 cr;${GRADE}${LUZ3}${FIM}
-vec3 rel(sampler2D t,vec2 u,float k){vec2 e=vec2(1.4/512.);float x=texture(t,u+vec2(e.x,0.)).g-texture(t,u-vec2(e.x,0.)).g,y=texture(t,u+vec2(0.,e.y)).g-texture(t,u-vec2(0.,e.y)).g;return normalize(vec3(-vec2(x,y)*k*2.6,1.));}
-void main(){if(esp>.5&&w.y<-.01)discard;if(ov.z>0.){vec2 q=(w.xz-ov.xy)/ov.zw;if(dot(q,q)>1.)discard;}bool ch=tipo==1||tipo==4||tipo==6;vec2 q=ch||tipo==2?w.xz:tipo==3?w.zy:w.xy;vec3 m,n,b;float br,ao=1.,co=1.;vec3 sh=vec3(0.);
+vec2 GX,GY;vec3 rel(sampler2D t,vec2 u,float k,float z){vec2 e=vec2(1.4/512.),a=GX/z,b=GY/z;float x=textureGrad(t,u+vec2(e.x,0.),a,b).g-textureGrad(t,u-vec2(e.x,0.),a,b).g,y=textureGrad(t,u+vec2(0.,e.y),a,b).g-textureGrad(t,u-vec2(0.,e.y),a,b).g;return normalize(vec3(-vec2(x,y)*k*2.6,1.));}
+void main(){bool ch=tipo==1||tipo==4||tipo==6;vec2 q=ch||tipo==2?w.xz:tipo==3?w.zy:w.xy;GX=dFdx(q);GY=dFdy(q);if(esp>.5&&w.y<-.01)discard;if(ov.z>0.){vec2 v=(w.xz-ov.xy)/ov.zw;if(dot(v,v)>1.)discard;}vec3 m,n,b;float br,ao=1.,co=1.;vec3 sh=vec3(0.);
 bool baixo=(tipo==0||tipo==3)&&w.y<hb;
-if(baixo){vec2 u=q/mb.x;m=texture(B,u).rgb;n=rel(B,u,mb.y);b=cb*pow(m.r*2.,mb.w);br=m.b*mb.z;}else{vec2 u=q/ma.x;m=texture(A,u).rgb;n=rel(A,u,ma.y);b=ca*pow(m.r*2.,ma.w);br=m.b*ma.z;}
+if(baixo){vec2 u=q/mb.x;m=textureGrad(B,u,GX/mb.x,GY/mb.x).rgb;n=rel(B,u,mb.y,mb.x);b=cb*pow(m.r*2.,mb.w);br=m.b*mb.z;}else{vec2 u=q/ma.x;m=textureGrad(A,u,GX/ma.x,GY/ma.x).rgb;n=rel(A,u,ma.y,ma.x);b=ca*pow(m.r*2.,ma.w);br=m.b*ma.z;}
 br=clamp(br,0.,.95);float poc=0.;if(tipo==1&&xad>.01){vec2 k=w.xz/xad,f=abs(fract(k)-.5);if(mod(floor(k.x)+floor(k.y),2.)>.5)b=cx2*pow(m.r*2.,1.5);b*=mix(1.,.55,smoothstep(.485,.5,max(f.x,f.y)));}
 if(tipo==4||tipo==6){float pz=texture(B,w.xz/7.3+.13).b*.6+texture(B,w.xz/2.9).b*.4;poc=smoothstep(mix(.72,.5,umid),mix(.82,.6,umid),pz)*umid;if(tipo==4&&w.z>2.5&&agua>-.5){b=ct;n=normalize(vec3(0.,(w.z-2.57)*5.,1.));br=.35;}
 if(tipo==6){float fx=(1.-smoothstep(.028,.045,abs(w.z-4.35)))*step(fract(w.x/3.4),.5);b=mix(b,vec3(.62,.6,.5)*(.5+m.r),fx*.8);}
 b*=mix(1.,.55,poc);n=mix(n,vec3(0.,0.,1.),poc);br=mix(br*mix(.22,1.,umid),.97,poc);}
-if(agua>.5){vec2 u=w.xz/vec2(3.4,1.5);n=normalize(rel(B,u+vec2(tt*.02,tt*.013),1.6)+rel(B,u*1.7-vec2(tt*.017,0.),1.2)+vec3(0.,0.,.6));b=ca;br=mix(.62,.42,dia);}
+if(agua>.5){vec2 u=w.xz/vec2(3.4,1.5);n=normalize(rel(B,u+vec2(tt*.02,tt*.013),1.6,2.)+rel(B,u*1.7-vec2(tt*.017,0.),1.2,1.2)+vec3(0.,0.,.6));b=ca;br=mix(.62,.42,dia);}
 if(tipo==5){b=ct*.72;br=.1;}
 if((tipo==0||tipo==3)&&hb>0.){float f=(w.y-hb)/.065,r=w.y/.1,k=(alto-w.y)/.09;if(f>0.&&f<1.){b=ct;n=normalize(vec3(0.,(f-.5)*2.2,.8));br=.4;}else if(r<1.){b=ct*.8;n=normalize(vec3(0.,smoothstep(.75,1.,r)*1.4,.9));br=.4;}else if(k<1.&&k>0.){b=ct;n=normalize(vec3(0.,-(1.-k)*1.6,.8));br=.3;}
 ao*=1.-.4*exp(-max(0.,hb-w.y)*24.)*step(w.y,hb);}
@@ -1206,20 +1272,26 @@ o=vec4(fim(grade(s)),1.);}`,
     // móvel ou objeto: o desenho é a frente; o raio de cada ponto procura a lateral e o tampo na espessura da peça
     peca: [
       `layout(location=0) in vec2 p;uniform mat4 M;uniform vec4 rt;uniform vec2 lim;uniform float zf,D,fundo;uniform vec3 olho;out vec3 w;void main(){float k=(olho.z-zf)/(olho.z-zf+D+fundo);vec2 a=rt.xy,b=rt.zw,c=olho.xy+(a-olho.xy)*k,d=olho.xy+(b-olho.xy)*k;vec2 e=min(a,c),f=max(b,d);e.x=max(e.x,lim.x);f.x=min(f.x,lim.y);w=vec3(mix(e,f,vec2(p.x+.5,p.y)),zf);gl_Position=M*vec4(w,1.);}`,
-      `in vec3 w;out vec4 o;${COM}uniform sampler2D c,Pf,MT,MG;uniform vec4 rt;uniform float zf,D,parede,fundo;${GRADE}${LUZ3}${FIM}
+      `in vec3 w;out vec4 o;${COM}uniform sampler2D c,Pf,MT,MG;uniform vec4 rt,corpo;uniform vec3 cor3;uniform float zf,D,parede,fundo;${GRADE}${LUZ3}${FIM}
 vec2 uv(vec2 q){return vec2((q.x-rt.x)/(rt.z-rt.x),1.-(q.y-rt.y)/(rt.w-rt.y));}
 float al(vec2 u,float l){return textureLod(c,u,l).a;}
-void main(){vec2 d=(w.xy-olho.xy)/(olho.z-zf);vec4 k=vec4(0.);float am=0.,t=0.,ant=0.;vec2 u=uv(w.xy);bool la=false;
-for(int i=0;i<15;i++){float ti=fundo>0.?(i<9?D*float(i)/8.:D+fundo*float(i-8)/6.):D*float(i)/14.;vec2 v=uv(w.xy+d*ti);if(v.x<0.||v.x>1.||v.y<0.||v.y>1.){ant=0.;continue;}vec4 s=i==0?texture(c,v):textureLod(c,v,.5);float a=s.a,dp=textureLod(Pf,v,0.).r,oc=ti>D+.001?step(.5,textureLod(c,v,4.).a):parede>.5?step(D*(1.-dp)-.002,ti):step(abs(ti-D*.5),D*dp*.5+.002);a*=oc;if(a>am+.02){am=a;k=s;t=ti;u=v;la=i>0&&ant<.5;}ant=s.a;if(am>.92)break;}
-if(la){float hi=t,lo=max(0.,t-(t>D+.001?fundo/6.:D/(fundo>0.?8.:14.)));for(int i=0;i<5;i++){float m=(lo+hi)*.5;if(texture(c,uv(w.xy+d*m)).a>.6)hi=m;else lo=m;}t=hi;vec4 s=textureLod(c,uv(w.xy+d*t),.5);if(s.a>.5){k=s;u=uv(w.xy+d*t);}}
-if(am<.05)discard;vec3 h=w+vec3(d*t,-t);if(esp>.5&&h.y<0.)discard;
-vec2 e=1./vec2(textureSize(c,0));vec4 pf=texture(Pf,u);vec3 b=pow(k.rgb/max(k.a,.01),vec3(2.2));vec3 N;
+void main(){vec2 u0=uv(w.xy)*vec2(textureSize(c,0)),gx=dFdx(w.xy),gy=dFdy(w.xy);float l0=max(0.,.5*log2(max(dot(dFdx(u0),dFdx(u0)),dot(dFdy(u0),dFdy(u0)))+1e-6));vec2 d=(w.xy-olho.xy)/(olho.z-zf);vec4 k=vec4(0.);float am=0.,t=0.,ant=0.;vec2 u=uv(w.xy);bool la=false;
+for(int i=0;i<15;i++){float ti=D*float(i)/14.;vec2 v=uv(w.xy+d*ti);if(v.x<0.||v.x>1.||v.y<0.||v.y>1.){ant=0.;continue;}vec4 s=textureLod(c,v,i==0?l0:max(l0,.5));float dp=textureLod(Pf,v,0.).r,oc=parede>.5?step(D*(1.-dp)-.002,ti):step(abs(ti-D*.5),D*dp*.5+.002),a=s.a*oc;if(a>am+.02){am=a;k=s;t=ti;u=v;la=i>0&&ant<.5;}ant=s.a;if(am>.92)break;}
+if(la){float hi=t,lo=max(0.,t-D/14.);for(int i=0;i<5;i++){float m=(lo+hi)*.5;if(textureLod(c,uv(w.xy+d*m),0.).a>.6)hi=m;else lo=m;}t=hi;vec4 s=textureLod(c,uv(w.xy+d*t),.5);if(s.a>.5){k=s;u=uv(w.xy+d*t);}}
+// corpo da construção: uma caixa lisa atrás da fachada, cortada pelo raio com conta exata
+vec4 cx=vec4(0.);
+if(fundo>0.){vec2 p=w.xy+d*D;float tx=p.x<corpo.x?(d.x>1e-5?(corpo.x-w.x)/d.x:1e3):p.x>corpo.z?(d.x<-1e-5?(corpo.z-w.x)/d.x:1e3):D,ty=p.y>corpo.w?(d.y<-1e-5?(corpo.w-w.y)/d.y:1e3):D,tb=max(tx,ty);vec3 h=w+vec3(d*tb,-tb);float fim2=D+fundo,e=.012;
+float cob=clamp((fim2-tb)/max(fwidth(tb),.004)+.5,0.,1.)*step(corpo.x-e,h.x)*step(h.x,corpo.z+e)*smoothstep(-.012,.0,corpo.w-h.y+.004)*step(-.01,h.y)*step(D+.0005,tb+(tx>D||ty>D?1.:0.));
+if(cob>0.&&tb<900.){bool topo=ty>tx;vec3 N=topo?vec3(0.,1.,0.):vec3(p.x>corpo.z?1.:-1.,0.,0.);vec2 q=topo?h.xz:h.zy;vec2 dq=vec2(fwidth(q.x),fwidth(q.y));float gr=textureLod(MG,q*.7,clamp(log2(max(dq.x,dq.y)*360.),0.,7.)).r*2.;vec3 b=cor3*mix(1.,gr,.45)*(topo?.9:h.y<.2?.74:1.);float dz=(tb-D)/fundo;vec3 s=ilumina(b,h,normalize(N+vec3(0.,0.,.18)),.12,vec3(0.),(1.-.4*exp(-max(h.y,0.)*5.))*mix(.82,.5,dz));cx=vec4(fim(grade(s)),1.)*cob;}}
+if(am<.05&&cx.a<.02)discard;vec3 h=w+vec3(d*t,-t);if(esp>.5&&h.y<0.)discard;vec4 fr=vec4(0.);
+if(am>=.05){vec2 e=1./vec2(textureSize(c,0));vec4 pf=textureLod(Pf,u,max(0.,l0-1.));vec3 b=pow(k.rgb/max(k.a,.01),vec3(2.2));vec3 N;
 if(la){vec2 g=vec2(al(u-vec2(e.x*4.,0.),1.5)-al(u+vec2(e.x*4.,0.),1.5),al(u+vec2(0.,e.y*4.),1.5)-al(u-vec2(0.,e.y*4.),1.5));N=normalize(vec3(g+vec2(0.,.001),.12));b*=.9;}
-else{vec2 f=1./vec2(textureSize(Pf,0)),g=vec2(textureLod(Pf,u-vec2(f.x,0.),0.).g-textureLod(Pf,u+vec2(f.x,0.),0.).g,textureLod(Pf,u+vec2(0.,f.y),0.).g-textureLod(Pf,u-vec2(0.,f.y),0.).g)*5.;vec2 e2=e*3.;g+=vec2(al(u-vec2(e2.x,0.),1.4)-al(u+vec2(e2.x,0.),1.4),al(u+vec2(0.,e2.y),1.4)-al(u-vec2(0.,e2.y),1.4))*-.0+vec2(al(u-vec2(e2.x,0.),1.)-al(u+vec2(e2.x,0.),1.),al(u+vec2(0.,e2.y),1.)-al(u-vec2(0.,e2.y),1.))*.55;N=normalize(vec3(g,1.));}
+else{vec2 f=1./vec2(textureSize(Pf,0)),g=vec2(textureLod(Pf,u-vec2(f.x,0.),0.).g-textureLod(Pf,u+vec2(f.x,0.),0.).g,textureLod(Pf,u+vec2(0.,f.y),0.).g-textureLod(Pf,u-vec2(0.,f.y),0.).g)*5.;vec2 e2=e*3.;g+=vec2(al(u-vec2(e2.x,0.),1.)-al(u+vec2(e2.x,0.),1.),al(u+vec2(0.,e2.y),1.)-al(u-vec2(0.,e2.y),1.))*.55;N=normalize(vec3(g,1.));}
 // veio de madeira no que é marrom, grão fino no resto
-float ma=smoothstep(.02,.12,b.r-b.b)*step(b.b,b.g+.01)*(1.-smoothstep(.2,.34,b.g))*smoothstep(1.35,1.9,b.r/max(b.g,.01));vec2 q=la&&abs(N.y)>.6?vec2(h.x,h.z*3.):h.xy;b*=mix(mix(1.,texture(MG,q*1.3).r*2.,.35),pow(texture(MT,q.yx*vec2(1.1,.8)).r*2.,1.1),ma*.85);
-float ao=(1.-.42*exp(-max(h.y,0.)*5.)*(1.-parede))*mix(1.,.62,t/D*(1.-parede))*(fundo>0.&&t>D+.01?.7:1.);float em=pf.b*(la?0.:1.);
-vec3 s=ilumina(b,h,N,mix(.24,.42,ma),fundo>0.&&!la?smP(h).rgb*.8:vec3(0.),ao);s=mix(s,b*(mix(vec3(2.3,1.9,1.35),vec3(1.15),dia)+1.4*b),em);o=vec4(fim(grade(s)),1.)*smoothstep(.08,.6,am);}`,
+float ma=smoothstep(.02,.12,b.r-b.b)*step(b.b,b.g+.01)*(1.-smoothstep(.2,.34,b.g))*smoothstep(1.35,1.9,b.r/max(b.g,.01));vec2 q=la&&abs(N.y)>.6?vec2(h.x,h.z*3.):h.xy;b*=mix(mix(1.,textureGrad(MG,q*1.3,gx*1.3,gy*1.3).r*2.,.35),pow(textureGrad(MT,q.yx*vec2(1.1,.8),gx.yx,gy.yx).r*2.,1.1),ma*.85);
+float ao=(1.-.42*exp(-max(h.y,0.)*5.)*(1.-parede))*mix(1.,.62,t/D*(1.-parede));float em=pf.b*(la?0.:1.);
+vec3 s=ilumina(b,h,N,mix(.24,.42,ma),fundo>0.&&!la?smP(h).rgb*.8:vec3(0.),ao);s=mix(s,b*(mix(vec3(2.3,1.9,1.35),vec3(1.15),dia)+1.4*b),em);fr=vec4(fim(grade(s)),1.)*smoothstep(.08,.6,am);}
+o=fr+cx*(1.-fr.a);}`,
     ],
     // gente e bichos: volume tirado da silhueta
     gente: [
@@ -1373,7 +1445,9 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+.2*k)/8.2)*2.-k,0.,k):vec4(((g
     K.fx = K.fx == null || calm || cam < -9e3 ? zq : K.fx + (zq - K.fx) * 0.08;
     const dl = K.F / (KZ * UN);
     K.zc = K.fx + dl;
-    K.cx = (cam + vw / 2) / UN;
+    // na capa deitada o texto ocupa a esquerda: o centro da lente vai junto com a cena
+    K.sx = mode == 'title' ? vitCx() : 0.5;
+    K.cx = (cam + vw * K.sx) / UN;
     K.yh = KY + (FL + 9) * KZ - (OLHO * K.F) / dl;
     K.d = d;
   }
@@ -1383,7 +1457,8 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+.2*k)/8.2)*2.-k,0.,k):vec4(((g
       b = (2 * F) / h,
       k = 1 - (2 * yh) / h;
     // colunas x, y, z, 1
-    return new Float32Array([a, 0, 0, 0, 0, b * s, 0, 0, 0, -k, 0, -1, -a * cx, k * zc - b * OLHO, 0, zc]);
+    const j = 2 * K.sx - 1;
+    return new Float32Array([a, 0, 0, 0, 0, b * s, 0, 0, -j, -k, 0, -1, j * zc - a * cx, k * zc - b * OLHO, 0, zc]);
   }
   const usa3 = (n) => {
       const p = base.pr[n];
@@ -1476,7 +1551,7 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+.2*k)/8.2)*2.-k,0.,k):vec4(((g
       ...l
         .slice(3)
         .filter((q) => q.f > 1e5 || Math.abs(q.p[0] - cx) < 7)
-        .slice(0, NL - 5),
+        .slice(0, leve ? 2 : NL - 5),
     ];
     while (l2.length < 3) l2.push({ p: [cx, 9, 3], c: [0, 0, 0], nula: 1 });
     l2.push(...fixas);
@@ -1632,8 +1707,8 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+.2*k)/8.2)*2.-k,0.,k):vec4(((g
     gl.uniform3f(
       u('ast'),
       as ? (as[0] - cam) * KZ * esc : 0,
-      as ? Math.max(70, (as[1] * KZ + KY) * (K.W < K.H ? 0.8 : 1)) * esc : 0,
-      as ? 21 * KZ * esc : 0,
+      as ? Math.max(70, (as[1] * KZ + KY) * (K.W < K.H && !as[2] ? 0.8 : 1)) * esc : 0,
+      as ? 21 * KZ * esc * (as[2] || 1) : 0,
     );
     gl.bindVertexArray(base.quad);
     quad();
@@ -1651,7 +1726,7 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+.2*k)/8.2)*2.-k,0.,k):vec4(((g
       const f = q.f,
         nv = q.tp == 'nuvem',
         z = nv ? KZ : es,
-        px = (x) => ((K.W / 2 + (x - cam - vw / 2) * z) / K.W) * 2 - 1,
+        px = (x) => ((K.W * K.sx + (x - cam - vw * K.sx) * z) / K.W) * 2 - 1,
         py = (y) => {
           let r = nv ? KY + y * KZ : q.lin ? K.yh + (y - q.lin) * z : y0 + (y - FL) * z;
           if (esp) r = 2 * K.yh - r;
@@ -1778,6 +1853,10 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+.2*k)/8.2)*2.-k,0.,k):vec4(((g
         gl.uniform1f(u('D'), q.d);
         gl.uniform1f(u('parede'), q.pe || q.tp == 'lamp' ? 0 : 1);
         gl.uniform1f(u('fundo'), q.fundo || 0);
+        if (q.fundo) {
+          gl.uniform4fv(u('corpo'), q.corpo);
+          gl.uniform3fv(u('cor3'), q.cor3);
+        }
         gl.uniform2fv(u('lim'), q.lim || [-1e4, 1e4]);
       }
       quad();
@@ -1944,7 +2023,7 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+.2*k)/8.2)*2.-k,0.,k):vec4(((g
       q.rt = ret(q);
       q.longe = q.tp == 'longe' || q.tp == 'nuvem';
     }
-    const chz = (q) => (q.eh ? q.z : q.tp == 'predio' ? 0 : q.zf - (q.pe ? q.d * 0.5 : 0));
+    const chz = (q) => (q.eh ? q.z : q.tp == 'predio' ? Math.min(0, q.zf - 0.62) : q.zf - (q.pe ? q.d * 0.5 : 0));
     ordem.sort((a, b) => chz(a) - chz(b));
     ordemU = ordem;
     luzes(ce);
@@ -2041,7 +2120,7 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+.2*k)/8.2)*2.-k,0.,k):vec4(((g
         ch = e && e.y >= FL - 16 ? e.y : FL + 9;
       }
       const e = K.F / (K.zc - z);
-      return [cam + (K.W / 2 + e * (x / UN - K.cx)) / KZ, (K.yh - e * ((ch - y) / UN - OLHO) - KY) / KZ];
+      return [cam + (K.W * K.sx + e * (x / UN - K.cx)) / KZ, (K.yh - e * ((ch - y) / UN - OLHO) - KY) / KZ];
     },
     LUGAR,
     get on() {
@@ -2051,8 +2130,9 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+.2*k)/8.2)*2.-k,0.,k):vec4(((g
     abre() {
       // o painel novo vale para o passeio inteiro; a cena em 3D, para os lugares que já foram montados
       const naTV = typeof TV == 'undefined' || TV || TX, // o modo TV carrega por último
-        u = !naTV && !C3.on && C3.quer && !falhou && mode != 'title' && !naPista() && !D && !E && prepara(),
-        v = u && !!LUGAR[S.sc];
+        pode = !naTV && !C3.on && C3.quer && !falhou && !naPista() && !D && !E && prepara(),
+        u = pode && mode != 'title',
+        v = pode && !!LUGAR[S.sc];
       if (u != ui || (u && !C3.on && $('c3ui').hidden)) {
         ui = u;
         $('game').classList.toggle('m3', ui);
@@ -2124,12 +2204,17 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+.2*k)/8.2)*2.-k,0.,k):vec4(((g
       antesQ = { med, q3, espelho };
       if (q3 > 1.1) q3 = Math.max(1, Math.min(q3, devicePixelRatio || 1) - 0.5);
       else if (espelho) espelho = 0;
-      else if (med > 45) falhou = true;
+      else if (!leve) leve = 1;
+      else if (q3 > 0.75) q3 = 0.7;
+      else if (med > 60) falhou = true;
       else antesQ = null;
     },
     // chão diferente num trecho: água, asfalto de outra rua, grama
     piso: (o) => G.pisos.push({ ...o, x: o.x + G.m[4] }),
     sala: (o) => (G.sala = o),
+    lua: (x, y) => (G.astro = [x, y, 0.78]),
+    // luz sem lâmpada desenhada: (x, y) do desenho, alcance, cor, força e distância da parede
+    luz: (x, y, r, cor, a, z) => G.luzes.push({ x: x + G.m[4], y, r, cor, a, z, so: 1 }),
     grupo: (o, f) => comGrupo({ tp: 'fixa', sol: 1, pe: 0, ...o }, f),
     // refletor: um facho colorido de (x, y) até (xb, yb), a luz dele em quem está embaixo e nada mais
     facho(x, y, xb, yb, meia, cor, k, z, zb) {

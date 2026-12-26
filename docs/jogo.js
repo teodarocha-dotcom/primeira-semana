@@ -5305,24 +5305,96 @@ function capa() {
   person(c, 'teo', cx - 6, FL + 6, 1.16, { mood: 1 });
   pipoca(cx + 30, FL + 8, -1, { pose: 'senta', feliz: 1, torce: 1 });
 }
-function vitrine() {
+// durante o quadro, a hora, o lugar e a gente são os da vitrine; no fim, tudo volta ao que era
+let VSAI = null;
+function vitEntra() {
+  if (VSAI) VSAI();
   const v = VITR || { capa: 1, t: 1050 },
     bk = { t: S.t, day: S.day, moto: S.moto, sc: S.sc, x: S.x, pas: S.pas, aco: S.aco, done: S.done },
-    cg = gente.map((q) => q.a);
-  Object.assign(S, { t: v.t, day: v.d || 0, moto: { x: v.moto ?? -900, f: 1, bat: 100 }, pas: 0, aco: 0, done: {} });
+    cg = gente.map((q) => q.a),
+    em3 = C3.quer && !(typeof TV != 'undefined' && (TV || TX));
+  Object.assign(S, {
+    t: v.capa && em3 ? 1212 : v.t,
+    day: v.d || 0,
+    moto: { x: v.moto ?? -900, f: 1, bat: 100 },
+    pas: 0,
+    aco: 0,
+    done: {},
+    sc: v.capa ? 'capa' : v.sc,
+    x: v.capa ? 600 : v.x + (v.eu ?? -34),
+  });
   gente.forEach((q) => (q.a = 0));
-  if (v.capa) capa();
-  else {
-    const ex = v.x + (v.eu ?? -34);
-    S.sc = v.sc;
-    S.x = ex;
-    SC[v.sc].draw();
-    v.fn?.(v.x);
-    person(c, 'teo', ex, FL + 4, 1.02, { mood: 1, f: v.f || 1 });
-    if (v.moto != null) moto(c, v.moto, FL + 18, 1);
+  VSAI = () => {
+    VSAI = null;
+    gente.forEach((q, i) => (q.a = cg[i]));
+    Object.assign(S, bk);
+  };
+}
+function vitrine() {
+  const v = VITR || { capa: 1 };
+  if (v.capa) return c.eh3 ? capa3() : capa();
+  SC[v.sc].draw();
+  if (v.fn) {
+    if (v.marca) M3.capa();
+    v.fn(v.x);
+    if (v.marca) M3.cena();
   }
-  gente.forEach((q, i) => (q.a = cg[i]));
-  Object.assign(S, bk);
+  person(c, 'teo', S.x, FL + (c.eh3 ? 9 : 4), 1.02, { mood: 1, f: v.f || 1 });
+  if (v.moto != null) moto(c, v.moto, FL + (c.eh3 ? 38 : 18), 1);
+}
+// a capa no visual novo: noite na cidade, o café e o boteco acesos, a Matriz no fim da rua, o Téo, a moto e a Pipoca
+function capa3() {
+  const [n] = fundoCidade(1),
+    X = 600;
+  M3.piso({ x: X - 62, w: 124, z0: -46, z1: 2.4, m: ['mosaico', 1.9, 0.9, 0.8, '#b79c79'] });
+  M3.piso({ x: X - 42, w: 84, z0: -46, z1: 2.5, m: ['asfalto', 2.4, 0.8, 1, '#484b56'] });
+  tresD({ tp: 'predio', nome: 'matrizcapa', sol: 1, zf: -19, d: 1.2 }, () => matriz(X, FL, 2.25, n));
+  M3.luz(X, FL - 150, 120, '#ffd9a0', 1.3, -16);
+  M3.luz(X, FL - 320, 120, '#ffd9a0', 1.1, -16);
+  // a lua fica livre do texto, entre o crédito e os telhados
+  M3.lua(X + (deitado() ? 150 : 90), FL - (deitado() ? 196 : 214));
+  // casas descendo a rua dos dois lados
+  [
+    [X - 142, '#e98b6d', -11, '#0f6b68', 1],
+    [X + 142, '#9ad1c9', -11, '#c2417a', 0],
+    [X - 138, '#f3e2bb', -6.4, '#3c6fb0', 0],
+    [X + 138, '#e7b3a1', -6.4, '#2f7d5b', 1],
+  ].forEach(([x, cor, z, por, ac], i) =>
+    tresD({ tp: 'predio', nome: 'casacapa' + i, sol: 1, zf: z, d: 0.4, fundo: 3 }, () => {
+      parede(x - 78, FL - 150, 156, 150, cor, n, { barra: esfria(cor, 0.2), bh: 14 });
+      telhado(x - 78, 156, FL - 146, 34, n, 8);
+      for (const [dx, a] of [
+        [-52, ac],
+        [30, !ac],
+      ])
+        janela(x + dx, FL - 118, 26, 34, n, { ace: a, veneziana: por, i: i + dx });
+      door(x, por);
+    }),
+  );
+  trecho(X - 62 - 124 - 2150, () => cafeFachada(n));
+  trecho(X + 62 + 75 - 1945, () => botecoFachada(n));
+  // varais de luz atravessando a rua
+  [
+    [0.5, FL - 148, 30],
+    [-4.2, FL - 158, 26],
+    [-9, FL - 166, 22],
+  ].forEach(([z, y, cai], k) =>
+    tresD({ nome: 'varal' + k, zf: z, d: 0.05 }, () => {
+      Pt(c, 0, ['M', X - 74, y, 'Q', X, y + cai * 2, X + 74, y], '#3a2f3a', 1.1);
+      for (let i = 1; i < 10; i++) {
+        const u = i / 10;
+        O(c, X - 74 + 148 * u, y + cai * 4 * u * (1 - u) + 3.4, 2.7, '#ffe9a8', 3.2);
+      }
+    }),
+  );
+  for (const [z, y] of [
+    [0.8, FL - 120],
+    [-4, FL - 128],
+  ])
+    M3.luz(X, y, 110, '#ffc27a', 0.75, z);
+  moto(c, X - 74, FL + 38, 1);
+  person(c, 'teo', X + 2, FL + 9, 1.04, { mood: 1 });
+  pipoca(X + 44, FL + 12, -1, { pose: 'senta', feliz: 1, torce: 1 });
 }
 const marcaMis = (x, y) => {
     y += Math.sin(T * 4) * 3;
@@ -5366,7 +5438,15 @@ const marcaMis = (x, y) => {
       t: '<p>Em casa moram a Day e a Pipoca. Na rua tem o Café do Pedrinho, o Bar do Russo, a loja de discos, o Queens Pub e a sua moto elétrica.</p><p>Trabalhar gasta energia e ânimo; café, música, passeio e sono devolvem.</p>',
     },
     {
-      cena: { sc: 'caps', x: 916, t: 600, d: 1, eu: -52, fn: () => marcaMis(936, FL - 134) },
+      cena: {
+        sc: 'caps',
+        x: 916,
+        t: 600,
+        d: 1,
+        eu: -52,
+        marca: 1,
+        fn: () => marcaMis(...M3.leva(936, FL - 134, 'iara')),
+      },
       h: 'As missões',
       t: '<p>Gente da cidade vai te fazer pedidos. Quem tem um aparece com um <b class="ex">!</b>.</p><p>Cada missão rende pontos e muda alguma coisa na cidade. São treze, e a última é uma festa na praça.</p><p>Não quer fazer? <b>Pode pular</b>, a missão ou o trabalho do dia. Só que pular tira pontos.</p>',
     },
@@ -5480,6 +5560,7 @@ function poseTeo(dt) {
   return { fora, mao, ge, e0, env };
 }
 function quadro(ts) {
+  if (VSAI) VSAI();
   const bruto = ts - (frame.l || ts);
   if (bruto > 0 && bruto < 250) {
     fMed = fMed * 0.96 + bruto * 0.04;
@@ -5757,12 +5838,15 @@ function quadro(ts) {
     return;
   }
   const d = cv._d;
+  // a posição da folha de avisos sai da câmera de verdade, antes de o motor alargar o quadro
+  const fx0 = -Math.round(cam * d * kz);
+  if (mode == 'title') vitEntra();
   const em = M3.abre();
   if (em) {
     c2d.setTransform(1, 0, 0, 1, 0, 0);
     c2d.clearRect(0, 0, cv.width, cv.height);
   }
-  c2d.setTransform(d * kz, 0, 0, d * kz, -Math.round(cam * d * kz), Math.round(KY * d));
+  c2d.setTransform(d * kz, 0, 0, d * kz, fx0, Math.round(KY * d));
   if (E) drawTrilha(E);
   else if (naPista() && !D) drawEstrada(V);
   else if (inD) drawDream();
@@ -5902,6 +5986,7 @@ function quadro(ts) {
     drawBaloes();
   }
   if (em) M3.fecha(bruto);
+  if (VSAI) VSAI();
   drawIris(d);
   if (P.fire) {
     const a = P.fire;

@@ -452,7 +452,6 @@ function botecoFachada(n) {
     R(c, x - 38, FL - 48, 52, 6, 1, '#7b4a2f');
     R(c, x - 34, FL - 62, 18, 14, 2, '#ffffff99');
     for (let i = 0; i < 3; i++) O(c, x - 30 + i * 5, FL - 52, 2.2, '#e0872c');
-    R(c, x - 20, -900, 40, 900 + FL - 104, 0, '#0000');
     R(c, x - 24, FL - 100, 48, 3, 1, '#f4f7f7');
     // porta de aço enrolada
     for (let i = 0; i < 3; i++) R(c, x - 42, FL - 106 + i * 4, 84, 3.4, 1, i % 2 ? '#8c9199' : '#a9aeb5');
@@ -1331,9 +1330,68 @@ function matriz(x, y, s, n, far) {
 }
 function ponteiros(x, y, s) {
   const ah = ((S.t % 720) / 720) * 6.2832 - 1.5708,
-    am = ((S.t % 60) / 60) * 6.2832 - 1.5708;
-  Ln(c, 1.5 * s, '#2b2320', x, y, x + Math.cos(ah) * 4.2 * s, y + Math.sin(ah) * 4.2 * s);
-  Ln(c, s, '#2b2320', x, y, x + Math.cos(am) * 6.4 * s, y + Math.sin(am) * 6.4 * s);
+    am = ((S.t % 60) / 60) * 6.2832 - 1.5708,
+    k = '#2b2320';
+  for (let i = 0; i < 12; i++) {
+    const a = i * 0.5236,
+      r = i % 3 ? 6.7 : 6.2;
+    Ln(
+      c,
+      (i % 3 ? 0.5 : 0.9) * s,
+      k,
+      x + Math.cos(a) * r * s,
+      y + Math.sin(a) * r * s,
+      x + Math.cos(a) * 7.4 * s,
+      y + Math.sin(a) * 7.4 * s,
+    );
+  }
+  Ln(c, 1.1 * s, k, x - Math.cos(ah) * s, y - Math.sin(ah) * s, x + Math.cos(ah) * 4 * s, y + Math.sin(ah) * 4 * s);
+  Ln(
+    c,
+    0.75 * s,
+    k,
+    x - Math.cos(am) * 1.3 * s,
+    y - Math.sin(am) * 1.3 * s,
+    x + Math.cos(am) * 6 * s,
+    y + Math.sin(am) * 6 * s,
+  );
+  O(c, x, y, 0.95 * s, k);
+}
+// bandeira da cidade no mastro: pano inteiro, com a onda correndo da tralha para a ponta
+function bandeiraTC(x, y, n) {
+  const A = [];
+  for (let i = 0; i <= 12; i++) A.push([x + i * 3, Math.sin(T * 3 - i * 0.52) * i * 0.27]);
+  const faixa = (a, b, cor) => {
+      const p = ['M', A[0][0], y + a + A[0][1]];
+      for (const [q, w] of A) p.push('L', q, y + a + w);
+      for (const [q, w] of [...A].reverse()) p.push('L', q, y + b + w);
+      Pt(c, cor, [...p, 'Z']);
+    },
+    pe = (i0, i1, cor) =>
+      Pt(c, cor, [
+        'M',
+        x + i0,
+        y + onda(i0),
+        'L',
+        x + i1,
+        y + onda(i1),
+        'L',
+        x + i1,
+        y + 24 + onda(i1),
+        'L',
+        x + i0,
+        y + 24 + onda(i0),
+        'Z',
+      ]),
+    onda = (d) => Math.sin(T * 3 - (d / 3) * 0.52) * (d / 3) * 0.27,
+    am = mix('#f6c62e', '#5a5a2a', n * 0.6),
+    vm = mix('#d8432f', '#5a2a2c', n * 0.6);
+  faixa(0, 24, mix('#23308f', '#16224f', n * 0.6));
+  faixa(9, 15, am);
+  pe(15, 21, am);
+  faixa(10.9, 13.1, vm);
+  pe(16.9, 19.1, vm);
+  O(c, x + 18, y + 12 + onda(18), 3.6, mix('#fff6e6', '#6f7f86', n * 0.6));
 }
 // piso xadrez em perspectiva, abrindo para a frente: é o da nave da Matriz
 function xadrez(L, V, y0, claro, escuro) {
@@ -2639,18 +2697,7 @@ function largoMatriz(n) {
     if (vis(668, 60)) {
       R(c, 666.5, y0 - 156, 3, 156, 1, mix('#c9ced4', '#3a5a64', n));
       O(c, 668, y0 - 158, 3, '#f6b93b');
-      for (let i = 0; i < 9; i++) {
-        const fx = 670 + i * 4,
-          fy = y0 - 154 + Math.sin(T * 3 - i * 0.7) * i * 0.38,
-          m = i == 4;
-        R(c, fx, fy, 4.3, 24, 0, mix(m ? '#f6c62e' : '#23308f', '#16224f', n * 0.6));
-        if (!m) R(c, fx, fy + 9, 4.3, 6, 0, mix('#f6c62e', '#5a5a2a', n * 0.6));
-        R(c, fx, fy + 11, 4.3, 2, 0, '#d8432f');
-        if (m) {
-          R(c, fx + 1.2, fy, 1.9, 24, 0, '#d8432f');
-          O(c, fx + 2.1, fy + 12, 3.4, '#fff6e6');
-        }
-      }
+      bandeiraTC(670, y0 - 154, n);
     }
     for (const [x, s] of [
       [436, 0.9],
@@ -3673,9 +3720,11 @@ const SC = {
       for (let i = Math.floor((L - 200) / 300); i * 300 < L + V + 300; i++) {
         const x = i * 300 + 205,
           wc = mix('#3a3340', '#0f2a33', n);
-        const tem = (q) => q < RUA.parque - 60 && Math.abs(q - RUA.ponte) >= 250;
+        // na frente da Matriz a fiação é enterrada: nada de poste cortando a igreja
+        const tem = (q) => q < RUA.parque - 60 && Math.abs(q - RUA.ponte) >= 250 && Math.abs(q - RUA.matriz) >= 200;
         if (!tem(x)) continue;
-        Ln(c, 4, wc, x, FL - 6, x, FL - 212);
+        R(c, x - 2.6, FL - 60, 5.2, c.eh3 ? 63 : 58, [1, 1, 0, 0], wc);
+        Ln(c, 4, wc, x, FL - 40, x, FL - 212);
         Ln(c, 3, wc, x - 16, FL - 203, x + 16, FL - 203);
         for (let k = 0; k < (tem(x + 300) ? 3 : 0); k++) {
           c.strokeStyle = wc + 'aa';
