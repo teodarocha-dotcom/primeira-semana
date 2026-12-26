@@ -50,6 +50,7 @@ h1,h2{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;margin:0}
 #game.m3 #guia{top:calc(max(14px,var(--st) + 4px) + 70px);left:calc(12px + var(--sl));background:#14101cc9;color:#fff6e6;border:1.5px solid #ffb23e88;border-radius:20px;box-shadow:0 4px 14px #0006}#game.m3 #guia svg{fill:#ffb23e}#game.m3 #gpu{background:#fff6e622;color:#ffe3a1}#game.m3 #bat{background:#14101cc9}
 #game:is(.c3,.m3) #A{height:58px;min-width:0;border-radius:29px;padding:0 22px;background:#ff2f63!important;border:1.5px solid #ffd0dc88;box-shadow:0 6px 18px #0008;max-width:calc(100% - 172px);bottom:calc(48px + var(--sb))}#game:is(.c3,.m3) #A:disabled{opacity:0;pointer-events:none}#game:is(.c3,.m3) #A:active{transform:scale(.96)}
 #game:is(.c3,.m3) #esc{left:auto;right:calc(12px + var(--sr));bottom:calc(20px + var(--sb));justify-items:end;gap:7px;max-width:calc(100% - 24px)}#game:is(.c3,.m3) #esc button{background:#14101cd9;color:#fff6e6;border:1.5px solid #fff6e633;border-radius:22px;padding:9px 16px;min-height:42px;font:800 14.5px/1.2 Nunito,sans-serif;box-shadow:0 4px 14px #0007;width:max-content;max-width:min(300px,82vw)}#game:is(.c3,.m3) #esc button.go{background:#ff2f63;border-color:#ffd0dc88}#game:is(.c3,.m3) #esc button.x{background:#14101c99;min-height:34px;font-size:13px;justify-self:end}#game:is(.c3,.m3) #esc small{color:#ffe3a1}
+#game.m3.pista #L,#game.m3.pista #R{display:block!important;background:#14101cc9;border:1.5px solid #fff6e633;box-shadow:0 6px 18px #0007;bottom:calc(34px + var(--sb));height:72px;width:72px;border-radius:36px}#game.m3.pista #R{left:calc(98px + var(--sl))}#game.m3.pista #pad svg{fill:#fff6e6}#game.m3.pista #L:active,#game.m3.pista #R:active{background:#ff2f63;transform:scale(.95)}#game.m3.pista #A{bottom:calc(41px + var(--sb));max-width:calc(100% - 200px)}#game.m3.pista #bat{bottom:calc(120px + var(--sb))}
 #game:is(.c3,.m3) #toast{top:calc(max(14px,var(--st)) + 74px)}#game.m3:has(#guia:not([hidden])) #toast{top:calc(max(14px,var(--st)) + 124px)}
 </style></head><body>
 <main id="game"><canvas id="cvm" hidden></canvas><canvas id="cv" aria-label="Cenário do jogo"></canvas><canvas id="cv3" aria-label="Porta do Queens" hidden></canvas>
@@ -270,7 +271,8 @@ CanvasRenderingContext2D.prototype.roundRect || (CanvasRenderingContext2D.protot
 <script src="falas.js"></script>
 <script src="vida.js"></script>
 <script src="estrada.js"></script>
-<script src="missoes.js"></script><script src="prosa.js"></script><script src="mike.js"></script><script src="porta3d.js"></script><script src="motor3d.js"></script><script src="escritor.js"></script><script src="jogo.js"></script>
+<script src="missoes.js"></script><script src="prosa.js"></script><script src="mike.js"></script><script src="porta3d.js"></script><script src="motor3d.js"></script>
+<script src="pista3d.js"></script><script src="escritor.js"></script><script src="jogo.js"></script>
 <script src="controle.js"></script>
 <script src="elo.js"></script>
 </body></html>

@@ -655,8 +655,10 @@ async function tarde() {
 }
 
 /* ---------- desenho ---------- */
+let TLH = 0; // desenhando um azulejo da paisagem: a camada fica parada
+const desl = (k) => (TLH ? 0 : cam * k);
 const crista = (x, k, base, a, sd, f1, f2) => {
-  const u = x - cam * k + sd * 400;
+  const u = x - desl(k) + sd * 400;
   return base - a * (0.55 + 0.45 * Math.sin(u * f1 + sd)) - a * 0.45 * Math.sin(u * f2 + sd * 2);
 };
 function morro(k, base, a, cor, sd, f1 = 0.0075, f2 = 0.019) {
@@ -671,9 +673,10 @@ function morro(k, base, a, cor, sd, f1 = 0.0075, f2 = 0.019) {
 }
 // posições fixas numa camada que anda mais devagar que a pista (k perto de 1 = bem longe)
 function camada(k, passo, f) {
-  for (let i = Math.floor((cam - 20 - cam * k) / passo) - 1; ; i++) {
-    const x = i * passo + cam * k;
+  for (let i = Math.floor((cam - 20 - desl(k)) / passo) - 1; ; i++) {
+    const x = i * passo + desl(k);
     if (x > cam + vw + passo) break;
+    if (TLH && (x < cam - 60 || x > cam + vw + 60)) continue;
     f(x, i);
   }
 }
@@ -683,148 +686,241 @@ function arv(x, y, s, n, t) {
   else if (t == 2) coqueiro(x, y, e, n);
   else arvore(x, y, e * 0.8, n, Math.floor(x / 97));
 }
-// fundo de cada paisagem, em camadas
-function fundoBio(b, n) {
-  const L = cam - 20,
-    Wd = vw + 40;
-  if (b == 0) {
-    morro(0.95, 118, 36, mix('#bcd9b6', '#1c4a52', n), 1, 0.004, 0.011);
-    morro(0.86, 136, 28, mix('#98c781', '#184548', n), 2, 0.006, 0.014);
-    camada(0.86, 640, (x, i) => {
-      const y = crista(x, 0.86, 136, 28, 2, 0.006, 0.014) + 3,
-        h = hx(i);
-      if (h < 0.28) {
-        R(c, x - 13, y - 15, 26, 15, 1, mix('#f3ede2', '#35505a', n));
-        Pt(c, mix('#c96a4a', '#3a3238', n), ['M', x - 17, y - 14, 'L', x, y - 26, 'L', x + 17, y - 14, 'Z']);
-        R(c, x - 3, y - 9, 6, 9, 1, mix('#7b4a2f', '#2a2a2c', n));
-        if (n > 0.4) R(c, x + 5, y - 11, 5, 5, 1, '#ffd98a');
-      } else if (h < 0.4) {
-        Ln(c, 2, mix('#7d848c', '#2a3a40', n), x, y, x, y - 34);
-        for (let k = 0; k < 4; k++) {
-          const a = T * 1.6 + k * 1.5708;
-          Ln(c, 2.4, mix('#e8ecef', '#40555c', n), x, y - 34, x + Math.cos(a) * 12, y - 34 + Math.sin(a) * 12);
-        }
-      } else if (h < 0.6)
-        for (let k = 0; k < 6; k++) {
-          const X = x - 30 + k * 12;
-          R(c, X - 1, y - 30 - (k % 2) * 6, 2, 32, 1, mix('#6b4a36', '#1d2a2c', n));
-          O(c, X, y - 34 - (k % 2) * 6, 6, mix('#3f8a5e', '#134040', n), 12);
-        }
-      else {
-        // talhão de café: fileiras de pés miúdos acompanhando a encosta
-        c.fillStyle = mix('#3f7d55', '#123a3a', n);
-        for (let r = 0; r < 4; r++)
-          for (let k = -7; k <= 7; k++) {
-            const X = x + k * 8 + (r & 1) * 4;
-            c.fillRect(X - 1.6, crista(X, 0.86, 136, 28, 2, 0.006, 0.014) + 4 + r * 6, 3.2, 3.2);
+// fundo de cada paisagem, em camadas: [quanto acompanha a câmera, desenho]; sem número, só existe no visual antigo
+const PAISAGEM = [
+  [
+    [
+      0.95,
+      (n, L, Wd) => {
+        morro(0.95, 118, 36, mix('#bcd9b6', '#1c4a52', n), 1, 0.004, 0.011);
+      },
+    ],
+    [
+      0.86,
+      (n, L, Wd) => {
+        morro(0.86, 136, 28, mix('#98c781', '#184548', n), 2, 0.006, 0.014);
+        camada(0.86, 640, (x, i) => {
+          const y = crista(x, 0.86, 136, 28, 2, 0.006, 0.014) + 3,
+            h = hx(i);
+          if (h < 0.28) {
+            R(c, x - 13, y - 15, 26, 15, 1, mix('#f3ede2', '#35505a', n));
+            Pt(c, mix('#c96a4a', '#3a3238', n), ['M', x - 17, y - 14, 'L', x, y - 26, 'L', x + 17, y - 14, 'Z']);
+            R(c, x - 3, y - 9, 6, 9, 1, mix('#7b4a2f', '#2a2a2c', n));
+            if (n > 0.4) R(c, x + 5, y - 11, 5, 5, 1, '#ffd98a');
+          } else if (h < 0.4) {
+            Ln(c, 2, mix('#7d848c', '#2a3a40', n), x, y, x, y - 34);
+            for (let k = 0; k < 4; k++) {
+              const a = T * 1.6 + k * 1.5708;
+              Ln(c, 2.4, mix('#e8ecef', '#40555c', n), x, y - 34, x + Math.cos(a) * 12, y - 34 + Math.sin(a) * 12);
+            }
+          } else if (h < 0.6)
+            for (let k = 0; k < 6; k++) {
+              const X = x - 30 + k * 12;
+              R(c, X - 1, y - 30 - (k % 2) * 6, 2, 32, 1, mix('#6b4a36', '#1d2a2c', n));
+              O(c, X, y - 34 - (k % 2) * 6, 6, mix('#3f8a5e', '#134040', n), 12);
+            }
+          else {
+            // talhão de café: fileiras de pés miúdos acompanhando a encosta
+            c.fillStyle = mix('#3f7d55', '#123a3a', n);
+            for (let r = 0; r < 4; r++)
+              for (let k = -7; k <= 7; k++) {
+                const X = x + k * 8 + (r & 1) * 4;
+                c.fillRect(X - 1.6, crista(X, 0.86, 136, 28, 2, 0.006, 0.014) + 4 + r * 6, 3.2, 3.2);
+              }
           }
-      }
-    });
-    morro(0.68, 153, 14, mix('#7fb763', '#143e3e', n), 3, 0.005, 0.017);
-    camada(0.68, 340, (x, i) => {
-      if (hx(i + 50) > 0.46) return;
-      const y = crista(x, 0.68, 153, 14, 3, 0.005, 0.017) + 3,
-        m = hx(i + 9) < 0.5,
-        cor = mix(m ? '#f3ede2' : '#7b4a2f', '#27383c', n);
-      for (const dx of [-7, -3, 4, 8]) Ln(c, 2, mix('#3a2a24', '#16262a', n), x + dx, y - 5, x + dx, y + 1);
-      O(c, x, y - 9, 11, cor, 6.4);
-      O(c, x + 12, y - 12, 4.6, cor, 4);
-      if (m) O(c, x - 3, y - 10, 4.6, mix('#2b2320', '#16262a', n), 3.4);
-    });
-  } else if (b == 1) {
-    morro(0.96, 96, 72, mix('#aec6d2', '#1f4a58', n), 4, 0.0045, 0.012);
-    morro(0.89, 114, 60, mix('#8ab2a4', '#1a4850', n), 5, 0.006, 0.016);
-    c.fillStyle = mix('#f1f6f2', '#2a5560', n) + '55';
-    c.fillRect(L, 116, Wd, 13);
-    morro(0.76, 138, 46, mix('#62997f', '#164246', n), 6);
-    c.fillStyle = mix('#f1f6f2', '#2a5560', n) + '33';
-    c.fillRect(L, 144, Wd, 10);
-    morro(0.52, 160, 20, mix('#417c5a', '#12383a', n), 7);
-    camada(0.52, 66, (x, i) => {
-      const y = crista(x, 0.52, 160, 20, 7, 0.0075, 0.019) + 4,
-        h = 0.5 + hx(i) * 0.4;
-      if (hx(i + 20) < 0.8) arv(x, y, h, n, 1);
-    });
-  } else if (b == 2) {
-    morro(0.96, 102, 54, mix('#b6d0d8', '#1f4a58', n), 8, 0.004, 0.01);
-    morro(0.88, 124, 30, mix('#a0c99b', '#1a4850', n), 9, 0.005, 0.013);
-    camada(0.88, 760, (x, i) => {
-      const y = crista(x, 0.88, 124, 30, 9, 0.005, 0.013) + 2,
-        cor = mix('#6f7780', '#27404a', n);
-      Ln(c, 1.6, cor, x - 9, y, x - 3, y - 44, x + 3, y - 44, x + 9, y);
-      Ln(c, 1.4, cor, x - 12, y - 34, x + 12, y - 34);
-      Ln(c, 1.4, cor, x - 9, y - 42, x + 9, y - 42);
-      Ln(c, 1.2, cor, x - 7, y - 16, x + 6, y - 28, x - 5, y - 28, x + 7, y - 16);
-    });
-    // o rio, largo, no fundo do vale
-    const rio = (x, o) => 128 + o + 5 * Math.sin((x - cam * 0.8) * 0.004 + o);
-    c.fillStyle = mix('#a3d7de', '#2a6070', n);
-    c.beginPath();
-    c.moveTo(L, rio(L, 0));
-    for (let x = L; x <= L + Wd + 14; x += 14) c.lineTo(x, rio(x, 0));
-    for (let x = L + Wd + 14; x >= L; x -= 14) c.lineTo(x, rio(x, 20));
-    c.fill();
-    for (let i = 0; i < 16; i++) {
-      const x = L + ((((i * 131 - cam * 0.2 + T * 5) % Wd) + Wd) % Wd),
-        y = 133 + ((i * 29) % 13);
-      Ln(c, 1.3, '#ffffff66', x, y, x + 9 + (i % 3) * 5, y);
-    }
-    morro(0.62, 158, 10, mix('#80b862', '#143e3e', n), 10, 0.006, 0.02);
-    for (let i = 0; i < 4; i++) {
-      const x = L + ((((i * 260 + T * 22 - cam * 0.05) % (Wd + 80)) + Wd + 80) % (Wd + 80)) - 40,
-        y = 56 + i * 11 + Math.sin(T * 0.7 + i) * 5,
-        a = Math.sin(T * 6 + i * 2) * 3;
-      Ln(c, 1.6, mix('#fff6e6', '#8fb0b8', n), x - 7, y - a, x, y, x + 7, y - a);
-    }
-  } else {
-    const hz = 98;
-    c.fillStyle = grad(hz, 176, mix('#2f86ad', '#0c3044', n), mix('#86d6d8', '#1d5a66', n));
-    c.fillRect(L, hz, Wd, 760);
-    camada(0.975, 980, (x, i) => {
-      const w = 90 + hx(i) * 90;
-      Pt(c, mix('#6fa58f', '#1a4852', n), [
-        'M',
-        x - w,
-        hz + 1,
-        'Q',
-        x - w * 0.3,
-        hz - 34 - hx(i + 3) * 22,
-        x + w * 0.2,
-        hz - 14,
-        'Q',
-        x + w * 0.7,
-        hz - 22,
-        x + w,
-        hz + 1,
-        'Z',
-      ]);
-    });
-    for (let i = 0; i < 26; i++) {
-      const x = L + ((((i * 97 + T * 7 - cam * 0.08) % Wd) + Wd) % Wd),
-        y = hz + 5 + ((i * 37) % 40);
-      Ln(c, 1.4, '#ffffff55', x, y, x + 10 + (i % 3) * 6, y);
-    }
-    camada(0.93, 1250, (x, i) => {
-      const y = hz + 14 + hx(i) * 16 + Math.sin(T * 1.2 + i) * 1.5;
-      Pt(c, mix('#fff6e6', '#9db4ba', n), ['M', x, y - 30, 'L', x + 16, y - 4, 'L', x, y - 4, 'Z']);
-      Pt(c, mix('#f0921e', '#8a6a4a', n), ['M', x - 2, y - 24, 'L', x - 12, y - 4, 'L', x - 2, y - 4, 'Z']);
-      R(c, x - 14, y - 3, 32, 5, [0, 0, 6, 6], mix('#7b4a2f', '#2a3034', n));
-    });
-    for (let k = 0; k < 2; k++) {
-      c.strokeStyle = '#ffffff' + (n > 0.5 ? (k ? '33' : '55') : k ? '88' : 'cc');
-      c.lineWidth = 2.4;
-      c.beginPath();
-      for (let x = L; x <= L + Wd + 12; x += 12) {
-        const y = 139 + k * 7 + 2.5 * Math.sin((x - cam * 0.5) * 0.02 + T * 1.6 + k * 2);
-        x == L ? c.moveTo(x, y) : c.lineTo(x, y);
-      }
-      c.stroke();
-    }
-    morro(0.4, 156, 6, mix('#ecdcae', '#3a4a48', n), 11, 0.003, 0.011);
-    camada(0.4, 300, (x, i) => {
-      if (hx(i + 30) < 0.6) arv(x, crista(x, 0.4, 156, 6, 11, 0.003, 0.011) + 4, 0.62 + hx(i) * 0.25, n, 2);
-    });
-  }
+        });
+      },
+    ],
+    [
+      0.68,
+      (n, L, Wd) => {
+        morro(0.68, 153, 14, mix('#7fb763', '#143e3e', n), 3, 0.005, 0.017);
+        camada(0.68, 340, (x, i) => {
+          if (hx(i + 50) > 0.46) return;
+          const y = crista(x, 0.68, 153, 14, 3, 0.005, 0.017) + 3,
+            m = hx(i + 9) < 0.5,
+            cor = mix(m ? '#f3ede2' : '#7b4a2f', '#27383c', n);
+          for (const dx of [-7, -3, 4, 8]) Ln(c, 2, mix('#3a2a24', '#16262a', n), x + dx, y - 5, x + dx, y + 1);
+          O(c, x, y - 9, 11, cor, 6.4);
+          O(c, x + 12, y - 12, 4.6, cor, 4);
+          if (m) O(c, x - 3, y - 10, 4.6, mix('#2b2320', '#16262a', n), 3.4);
+        });
+      },
+    ],
+  ],
+  [
+    [
+      0.96,
+      (n, L, Wd) => {
+        morro(0.96, 96, 72, mix('#aec6d2', '#1f4a58', n), 4, 0.0045, 0.012);
+      },
+    ],
+    [
+      0.89,
+      (n, L, Wd) => {
+        morro(0.89, 114, 60, mix('#8ab2a4', '#1a4850', n), 5, 0.006, 0.016);
+      },
+    ],
+    [
+      0,
+      (n, L, Wd) => {
+        c.fillStyle = mix('#f1f6f2', '#2a5560', n) + '55';
+        c.fillRect(L, 116, Wd, 13);
+      },
+    ],
+    [
+      0.76,
+      (n, L, Wd) => {
+        morro(0.76, 138, 46, mix('#62997f', '#164246', n), 6);
+      },
+    ],
+    [
+      0,
+      (n, L, Wd) => {
+        c.fillStyle = mix('#f1f6f2', '#2a5560', n) + '33';
+        c.fillRect(L, 144, Wd, 10);
+      },
+    ],
+    [
+      0.52,
+      (n, L, Wd) => {
+        morro(0.52, 160, 20, mix('#417c5a', '#12383a', n), 7);
+        camada(0.52, 66, (x, i) => {
+          const y = crista(x, 0.52, 160, 20, 7, 0.0075, 0.019) + 4,
+            h = 0.5 + hx(i) * 0.4;
+          if (hx(i + 20) < 0.8) arv(x, y, h, n, 1);
+        });
+      },
+    ],
+  ],
+  [
+    [
+      0.96,
+      (n, L, Wd) => {
+        morro(0.96, 102, 54, mix('#b6d0d8', '#1f4a58', n), 8, 0.004, 0.01);
+      },
+    ],
+    [
+      0.88,
+      (n, L, Wd) => {
+        morro(0.88, 124, 30, mix('#a0c99b', '#1a4850', n), 9, 0.005, 0.013);
+        camada(0.88, 760, (x, i) => {
+          const y = crista(x, 0.88, 124, 30, 9, 0.005, 0.013) + 2,
+            cor = mix('#6f7780', '#27404a', n);
+          Ln(c, 1.6, cor, x - 9, y, x - 3, y - 44, x + 3, y - 44, x + 9, y);
+          Ln(c, 1.4, cor, x - 12, y - 34, x + 12, y - 34);
+          Ln(c, 1.4, cor, x - 9, y - 42, x + 9, y - 42);
+          Ln(c, 1.2, cor, x - 7, y - 16, x + 6, y - 28, x - 5, y - 28, x + 7, y - 16);
+        });
+      },
+    ],
+    [
+      0,
+      (n, L, Wd) => {
+        // o rio, largo, no fundo do vale
+        const rio = (x, o) => 128 + o + 5 * Math.sin((x - cam * 0.8) * 0.004 + o);
+        c.fillStyle = mix('#a3d7de', '#2a6070', n);
+        c.beginPath();
+        c.moveTo(L, rio(L, 0));
+        for (let x = L; x <= L + Wd + 14; x += 14) c.lineTo(x, rio(x, 0));
+        for (let x = L + Wd + 14; x >= L; x -= 14) c.lineTo(x, rio(x, 20));
+        c.fill();
+        for (let i = 0; i < 16; i++) {
+          const x = L + ((((i * 131 - cam * 0.2 + T * 5) % Wd) + Wd) % Wd),
+            y = 133 + ((i * 29) % 13);
+          Ln(c, 1.3, '#ffffff66', x, y, x + 9 + (i % 3) * 5, y);
+        }
+      },
+    ],
+    [
+      0.62,
+      (n, L, Wd) => {
+        morro(0.62, 158, 10, mix('#80b862', '#143e3e', n), 10, 0.006, 0.02);
+      },
+    ],
+    [
+      0,
+      (n, L, Wd) => {
+        for (let i = 0; i < 4; i++) {
+          const x = L + ((((i * 260 + T * 22 - cam * 0.05) % (Wd + 80)) + Wd + 80) % (Wd + 80)) - 40,
+            y = 56 + i * 11 + Math.sin(T * 0.7 + i) * 5,
+            a = Math.sin(T * 6 + i * 2) * 3;
+          Ln(c, 1.6, mix('#fff6e6', '#8fb0b8', n), x - 7, y - a, x, y, x + 7, y - a);
+        }
+      },
+    ],
+  ],
+  [
+    [
+      0,
+      (n, L, Wd) => {
+        c.fillStyle = grad(98, 176, mix('#2f86ad', '#0c3044', n), mix('#86d6d8', '#1d5a66', n));
+        c.fillRect(L, 98, Wd, 760);
+      },
+    ],
+    [
+      0.975,
+      (n, L, Wd) => {
+        camada(0.975, 980, (x, i) => {
+          const w = 90 + hx(i) * 90;
+          Pt(c, mix('#6fa58f', '#1a4852', n), [
+            'M',
+            x - w,
+            98 + 1,
+            'Q',
+            x - w * 0.3,
+            98 - 34 - hx(i + 3) * 22,
+            x + w * 0.2,
+            98 - 14,
+            'Q',
+            x + w * 0.7,
+            98 - 22,
+            x + w,
+            98 + 1,
+            'Z',
+          ]);
+        });
+      },
+    ],
+    [
+      0,
+      (n, L, Wd) => {
+        for (let i = 0; i < 26; i++) {
+          const x = L + ((((i * 97 + T * 7 - cam * 0.08) % Wd) + Wd) % Wd),
+            y = 98 + 5 + ((i * 37) % 40);
+          Ln(c, 1.4, '#ffffff55', x, y, x + 10 + (i % 3) * 6, y);
+        }
+        camada(0.93, 1250, (x, i) => {
+          const y = 98 + 14 + hx(i) * 16 + Math.sin(T * 1.2 + i) * 1.5;
+          Pt(c, mix('#fff6e6', '#9db4ba', n), ['M', x, y - 30, 'L', x + 16, y - 4, 'L', x, y - 4, 'Z']);
+          Pt(c, mix('#f0921e', '#8a6a4a', n), ['M', x - 2, y - 24, 'L', x - 12, y - 4, 'L', x - 2, y - 4, 'Z']);
+          R(c, x - 14, y - 3, 32, 5, [0, 0, 6, 6], mix('#7b4a2f', '#2a3034', n));
+        });
+        for (let k = 0; k < 2; k++) {
+          c.strokeStyle = '#ffffff' + (n > 0.5 ? (k ? '33' : '55') : k ? '88' : 'cc');
+          c.lineWidth = 2.4;
+          c.beginPath();
+          for (let x = L; x <= L + Wd + 12; x += 12) {
+            const y = 139 + k * 7 + 2.5 * Math.sin((x - cam * 0.5) * 0.02 + T * 1.6 + k * 2);
+            x == L ? c.moveTo(x, y) : c.lineTo(x, y);
+          }
+          c.stroke();
+        }
+      },
+    ],
+    [
+      0.4,
+      (n, L, Wd) => {
+        morro(0.4, 156, 6, mix('#ecdcae', '#3a4a48', n), 11, 0.003, 0.011);
+        camada(0.4, 300, (x, i) => {
+          if (hx(i + 30) < 0.6) arv(x, crista(x, 0.4, 156, 6, 11, 0.003, 0.011) + 4, 0.62 + hx(i) * 0.25, n, 2);
+        });
+      },
+    ],
+  ],
+];
+function fundoBio(b, n) {
+  for (const [, f] of PAISAGEM[b]) f(n, cam - 20, vw + 40);
 }
 // construções das paradas, do outro lado da pista
 function predio(p, n) {
@@ -833,100 +929,120 @@ function predio(p, n) {
     luz = n > 0.35 ? '#ffd98a' : '#cfe6e2',
     mad = mix('#8f5a3b', '#2c2a2c', n * 0.8),
     mad2 = mix('#5b3a2e', '#22201f', n * 0.8),
-    br = mix('#f3ede2', '#3a4c52', n * 0.7);
-  Pt(c, mix(p.k == 'praia' ? '#e6d5a4' : '#6c7078', '#27363e', n), [
-    'M',
-    x - 330,
-    by + 15,
-    'L',
-    x - 280,
-    by - 2,
-    'L',
-    x + 280,
-    by - 2,
-    'L',
-    x + 330,
-    by + 15,
-    'Z',
-  ]);
-  if (p.k == 'cafe') {
-    R(c, x + 24, by - 126, 12, 34, 1, mix('#8a8f96', '#2a3438', n));
-    for (let i = 0; i < 3; i++)
-      O(c, x + 30 + Math.sin(T + i) * 4, by - 132 - ((T * 10 + i * 13) % 38), 5 + i, '#ffffff44');
-    R(c, x - 120, by - 84, 172, 84, 3, mix('#f1e2c6', '#3a4a50', n * 0.7));
-    Pt(c, mix('#b5533c', '#3a2a30', n * 0.7), [
+    br = mix('#f3ede2', '#3a4c52', n * 0.7),
+    zb = c.eh3 ? PISTA3.fundo() : 0, // distância da linha das construções
+    casa = (nome, fundo, f) => tresD({ tp: 'predio', nome, zf: zb + 0.4, d: 0.4, fundo }, f),
+    solto = (nome, z, d, f) => tresD({ tp: 'movel', sol: 1, pe: 1, nome, zf: zb + z, d }, f);
+  if (!c.eh3)
+    Pt(c, mix(p.k == 'praia' ? '#e6d5a4' : '#6c7078', '#27363e', n), [
       'M',
-      x - 138,
-      by - 80,
+      x - 330,
+      by + 15,
       'L',
-      x - 34,
-      by - 130,
+      x - 280,
+      by - 2,
       'L',
-      x + 70,
-      by - 80,
+      x + 280,
+      by - 2,
+      'L',
+      x + 330,
+      by + 15,
       'Z',
     ]);
-    R(c, x - 54, by - 54, 30, 54, [4, 4, 0, 0], mad2);
-    O(c, x - 30, by - 26, 1.8, '#f6b93b');
-    for (const dx of [-108, -12]) {
-      R(c, x + dx - 3, by - 65, 44, 36, 3, mad2);
-      R(c, x + dx, by - 62, 38, 30, 2, luz);
-      Ln(c, 2, mad2, x + dx + 19, by - 62, x + dx + 19, by - 32);
-      for (let i = 0; i < 4; i++)
-        Pt(c, i % 2 ? '#fff6e6' : '#d8432f', [
-          'M',
-          x + dx - 4 + i * 11.5,
-          by - 72,
-          'L',
-          x + dx + 7.5 + i * 11.5,
-          by - 72,
-          'L',
-          x + dx + 7.5 + i * 11.5,
-          by - 62,
-          'L',
-          x + dx - 4 + i * 11.5,
-          by - 60,
-          'Z',
-        ]);
-    }
-    R(c, x - 78, by - 106, 88, 22, 6, '#2b2320');
-    txt('CAFÉ', x - 34, by - 89.5, 16, '#ffc55c');
-    R(c, x - 150, by - 5, 300, 6, 2, mad);
-    R(c, x + 108, by - 62, 3, 60, 1, mad2);
-    Pt(c, '#d8432f', ['M', x + 70, by - 58, 'Q', x + 109, by - 88, x + 148, by - 58, 'Z']);
-    Pt(c, '#fff6e6', ['M', x + 96, by - 58, 'Q', x + 109, by - 84, x + 122, by - 58, 'Z']);
-    R(c, x + 92, by - 26, 36, 4, 2, mad);
-    R(c, x + 108, by - 24, 3, 22, 1, mad2);
-    for (const dx of [76, 132]) {
-      R(c, x + dx, by - 18, 13, 3, 1, mad2);
-      R(c, x + dx + (dx < 100 ? 0 : 10), by - 34, 3, 32, 1, mad2);
-    }
-    O(c, x - 86, by - 5, 12, mix('#c98d57', '#3a3430', n), 5);
-    O(c, x - 76, by - 8, 5, mix('#c98d57', '#3a3430', n), 4);
+  if (p.k == 'cafe') {
+    casa('cafeestrada', 3, () => {
+      R(c, x + 24, by - 126, 12, 34, 1, mix('#8a8f96', '#2a3438', n));
+      for (let i = 0; i < 3; i++)
+        O(c, x + 30 + Math.sin(T + i) * 4, by - 132 - ((T * 10 + i * 13) % 38), 5 + i, '#ffffff44');
+      R(c, x - 120, by - 84, 172, 84, 3, mix('#f1e2c6', '#3a4a50', n * 0.7));
+      Pt(c, mix('#b5533c', '#3a2a30', n * 0.7), [
+        'M',
+        x - 138,
+        by - 80,
+        'L',
+        x - 34,
+        by - 130,
+        'L',
+        x + 70,
+        by - 80,
+        'Z',
+      ]);
+      R(c, x - 54, by - 54, 30, 54, [4, 4, 0, 0], mad2);
+      O(c, x - 30, by - 26, 1.8, '#f6b93b');
+      for (const dx of [-108, -12]) {
+        R(c, x + dx - 3, by - 65, 44, 36, 3, mad2);
+        R(c, x + dx, by - 62, 38, 30, 2, luz);
+        Ln(c, 2, mad2, x + dx + 19, by - 62, x + dx + 19, by - 32);
+        for (let i = 0; i < 4; i++)
+          Pt(c, i % 2 ? '#fff6e6' : '#d8432f', [
+            'M',
+            x + dx - 4 + i * 11.5,
+            by - 72,
+            'L',
+            x + dx + 7.5 + i * 11.5,
+            by - 72,
+            'L',
+            x + dx + 7.5 + i * 11.5,
+            by - 62,
+            'L',
+            x + dx - 4 + i * 11.5,
+            by - 60,
+            'Z',
+          ]);
+      }
+      R(c, x - 78, by - 106, 88, 22, 6, '#2b2320');
+      txt('CAFÉ', x - 34, by - 89.5, 16, '#ffc55c');
+    });
+    if (!c.eh3) R(c, x - 150, by - 5, 300, 6, 2, mad);
+    solto('mesinhacafe', 1.1, 0.5, () => {
+      R(c, x + 108, by - 62, 3, 60, 1, mad2);
+      Pt(c, '#d8432f', ['M', x + 70, by - 58, 'Q', x + 109, by - 88, x + 148, by - 58, 'Z']);
+      Pt(c, '#fff6e6', ['M', x + 96, by - 58, 'Q', x + 109, by - 84, x + 122, by - 58, 'Z']);
+      R(c, x + 92, by - 26, 36, 4, 2, mad);
+      R(c, x + 108, by - 24, 3, 22, 1, mad2);
+      for (const dx of [76, 132]) {
+        R(c, x + dx, by - 18, 13, 3, 1, mad2);
+        R(c, x + dx + (dx < 100 ? 0 : 10), by - 34, 3, 32, 1, mad2);
+      }
+    });
+    solto('caocafe', 1.3, 0.2, () => {
+      O(c, x - 86, by - 5, 12, mix('#c98d57', '#3a3430', n), 5);
+      O(c, x - 76, by - 8, 5, mix('#c98d57', '#3a3430', n), 4);
+    });
     if (n > 0.3) glow(x - 40, by - 46, 90, '#ffd98a55', n);
-    person(c, 'tonho', x + 166, by + 4, 0.97, { f: -1, gole: 'media' });
+    person(c, 'tonho', x + 166, by + 4, 0.97, { f: -1, gole: 'media', z3: zb + 1.7 });
   } else if (p.k == 'mirante') {
-    arv(x + 132, by, 1.35, n, 1);
-    arv(x - 170, by, 1.05, n, 1);
-    R(c, x - 96, by - 88, 5, 86, 1, mad2);
-    R(c, x - 132, by - 108, 82, 26, 5, mix('#0f6b68', '#0c3a40', n * 0.6));
-    txt('Mirante', x - 91, by - 90, 14, '#fff6e6');
-    for (let i = 0; i < 7; i++) R(c, x - 128 + i * 42, by - 42, 4, 40, 1, mad2);
-    R(c, x - 132, by - 44, 264, 5, 2, mad2);
-    R(c, x - 130, by - 26, 260, 3, 1, mad2);
-    R(c, x - 136, by - 6, 272, 8, 2, mad);
-    R(c, x + 52, by - 46, 4, 42, 1, mix('#6b727c', '#27363e', n));
-    c.save();
-    c.translate(x + 54, by - 50);
-    c.rotate(-0.3);
-    R(c, -14, -6, 30, 12, 5, mix('#3c6fb0', '#1d3a52', n));
-    O(c, 17, 0, 6.5, mix('#2b2320', '#14181c', n));
-    c.restore();
-    R(c, x - 40, by - 22, 52, 5, 2, mad);
-    R(c, x - 36, by - 18, 4, 14, 1, mad2);
-    R(c, x + 4, by - 18, 4, 14, 1, mad2);
+    if (!c.eh3) {
+      arv(x + 132, by, 1.35, n, 1);
+      arv(x - 170, by, 1.05, n, 1);
+    }
+    solto('placamirante', 0.9, 0.12, () => {
+      R(c, x - 96, by - 88, 5, 86, 1, mad2);
+      R(c, x - 132, by - 108, 82, 26, 5, mix('#0f6b68', '#0c3a40', n * 0.6));
+      txt('Mirante', x - 91, by - 90, 14, '#fff6e6');
+    });
+    solto('dequemirante', 0.5, 0.16, () => {
+      for (let i = 0; i < 7; i++) R(c, x - 128 + i * 42, by - 42, 4, 40, 1, mad2);
+      R(c, x - 132, by - 44, 264, 5, 2, mad2);
+      R(c, x - 130, by - 26, 260, 3, 1, mad2);
+      R(c, x - 136, by - 6, 272, 8, 2, mad);
+    });
+    solto('lunetamirante', 0.9, 0.16, () => {
+      R(c, x + 52, by - 46, 4, 42, 1, mix('#6b727c', '#27363e', n));
+      c.save();
+      c.translate(x + 54, by - 50);
+      c.rotate(-0.3);
+      R(c, -14, -6, 30, 12, 5, mix('#3c6fb0', '#1d3a52', n));
+      O(c, 17, 0, 6.5, mix('#2b2320', '#14181c', n));
+      c.restore();
+    });
+    solto('bancomirante', 1.2, 0.4, () => {
+      R(c, x - 40, by - 22, 52, 5, 2, mad);
+      R(c, x - 36, by - 18, 4, 14, 1, mad2);
+      R(c, x + 4, by - 18, 4, 14, 1, mad2);
+    });
     // a bicicleta da Jana, encostada no deque
-    {
+    solto('bicicleta', 0.9, 0.08, () => {
       const bx = x + 96,
         cor = mix('#d8432f', '#5a2a30', n * 0.5);
       for (const dx of [-17, 17]) {
@@ -940,81 +1056,101 @@ function predio(p, n) {
       Ln(c, 2.6, cor, bx - 5, by - 28, bx + 2, by - 11, bx + 11, by - 28);
       Ln(c, 2.4, '#2b2320', bx - 9, by - 32, bx - 1, by - 32);
       Ln(c, 2.4, '#2b2320', bx + 11, by - 28, bx + 9, by - 35, bx + 15, by - 36);
-    }
-    person(c, 'ciclista', x + 132, by + 4, 0.95, { f: 1 });
+    });
+    person(c, 'ciclista', x + 132, by + 4, 0.95, { f: 1, z3: zb + 1.7 });
   } else if (p.k == 'posto') {
     const vd = mix('#2f9a5b', '#1a4a3c', n * 0.6),
       cz = mix('#6b727c', '#27363e', n);
-    R(c, x - 214, by - 64, 70, 64, 3, br);
-    R(c, x - 206, by - 52, 54, 26, 2, luz);
-    R(c, x - 214, by - 70, 70, 8, 2, vd);
-    R(c, x - 112, by - 108, 8, 108, 2, cz);
-    R(c, x + 104, by - 108, 8, 108, 2, cz);
-    R(c, x - 136, by - 122, 272, 18, 5, br);
-    R(c, x - 136, by - 109, 272, 6, [0, 0, 5, 5], vd);
-    for (const dx of [-52, 30]) {
-      R(c, x + dx, by - 56, 22, 56, 4, mix('#2b3038', '#161c20', n));
-      R(c, x + dx + 4, by - 50, 14, 17, 2, mix('#9fe8b0', '#5fd08a', n));
-      O(c, x + dx + 11, by - 24, 3, Math.sin(T * 4 + dx) > 0 ? '#7dffa0' : '#2f9a5b');
-      c.strokeStyle = '#1b1b1f';
-      c.lineWidth = 2.4;
-      c.beginPath();
-      c.moveTo(x + dx + 22, by - 30);
-      c.quadraticCurveTo(x + dx + 38, by - 4, x + dx + 30, by - 34);
-      c.stroke();
-    }
-    R(c, x + 162, by - 150, 6, 150, 1, cz);
-    R(c, x + 138, by - 180, 54, 48, 9, vd);
-    Pt(c, '#ffe27a', [
-      'M',
-      x + 170,
-      by - 174,
-      'L',
-      x + 156,
-      by - 154,
-      'L',
-      x + 165,
-      by - 154,
-      'L',
-      x + 159,
-      by - 138,
-      'L',
-      x + 175,
-      by - 160,
-      'L',
-      x + 166,
-      by - 160,
-      'Z',
-    ]);
-    R(c, x - 20, by - 16, 40, 4, 2, mad);
-    person(c, 'frentista', x - 122, by + 4, 0.97, { f: 1, ler: 'cel' });
+    casa('lojaposto', 2, () => {
+      R(c, x - 214, by - 64, 70, 64, 3, br);
+      R(c, x - 206, by - 52, 54, 26, 2, luz);
+      R(c, x - 214, by - 70, 70, 8, 2, vd);
+    });
+    solto('coberturaposto', 1.0, 1.1, () => {
+      R(c, x - 112, by - 108, 8, 108, 2, cz);
+      R(c, x + 104, by - 108, 8, 108, 2, cz);
+      R(c, x - 136, by - 122, 272, 18, 5, br);
+      R(c, x - 136, by - 109, 272, 6, [0, 0, 5, 5], vd);
+    });
+    for (const dx of [-52, 30])
+      solto('carregador' + dx, 0.75, 0.3, () => {
+        R(c, x + dx, by - 56, 22, 56, 4, mix('#2b3038', '#161c20', n));
+        R(c, x + dx + 4, by - 50, 14, 17, 2, mix('#9fe8b0', '#5fd08a', n));
+        O(c, x + dx + 11, by - 24, 3, Math.sin(T * 4 + dx) > 0 ? '#7dffa0' : '#2f9a5b');
+        c.strokeStyle = '#1b1b1f';
+        c.lineWidth = 2.4;
+        c.beginPath();
+        c.moveTo(x + dx + 22, by - 30);
+        c.quadraticCurveTo(x + dx + 38, by - 4, x + dx + 30, by - 34);
+        c.stroke();
+      });
+    solto('totemposto', 0.5, 0.16, () => {
+      R(c, x + 162, by - 150, 6, 150, 1, cz);
+      R(c, x + 138, by - 180, 54, 48, 9, vd);
+      Pt(c, '#ffe27a', [
+        'M',
+        x + 170,
+        by - 174,
+        'L',
+        x + 156,
+        by - 154,
+        'L',
+        x + 165,
+        by - 154,
+        'L',
+        x + 159,
+        by - 138,
+        'L',
+        x + 175,
+        by - 160,
+        'L',
+        x + 166,
+        by - 160,
+        'Z',
+      ]);
+    });
+    solto('bancoposto', 0.9, 0.3, () => R(c, x - 20, by - 16, 40, c.eh3 ? 16 : 4, 2, mad));
+    person(c, 'frentista', x - 122, by + 4, 0.97, { f: 1, ler: 'cel', z3: zb + 1.7 });
     if (n > 0.3) {
       glow(x, by - 70, 150, '#eafff055', n);
       glow(x - 180, by - 40, 60, '#ffd98a55', n);
     }
   } else {
     const fx = x + 196;
-    Pt(c, br, ['M', fx - 15, by, 'L', fx - 9, by - 132, 'L', fx + 9, by - 132, 'L', fx + 15, by, 'Z']);
-    for (const k of [0.28, 0.62])
+    solto('farol', 0.3, 0.6, () => {
+      Pt(c, br, ['M', fx - 15, by, 'L', fx - 9, by - 132, 'L', fx + 9, by - 132, 'L', fx + 15, by, 'Z']);
+      for (const k of [0.28, 0.62])
+        Pt(c, mix('#d8432f', '#5a2a30', n * 0.6), [
+          'M',
+          fx - 15 + 6 * k,
+          by - 132 * k,
+          'L',
+          fx + 15 - 6 * k,
+          by - 132 * k,
+          'L',
+          fx + 14 - 6 * k,
+          by - 132 * k - 20,
+          'L',
+          fx - 14 + 6 * k,
+          by - 132 * k - 20,
+          'Z',
+        ]);
+      R(c, fx - 13, by - 136, 26, 5, 2, '#2b2320');
+      R(c, fx - 9, by - 152, 18, 16, 2, n > 0.35 ? '#ffe9a8' : '#cfe6e2');
       Pt(c, mix('#d8432f', '#5a2a30', n * 0.6), [
         'M',
-        fx - 15 + 6 * k,
-        by - 132 * k,
+        fx - 12,
+        by - 152,
         'L',
-        fx + 15 - 6 * k,
-        by - 132 * k,
+        fx,
+        by - 166,
         'L',
-        fx + 14 - 6 * k,
-        by - 132 * k - 20,
-        'L',
-        fx - 14 + 6 * k,
-        by - 132 * k - 20,
+        fx + 12,
+        by - 152,
         'Z',
       ]);
-    R(c, fx - 13, by - 136, 26, 5, 2, '#2b2320');
-    R(c, fx - 9, by - 152, 18, 16, 2, n > 0.35 ? '#ffe9a8' : '#cfe6e2');
-    Pt(c, mix('#d8432f', '#5a2a30', n * 0.6), ['M', fx - 12, by - 152, 'L', fx, by - 166, 'L', fx + 12, by - 152, 'Z']);
-    if (n > 0.35) {
+    });
+    if (n > 0.35 && !c.eh3) {
       const a = Math.sin(T * 0.7) * 0.5;
       c.save();
       c.translate(fx, by - 144);
@@ -1024,31 +1160,38 @@ function predio(p, n) {
       c.restore();
       glow(fx, by - 144, 46, '#ffe9a8aa', n);
     }
+    if (n > 0.35 && c.eh3) glow(fx, by - 144, 60, '#ffe9a8', n);
     const pa = mix('#d9b46a', '#4a4436', n * 0.7);
-    R(c, x - 74, by - 52, 5, 52, 1, mad2);
-    R(c, x + 22, by - 52, 5, 52, 1, mad2);
-    R(c, x - 84, by - 34, 118, 34, 3, mad);
-    R(c, x - 88, by - 38, 126, 6, 2, mad2);
-    Pt(c, pa, ['M', x - 108, by - 50, 'L', x - 26, by - 98, 'L', x + 56, by - 50, 'Z']);
-    for (let i = 0; i < 12; i++)
-      Ln(c, 2, mix('#b8934a', '#3a362c', n * 0.7), x - 100 + i * 13.5, by - 50, x - 102 + i * 13.5, by - 42);
-    for (const dx of [-66, -52, -38]) O(c, x + dx, by - 43, 6, mix('#4c9a5a', '#1c4a3c', n));
-    R(c, x - 20, by - 30, 44, 16, 3, '#fff6e6');
-    txt('COCO', x + 2, by - 18, 11, '#0f6b68');
-    R(c, x - 172, by - 60, 3, 60, 1, mad2);
-    Pt(c, '#f6b93b', ['M', x - 214, by - 56, 'Q', x - 171, by - 90, x - 128, by - 56, 'Z']);
-    Pt(c, '#d8432f', ['M', x - 186, by - 56, 'Q', x - 171, by - 86, x - 156, by - 56, 'Z']);
-    R(c, x - 162, by - 12, 30, 4, 2, mix('#3c6fb0', '#1d3a52', n));
-    R(c, x - 136, by - 24, 4, 14, 1, mix('#3c6fb0', '#1d3a52', n));
-    c.save();
-    c.translate(x + 96, by);
-    c.rotate(-0.16);
-    R(c, -5, -74, 10, 74, 5, mix('#ffffff', '#7a8a90', n));
-    R(c, -1, -70, 2, 66, 1, '#d8432f');
-    c.restore();
-    arv(x - 262, by + 6, 1, n, 2);
-    person(c, 'pescador', x + 62, by + 4, 0.95, { f: -1 });
-    arv(x + 286, by + 6, 0.9, n, 2);
+    solto('quiosque', 0.9, 0.8, () => {
+      R(c, x - 74, by - 52, 5, 52, 1, mad2);
+      R(c, x + 22, by - 52, 5, 52, 1, mad2);
+      R(c, x - 84, by - 34, 118, 34, 3, mad);
+      R(c, x - 88, by - 38, 126, 6, 2, mad2);
+      Pt(c, pa, ['M', x - 108, by - 50, 'L', x - 26, by - 98, 'L', x + 56, by - 50, 'Z']);
+      for (let i = 0; i < 12; i++)
+        Ln(c, 2, mix('#b8934a', '#3a362c', n * 0.7), x - 100 + i * 13.5, by - 50, x - 102 + i * 13.5, by - 42);
+      for (const dx of [-66, -52, -38]) O(c, x + dx, by - 43, 6, mix('#4c9a5a', '#1c4a3c', n));
+      R(c, x - 20, by - 30, 44, 16, 3, '#fff6e6');
+      txt('COCO', x + 2, by - 18, 11, '#0f6b68');
+    });
+    solto('guardasolpraia', 1.2, 0.5, () => {
+      R(c, x - 172, by - 60, 3, 60, 1, mad2);
+      Pt(c, '#f6b93b', ['M', x - 214, by - 56, 'Q', x - 171, by - 90, x - 128, by - 56, 'Z']);
+      Pt(c, '#d8432f', ['M', x - 186, by - 56, 'Q', x - 171, by - 86, x - 156, by - 56, 'Z']);
+      R(c, x - 162, by - 12, 30, 4, 2, mix('#3c6fb0', '#1d3a52', n));
+      R(c, x - 136, by - 24, 4, 14, 1, mix('#3c6fb0', '#1d3a52', n));
+    });
+    solto('prancha', 1.0, 0.08, () => {
+      c.save();
+      c.translate(x + 96, by);
+      c.rotate(-0.16);
+      R(c, -5, -74, 10, 74, 5, mix('#ffffff', '#7a8a90', n));
+      R(c, -1, -70, 2, 66, 1, '#d8432f');
+      c.restore();
+    });
+    if (!c.eh3) arv(x - 262, by + 6, 1, n, 2);
+    person(c, 'pescador', x + 62, by + 4, 0.95, { f: -1, z3: zb + 1.7 });
+    if (!c.eh3) arv(x + 286, by + 6, 0.9, n, 2);
   }
 }
 function placa(x, y, a, b, n) {
@@ -1370,6 +1513,21 @@ function estFundo(q, X) {
     txt('volte sempre', 116, piso(100) - 167, 12, '#cfe9d6');
   }
 }
+// vaca parada, olhando para quem vem
+function vaca(x, y, v, n) {
+  const cor = mix('#f3ede2', '#3a4a50', n),
+    pr = mix('#2b2320', '#12181c', n);
+  O(c, x, y + 1, 32, '#0003', 5);
+  for (const dx of [-17, -9, 10, 18]) R(c, x + dx - 2.5, y - 18, 5, 19, 2, mix('#d9cfc0', '#33424a', n));
+  Ln(c, 2.4, cor, x - v * 26, y - 32, x - v * 33, y - 18 + Math.sin(T * 3 + x) * 3);
+  O(c, x, y - 27, 27, cor, 15);
+  O(c, x - v * 8, y - 30, 10, pr, 7);
+  O(c, x + v * 2, y - 20, 6, pr, 4.4);
+  O(c, x + v * 29, y - 37, 10, cor, 9.4);
+  O(c, x + v * 36, y - 32, 6, mix('#f0a7a0', '#4a3a3c', n), 5);
+  O(c, x + v * 31, y - 40, 1.8, pr);
+  Pt(c, pr, ['M', x + v * 22, y - 44, 'L', x + v * 16, y - 50, 'L', x + v * 25, y - 47, 'Z']);
+}
 // um obstáculo, desenhado no lado em que está
 function obstaculo(q, o, n) {
   const d = q.dir,
@@ -1411,21 +1569,8 @@ function obstaculo(q, o, n) {
   // à noite e no túnel, o farol mostra o que vem pela frente
   if (perto && (n > 0.35 || tunel(q.x))) glow(o.x + (o.w || 0) / 2, y - 8, 50, '#fff1c066', Math.max(n, 0.7));
   if (o.t == 9) {
-    // vaca parada no meio da pista, olhando para quem vem
-    const cor = mix('#f3ede2', '#3a4a50', n),
-      pr = mix('#2b2320', '#12181c', n),
-      v = d > 0 ? -1 : 1;
-    O(c, o.x, y + 1, 32, '#0003', 5);
-    for (const dx of [-17, -9, 10, 18]) R(c, o.x + dx - 2.5, y - 18, 5, 19, 2, mix('#d9cfc0', '#33424a', n));
-    Ln(c, 2.4, cor, o.x - v * 26, y - 32, o.x - v * 33, y - 18 + Math.sin(T * 3 + o.x) * 3);
-    O(c, o.x, y - 27, 27, cor, 15);
-    O(c, o.x - v * 8, y - 30, 10, pr, 7);
-    O(c, o.x + v * 2, y - 20, 6, pr, 4.4);
-    O(c, o.x + v * 29, y - 37, 10, cor, 9.4);
-    O(c, o.x + v * 36, y - 32, 6, mix('#f0a7a0', '#4a3a3c', n), 5);
-    O(c, o.x + v * 31, y - 40, 1.8, pr);
-    Pt(c, pr, ['M', o.x + v * 22, y - 44, 'L', o.x + v * 16, y - 50, 'L', o.x + v * 25, y - 47, 'Z']);
-    if (o.h) txt('Muu!', o.x + v * 34, y - 58, 13, '#fff6e6');
+    vaca(o.x, y, d > 0 ? -1 : 1, n);
+    if (o.h) txt('Muu!', o.x - d * 34, y - 58, 13, '#fff6e6');
     return;
   }
   if (o.t == 10) {
@@ -1797,6 +1942,7 @@ function estPista(q, X) {
   if (chuva() && !(tun && tunel(X.meio))) rain();
 }
 function drawEstrada(q) {
+  if (c.eh3) return PISTA3.viagem(q);
   const X = estCtx(q);
   estFundo(q, X);
   estPista(q, X);
@@ -2119,6 +2265,7 @@ SC.parada = {
     }
   },
   draw() {
+    if (c.eh3) return PISTA3.parada(V);
     this.muda((q) => {
       const dt = cl(T - (q.tT || T), 0, 0.05);
       q.tT = T;
@@ -2129,6 +2276,7 @@ SC.parada = {
     });
   },
   frente() {
+    if (c.eh3) return;
     this.muda((q) => q.X && estPista(q, q.X));
   },
 };

@@ -2785,7 +2785,7 @@ async function sinuca() {
   hud();
   P.jogo = 1;
   trilha();
-  const { m, g, bw, bh } = tela('', 330);
+  const { m, g, bw, bh } = tela('', 330, 'Parar de jogar');
   const bd = 11,
     x0 = 10 + bd,
     y0 = 34 + bd,
@@ -2993,7 +2993,7 @@ async function sinuca() {
         g.fillStyle = '#fff6e6';
         g.fillText(aviso, bw / 2, y0 + ph / 2 - 24);
       }
-      if ((n == 5 || tac <= 0) && parado() && (fim += dt) > 0.9) {
+      if (m.para || ((n == 5 || tac <= 0) && parado() && (fim += dt) > 0.9)) {
         done();
         return false;
       }
@@ -3856,9 +3856,16 @@ const COR = [
   ['Vermelho', '#d8432f', ['cor de tomate', 'cor de sirene']],
   ['Rosa', '#c2417a', ['cor de chiclete', 'cor de buganvília']],
 ];
-function tela(extra = '', h = 300) {
+// sai: jogo sem hora para acabar ganha um botão de parar (m.para)
+function tela(extra = '', h = 300, sai = '') {
   largaMao();
-  abre('<canvas id="mg"></canvas>' + extra, 1);
+  abre(
+    '<canvas id="mg"></canvas>' +
+      extra +
+      (sai && `<button class="op" id="mgs" style="margin-top:10px">${sai}</button>`),
+    1,
+  );
+  if (sai) $('mgs').onclick = () => (click(), ($('mg').para = 1));
   const m = $('mg'),
     bw = m.clientWidth,
     bh = Math.min(h, innerHeight - 190),
@@ -4445,7 +4452,7 @@ async function arcade() {
   );
   P.jogo = 1;
   trilha();
-  const { m, g, bw, bh } = tela('', 400);
+  const { m, g, bw, bh } = tela('', 400, 'Parar de jogar');
   let x = bw / 2,
     tx = x,
     r = [],
@@ -4560,7 +4567,7 @@ async function arcade() {
       g.textAlign = 'left';
       g.fillText(pts, 12, 24);
       for (let i = 0; i < vid; i++) O(g, bw - 16 - i * 16, 18, 5, '#d8432f');
-      if (vid <= 0) {
+      if (vid <= 0 || m.para) {
         done();
         return false;
       }
@@ -5591,7 +5598,11 @@ function quadro(ts) {
   KY =
     mode == 'title'
       ? H * vitFL() - FL * kz
-      : oy + FL * sk - FL * kz - (Z - 1) * H * 0.12 + (naPista() && !D && mode != 'title' && H < W ? 42 * kz : 0);
+      : oy +
+        FL * sk -
+        FL * kz -
+        (Z - 1) * H * 0.12 +
+        (naPista() && !D && mode != 'title' && H < W ? (M3.on ? -4 : 42) * kz : 0);
   {
     const sobe = MENU && H > W ? Math.max(0, oy + FL * sk + 20 * sk - (H - 22 - $('esc').offsetHeight)) : 0;
     LIFT = calm || Math.abs(sobe - LIFT) < 0.5 ? sobe : LIFT + (sobe - LIFT) * Math.min(1, dt * 10);

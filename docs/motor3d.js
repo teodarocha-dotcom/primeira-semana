@@ -85,6 +85,9 @@ const M3 = (() => {
       this.luzes = [];
       this.fachos = [];
       this.pisos = [];
+      this.cartas = [];
+      this.pista = null;
+      this.cru = 0;
       this.astro = null;
       this.mudo = 0;
       this.salta = 0;
@@ -415,7 +418,8 @@ const M3 = (() => {
     BICHOS = ['cat', 'gatoPreto', 'cadela', 'pipoca', 'carro', 'moto', 'motoMike'];
   let embrulhou = 0,
     NK = 0;
-  const SALA = () => !(LUGAR[S.sc] || {}).fora;
+  const CENA = () => (naPista() && !D && !E ? 'estrada' : S.sc),
+    SALA = () => !(LUGAR[CENA()] || {}).fora;
   const comGrupo = (o, f) => {
     if (G.grupo) return f();
     G.grupo = Object.assign({ ops: [] }, o);
@@ -648,6 +652,7 @@ const M3 = (() => {
   }
   // person() num gravador só guarda quem é e como está
   G.gente = (a) => {
+    if (G.cru) return CORPO.person(G, a[0], a[1], a[2], a[3] ?? 1, { ...(a[4] || {}), ns: 1 });
     const [k, x, y, s = 1, o = {}] = a,
       m = G.m;
     G.lista.push({ tp: 'gente', k, x: m[0] * x + m[4], y: m[3] * y + m[5], s: s * Math.abs(m[3]), o, inv: m[0] < 0 });
@@ -656,6 +661,8 @@ const M3 = (() => {
   /* ---------- ajustes de cada lugar ---------- */
   // par/base/chao: [material, metros por repetição, relevo, brilho]; alto: altura do teto; clima: luz do ambiente
   const LUGAR = {
+    estrada: { fora: 1, alto: 14, pista: 1 },
+    parada: { fora: 1, alto: 14, pista: 1 },
     capa: {
       fora: 1,
       alto: 14,
@@ -767,7 +774,7 @@ const M3 = (() => {
   const sombra2d = (o) => {
     // sombras e clarões pintados na cena velha: a luz nova faz o serviço
     const f = o.t == 's' || o.t == 'S' ? o.st.ss : o.st.fs;
-    if (o.t == 'x') return false;
+    if (o.t == 'x' || o.t == 'i') return false;
     const l = o.bb[2] - o.bb[0],
       a = o.bb[3] - o.bb[1];
     if (typeof f != 'string')
@@ -776,13 +783,14 @@ const M3 = (() => {
         (f.p.every((q) => /^#(1a1020|101820)/.test(q[1])) || f.p.every((q) => q[1].length > 7 && alfa(q[1]) < 0.3))
       );
     if (/^#(1a1020|0c0a10|000000)/.test(f) && f.length > 7 && alfa(f) < 0.5) return true;
+    if (/^#000.$/.test(f) && alfa(f) < 0.5) return true;
     return (alfa(f) * o.st.ga < 0.2 && a > 60) || o.st.go == 'multiply';
   };
   function monta() {
     const itens = [],
       chao = { tp: 'chao', ops: [], bb: [1e9, 1e9, -1e9, -1e9] },
       gente3 = [],
-      L = LUGAR[S.sc] || {};
+      L = LUGAR[CENA()] || {};
     const teto = FL - (L.alto || 3.2) * UN;
     let i = 0;
     const poe = (ops, o) => {
@@ -984,6 +992,7 @@ const M3 = (() => {
     return {
       itens: itens.filter(perto3),
       chao,
+      cartas: G.cartas,
       pisos: G.pisos,
       astro: G.astro,
       gente: gente3.filter(perto3),
@@ -1014,6 +1023,7 @@ const M3 = (() => {
     }),
     gc = rc.getContext('2d', { willReadFrequently: true }),
     gp = rp.getContext('2d', { willReadFrequently: true });
+  const GUARDA = new Map(); // desenhos guardados das cartas
   let qdr = 0,
     feitas = 0;
   const novaTex = (w, h, n) => {
@@ -1076,6 +1086,9 @@ const M3 = (() => {
     if (!f) FOL.set(chave, (f = {}));
     f.u = qdr;
     q.f = f;
+    // peça guardada: o desenho não muda, só o lugar
+    if (q.pronta && !q.vivo && f.C && f.e == e) return;
+    f.e = e;
     f.x0 = x0;
     f.y0 = y0;
     f.W0 = W0;
@@ -1230,8 +1243,8 @@ vec3 grade(vec3 s){s*=mix(1.12,.92,dia);float l=dot(s,vec3(.3,.6,.1));s=mix(s,s*
     FIM = `
 vec3 fim(vec3 s){vec2 q=(gl_FragCoord.xy/tela-.5)*vec2(.85,1.02);s*=mix(1.-dot(q,q)*mix(.85,.4,dia),1.,esp);return s*tinta+(fract(sin(dot(gl_FragCoord.xy,vec2(12.98,78.2)))*43758.5)-.5)*.014;}`,
     LUZ3 = `
-uniform vec3 P[${NL}],C[${NL}],amb,bate,olho;uniform int nl,nj;uniform vec4 jan[4];uniform vec3 sol,solC;uniform sampler2D SC,SP;uniform float cx3;
-vec4 smC(vec3 w){vec2 u=vec2((w.x-cx3)/12.+.5,(w.z+.2)/8.2),m=step(abs(u-.5),vec2(.495));return texture(SC,u)*m.x*m.y;}
+uniform vec3 P[${NL}],C[${NL}],amb,bate,olho;uniform int nl,nj;uniform vec4 jan[4];uniform vec3 sol,solC;uniform sampler2D SC,SP;uniform float cx3;uniform vec2 smz;
+vec4 smC(vec3 w){vec2 u=vec2((w.x-cx3)/12.+.5,(w.z+smz.x)/smz.y),m=step(abs(u-.5),vec2(.495));return texture(SC,u)*m.x*m.y;}
 vec4 smP(vec3 w){vec2 u=vec2((w.x-cx3)/13.+.5,(w.y+.2)/4.4),m=step(abs(u-.5),vec2(.495));return texture(SP,u)*m.x*m.y;}
 float solar(vec3 w){if(sol.z>-.01)return 0.;float t=w.z/-sol.z,s=0.;vec2 q=w.xy+sol.xy*t;float e=.015+.03*t;for(int i=0;i<4;i++){if(i>=nj)break;vec4 j=jan[i];vec2 a=smoothstep(j.xy-e,j.xy+e,q)*(1.-smoothstep(j.zw-e,j.zw+e,q));vec2 m=vec2((j.x+j.z)*.5,mix(j.y,j.w,.58));vec2 b=smoothstep(vec2(.012),vec2(.03)+e,abs(q-m));s=max(s,a.x*a.y*b.x*b.y);}return s*step(.02,w.z);}
 vec3 ilumina(vec3 b,vec3 w,vec3 N,float br,vec3 sh,float ao){vec3 V=normalize(olho-w),s=mix(bate,amb,.5+.5*N.y)*ao,e=vec3(0.);float po=mix(5.,150.,br*br);
@@ -1271,9 +1284,9 @@ o=vec4(fim(grade(s)),1.);}`,
     ],
     // móvel ou objeto: o desenho é a frente; o raio de cada ponto procura a lateral e o tampo na espessura da peça
     peca: [
-      `layout(location=0) in vec2 p;uniform mat4 M;uniform vec4 rt;uniform vec2 lim;uniform float zf,D,fundo;uniform vec3 olho;out vec3 w;void main(){float k=(olho.z-zf)/(olho.z-zf+D+fundo);vec2 a=rt.xy,b=rt.zw,c=olho.xy+(a-olho.xy)*k,d=olho.xy+(b-olho.xy)*k;vec2 e=min(a,c),f=max(b,d);e.x=max(e.x,lim.x);f.x=min(f.x,lim.y);w=vec3(mix(e,f,vec2(p.x+.5,p.y)),zf);gl_Position=M*vec4(w,1.);}`,
-      `in vec3 w;out vec4 o;${COM}uniform sampler2D c,Pf,MT,MG;uniform vec4 rt,corpo;uniform vec3 cor3;uniform float zf,D,parede,fundo;${GRADE}${LUZ3}${FIM}
-vec2 uv(vec2 q){return vec2((q.x-rt.x)/(rt.z-rt.x),1.-(q.y-rt.y)/(rt.w-rt.y));}
+      `layout(location=0) in vec2 p;uniform mat4 M;uniform vec4 rt;uniform vec2 lim,ic;uniform float zf,D,fundo;uniform vec3 olho;out vec3 w;void main(){float k=(olho.z-zf)/(olho.z-zf+D+fundo);vec2 a=rt.xy,b=rt.zw,c=olho.xy+(a-olho.xy)*k,d=olho.xy+(b-olho.xy)*k;vec2 e=min(a,c),f=max(b,d);e.x=max(e.x,lim.x);f.x=min(f.x,lim.y);float sb=abs(ic.y)*(f.x-e.x)*.5;e.y-=sb;f.y+=sb;w=vec3(mix(e,f,vec2(p.x+.5,p.y)),zf);gl_Position=M*vec4(w,1.);}`,
+      `in vec3 w;out vec4 o;${COM}uniform sampler2D c,Pf,MT,MG;uniform vec4 rt,corpo;uniform vec3 cor3;uniform float zf,D,parede,fundo,chz;uniform vec2 ic;${GRADE}${LUZ3}${FIM}
+vec2 uv(vec2 q){q.y-=(q.x-ic.x)*ic.y;return vec2((q.x-rt.x)/(rt.z-rt.x),1.-(q.y-rt.y)/(rt.w-rt.y));}
 float al(vec2 u,float l){return textureLod(c,u,l).a;}
 void main(){vec2 u0=uv(w.xy)*vec2(textureSize(c,0)),gx=dFdx(w.xy),gy=dFdy(w.xy);float l0=max(0.,.5*log2(max(dot(dFdx(u0),dFdx(u0)),dot(dFdy(u0),dFdy(u0)))+1e-6));vec2 d=(w.xy-olho.xy)/(olho.z-zf);vec4 k=vec4(0.);float am=0.,t=0.,ant=0.;vec2 u=uv(w.xy);bool la=false;
 for(int i=0;i<15;i++){float ti=D*float(i)/14.;vec2 v=uv(w.xy+d*ti);if(v.x<0.||v.x>1.||v.y<0.||v.y>1.){ant=0.;continue;}vec4 s=textureLod(c,v,i==0?l0:max(l0,.5));float dp=textureLod(Pf,v,0.).r,oc=parede>.5?step(D*(1.-dp)-.002,ti):step(abs(ti-D*.5),D*dp*.5+.002),a=s.a*oc;if(a>am+.02){am=a;k=s;t=ti;u=v;la=i>0&&ant<.5;}ant=s.a;if(am>.92)break;}
@@ -1281,21 +1294,21 @@ if(la){float hi=t,lo=max(0.,t-D/14.);for(int i=0;i<5;i++){float m=(lo+hi)*.5;if(
 // corpo da construção: uma caixa lisa atrás da fachada, cortada pelo raio com conta exata
 vec4 cx=vec4(0.);
 if(fundo>0.){vec2 p=w.xy+d*D;float tx=p.x<corpo.x?(d.x>1e-5?(corpo.x-w.x)/d.x:1e3):p.x>corpo.z?(d.x<-1e-5?(corpo.z-w.x)/d.x:1e3):D,ty=p.y>corpo.w?(d.y<-1e-5?(corpo.w-w.y)/d.y:1e3):D,tb=max(tx,ty);vec3 h=w+vec3(d*tb,-tb);float fim2=D+fundo,e=.012;
-float cob=clamp((fim2-tb)/max(fwidth(tb),.004)+.5,0.,1.)*step(corpo.x-e,h.x)*step(h.x,corpo.z+e)*smoothstep(-.012,.0,corpo.w-h.y+.004)*step(-.01,h.y)*step(D+.0005,tb+(tx>D||ty>D?1.:0.));
-if(cob>0.&&tb<900.){bool topo=ty>tx;vec3 N=topo?vec3(0.,1.,0.):vec3(p.x>corpo.z?1.:-1.,0.,0.);vec2 q=topo?h.xz:h.zy;vec2 dq=vec2(fwidth(q.x),fwidth(q.y));float gr=textureLod(MG,q*.7,clamp(log2(max(dq.x,dq.y)*360.),0.,7.)).r*2.;vec3 b=cor3*mix(1.,gr,.45)*(topo?.9:h.y<.2?.74:1.);float dz=(tb-D)/fundo;vec3 s=ilumina(b,h,normalize(N+vec3(0.,0.,.18)),.12,vec3(0.),(1.-.4*exp(-max(h.y,0.)*5.))*mix(.82,.5,dz));cx=vec4(fim(grade(s)),1.)*cob;}}
+float cob=clamp((fim2-tb)/max(fwidth(tb),.004)+.5,0.,1.)*step(corpo.x-e,h.x)*step(h.x,corpo.z+e)*smoothstep(-.012,.0,corpo.w-h.y+.004)*step(chz-.01,h.y)*step(D+.0005,tb+(tx>D||ty>D?1.:0.));
+if(cob>0.&&tb<900.){bool topo=ty>tx;vec3 N=topo?vec3(0.,1.,0.):vec3(p.x>corpo.z?1.:-1.,0.,0.);vec2 q=topo?h.xz:h.zy;vec2 dq=vec2(fwidth(q.x),fwidth(q.y));float gr=textureLod(MG,q*.7,clamp(log2(max(dq.x,dq.y)*360.),0.,7.)).r*2.;vec3 b=cor3*mix(1.,gr,.45)*(topo?.9:h.y-chz<.2?.74:1.);float dz=(tb-D)/fundo;vec3 s=ilumina(b,h,normalize(N+vec3(0.,0.,.18)),.12,vec3(0.),(1.-.4*exp(-max(h.y-chz,0.)*5.))*mix(.82,.5,dz));cx=vec4(fim(grade(s)),1.)*cob;}}
 if(am<.05&&cx.a<.02)discard;vec3 h=w+vec3(d*t,-t);if(esp>.5&&h.y<0.)discard;vec4 fr=vec4(0.);
 if(am>=.05){vec2 e=1./vec2(textureSize(c,0));vec4 pf=textureLod(Pf,u,max(0.,l0-1.));vec3 b=pow(k.rgb/max(k.a,.01),vec3(2.2));vec3 N;
 if(la){vec2 g=vec2(al(u-vec2(e.x*4.,0.),1.5)-al(u+vec2(e.x*4.,0.),1.5),al(u+vec2(0.,e.y*4.),1.5)-al(u-vec2(0.,e.y*4.),1.5));N=normalize(vec3(g+vec2(0.,.001),.12));b*=.9;}
 else{vec2 f=1./vec2(textureSize(Pf,0)),g=vec2(textureLod(Pf,u-vec2(f.x,0.),0.).g-textureLod(Pf,u+vec2(f.x,0.),0.).g,textureLod(Pf,u+vec2(0.,f.y),0.).g-textureLod(Pf,u-vec2(0.,f.y),0.).g)*5.;vec2 e2=e*3.;g+=vec2(al(u-vec2(e2.x,0.),1.)-al(u+vec2(e2.x,0.),1.),al(u+vec2(0.,e2.y),1.)-al(u-vec2(0.,e2.y),1.))*.55;N=normalize(vec3(g,1.));}
 // veio de madeira no que é marrom, grão fino no resto
 float ma=smoothstep(.02,.12,b.r-b.b)*step(b.b,b.g+.01)*(1.-smoothstep(.2,.34,b.g))*smoothstep(1.35,1.9,b.r/max(b.g,.01));vec2 q=la&&abs(N.y)>.6?vec2(h.x,h.z*3.):h.xy;b*=mix(mix(1.,textureGrad(MG,q*1.3,gx*1.3,gy*1.3).r*2.,.35),pow(textureGrad(MT,q.yx*vec2(1.1,.8),gx.yx,gy.yx).r*2.,1.1),ma*.85);
-float ao=(1.-.42*exp(-max(h.y,0.)*5.)*(1.-parede))*mix(1.,.62,t/D*(1.-parede));float em=pf.b*(la?0.:1.);
+float ao=(1.-.42*exp(-max(h.y-chz,0.)*5.)*(1.-parede))*mix(1.,.62,t/D*(1.-parede));float em=pf.b*(la?0.:1.);
 vec3 s=ilumina(b,h,N,mix(.24,.42,ma),fundo>0.&&!la?smP(h).rgb*.8:vec3(0.),ao);s=mix(s,b*(mix(vec3(2.3,1.9,1.35),vec3(1.15),dia)+1.4*b),em);fr=vec4(fim(grade(s)),1.)*smoothstep(.08,.6,am);}
 o=fr+cx*(1.-fr.a);}`,
     ],
     // gente e bichos: volume tirado da silhueta
     gente: [
-      `layout(location=0) in vec2 p;uniform mat4 M;uniform vec4 rt;uniform float zf;out vec2 u;out vec3 w;void main(){u=vec2(p.x+.5,1.-p.y);w=vec3(mix(rt.xy,rt.zw,vec2(p.x+.5,p.y)),zf);gl_Position=M*vec4(w,1.);}`,
+      `layout(location=0) in vec2 p;uniform mat4 M;uniform vec4 rt,gi;uniform float zf;out vec2 u;out vec3 w;void main(){u=vec2(p.x+.5,1.-p.y);w=vec3(mix(rt.xy,rt.zw,vec2(p.x+.5,p.y)),zf);vec2 r=w.xy-gi.xy;float s=sin(gi.z),k=cos(gi.z);w.xy=gi.xy+vec2(r.x*k-r.y*s,r.x*s+r.y*k+r.x*gi.w);gl_Position=M*vec4(w,1.);}`,
       `in vec2 u;in vec3 w;out vec4 o;${COM}uniform sampler2D c;uniform float vol,vej;${GRADE}${LUZ3}${FIM}
 float al(vec2 p,float l){return textureLod(c,p,l).a;}
 void main(){vec4 a=texture(c,u);if(a.a<.04||(esp>.5&&w.y<.0))discard;vec2 e=1./vec2(textureSize(c,0)),g,d=e*7.;g=vec2(al(u-vec2(d.x,0.),3.)-al(u+vec2(d.x,0.),3.),al(u+vec2(0.,d.y),3.)-al(u-vec2(0.,d.y),3.))*.75;d=e*20.;g+=vec2(al(u-vec2(d.x,0.),4.4)-al(u+vec2(d.x,0.),4.4),al(u+vec2(0.,d.y),4.4)-al(u-vec2(0.,d.y),4.4))*.8;
@@ -1316,16 +1329,45 @@ o=vec4(fim(s),1.);}`,
     // morros, casario e nuvens: longe demais para ter lado, a névoa separa um plano do outro
     longe: [
       `layout(location=0) in vec2 p;uniform vec4 rp;out vec2 u;void main(){u=vec2(p.x+.5,1.-p.y);gl_Position=vec4(mix(rp.xy,rp.zw,vec2(p.x+.5,p.y)),0.,1.);}`,
-      `in vec2 u;out vec4 o;${COM}uniform sampler2D c;uniform vec3 nev,sl;uniform float k,noi;${FIM}
-void main(){vec4 a=texture(c,u);if(a.a<.02)discard;vec3 b=a.rgb/max(a.a,.01);float em=smoothstep(.12,.3,b.r-b.b)*smoothstep(.72,.9,b.r)*noi;b=mix(b,(b*.72+.12)*sl,noi);b=mix(b,nev,k);b=mix(b,vec3(1.,.8,.46),em*.95);o=vec4(fim(b)*a.a,a.a);}`,
+      `in vec2 u;out vec4 o;${COM}uniform sampler2D c;uniform vec3 nev,sl;uniform float k,noi,alf;${FIM}
+void main(){vec4 a=texture(c,u);if(a.a<.02)discard;vec3 b=a.rgb/max(a.a,.01);float em=smoothstep(.12,.3,b.r-b.b)*smoothstep(.72,.9,b.r)*noi;b=mix(b,(b*.72+.12)*sl,noi);b=mix(b,nev,k);b=mix(b,vec3(1.,.8,.46),em*.95);o=vec4(fim(b)*a.a,a.a)*alf;}`,
+    ],
+    // estrada: fita que acompanha o relevo; asfalto, faixas, acostamento e margem saem da distância até o eixo
+    pista: [
+      `layout(location=0) in vec2 p;uniform mat4 M;uniform vec4 fx,al[24],av[24];uniform vec3 ax;uniform vec4 qd;out vec3 w;out float cava;
+float alt(vec4 a[24],float x){float i=clamp((x-ax.x)*ax.y,0.,94.99);int k=int(i);float h=a[k>>2][k&3];k++;return mix(h,a[k>>2][k&3],fract(i));}
+void main(){float x=mix(fx.x,fx.y,p.x+.5);cava=ax.z>.5?0.:alt(av,x);if(qd.w>0.){w=vec3(x,alt(al,x)+qd.z-(1.-p.y)*qd.w,fx.z);}else{float z=mix(fx.z,fx.w,p.y),q=mix(qd.x,qd.y,p.y);w=vec3(x,alt(al,x)*q+(ax.z>.5?0.:alt(av,x)),z);}gl_Position=M*vec4(w,1.);}`,
+      `in vec3 w;in float cava;out vec4 o;${COM}uniform sampler2D A,B,D;uniform vec3 vg,nev,pc,asf;uniform vec4 dz,vao,tun,pt,cr;uniform float umid,temD,areia,noi,nvo;uniform int tipo;${GRADE}${LUZ3}${FIM}
+void main(){if(cava<-2.05)discard;float d=(w.z-1.9)/dz.y+dz.x,x=w.x*${UN}+dz.z;vec2 gx=dFdx(w.xz),gy=dFdy(w.xz);float e=max(fwidth(d)*.7,.05);vec3 N0=normalize(cross(dFdx(w),dFdy(w)));if(N0.y<0.)N0=-N0;
+vec3 ma=textureGrad(A,w.xz/2.6,gx/2.6,gy/2.6).rgb,mg=textureGrad(B,w.xz/1.7,gx/1.7,gy/1.7).rgb,mg2=textureGrad(B,w.xz/11.,gx/11.,gy/11.).rgb;vec3 b;float br=.12,ao=1.;
+if(tipo==1){b=vec3(.62,.6,.56)*(.6+ma.r*.8);vec3 s=ilumina(b,w,vec3(0.,.12,.99),.15,vec3(0.),1.);o=vec4(fim(grade(s)),1.);return;}
+float nz=(mg.r-.5)*mix(9.,3.,areia),ac=smoothstep(-60.-e,-60.+e,d+nz*step(d,-50.))*(1.-smoothstep(42.-e,42.+e,d+nz*step(30.,d)));
+vec3 verde=vg*mix(pow(mg.r*2.,1.5),.75+mg.r*.5,areia)*mix(.72+mg2.r*.56,1.,areia);
+// tufos claros e terra na beira do asfalto
+float bei=exp(-abs(d-46.)*.16)+exp(-abs(d+64.)*.16);verde=mix(verde,vec3(.36,.27,.17)*(.6+ma.r*.8),clamp(bei,0.,1.)*mix(.75,.25,areia));
+if(pt.z>.5){float k=smoothstep(1.,.93,abs(x-pt.x)/pt.y+(mg.r-.5)*.04)*smoothstep(-190.,-176.,d);verde=mix(verde,pc*(.55+ma.r*.9),k*step(d,-55.));}
+if(tun.z>.5){float k=smoothstep(tun.x-90.,tun.x+40.,x)*(1.-smoothstep(tun.y-40.,tun.y+90.,x));verde=mix(verde,vec3(.16,.145,.125)*(.45+ma.r*1.1)*(.7+mg2.r*.6),k);}
+verde=mix(verde,vec3(.2,.15,.1)*(.5+ma.r),smoothstep(-.5,-1.7,cava)*.85);
+vec3 as=asf*pow(ma.r*2.,1.35);float lado=step(d,-44.)+step(22.,d);as*=mix(1.,1.32,lado);
+// trilho mais liso e escuro por onde as rodas passam
+as*=1.-.13*(exp(-pow((d-3.)/7.,2.))+exp(-pow((d+27.)/7.,2.)));
+float bc=smoothstep(1.1+e,1.1-e,abs(d+44.))+smoothstep(1.4+e,1.4-e,abs(d-22.));float am=smoothstep(1.4+e,1.4-e,abs(d+13.))*step(fract(x/96.),.48);
+float son=step(fract(x/18.),.24)*(smoothstep(e,-e,abs(d+50.)-3.)+smoothstep(e,-e,abs(d-28.)-3.))*.45;float gas=.55+.75*ma.r;
+as=mix(as,vec3(.86,.84,.78)*gas,clamp(bc,0.,1.)*.9);as=mix(as,vec3(.92,.62,.08)*gas,am*.92);as=mix(as,vec3(.72,.7,.66)*gas,son);
+b=mix(verde,as,ac);br=mix(.1,mix(ma.b*.5,.9,umid),ac);
+vec2 rl=(textureGrad(A,w.xz/2.6+vec2(.003,0.),gx/2.6,gy/2.6).g-ma.g)*vec2(1.,0.)+(textureGrad(A,w.xz/2.6+vec2(0.,.003),gx/2.6,gy/2.6).g-ma.g)*vec2(0.,1.);vec3 N=normalize(N0+vec3(-rl.x,0.,-rl.y)*mix(1.2,3.,ac)*(1.-umid*.7));
+if(temD>.5){vec2 u=vec2(w.x*${UN}-cr.x,${FL}.+d-cr.y)/cr.zw;if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.){vec4 q=texture(D,u);b=mix(b,pow(q.rgb/max(q.a,.01),vec3(2.2)),q.a);br=mix(br,.55,q.a*.5);}}
+vec4 sm=smC(w);float co=1.-.62*sm.a;if(tun.z>.5)ao*=mix(1.,.62,smoothstep(tun.x-60.,tun.x+60.,x)*(1.-smoothstep(tun.y-60.,tun.y+60.,x)));
+vec3 s=ilumina(b,w,N,clamp(br,0.,.9),sm.rgb*.9,ao)*co;float cs=normalize(olho-w).y;s+=pow(nev,vec3(2.2))*(.03+.9*pow(1.-clamp(cs,0.,1.),4.))*br*umid*ac;
+vec3 f=grade(s);float ds=olho.z-w.z;f=mix(f,nev,(1.-exp(-max(ds-16.,0.)/mix(75.,26.,nvo)))*mix(mix(.62,1.,nvo),.55,noi)*(1.-tun.w));o=vec4(fim(f),1.);}`,
     ],
     // sombras: a silhueta projetada pela lâmpada no chão (pl 0) ou na parede (pl 1); tp 3 é o contato
     sombra: [
-      `layout(location=0) in vec2 p;uniform vec4 rt;uniform float zf,cx3,pl,tp;uniform vec3 L;out vec2 u;out float h;void main(){u=vec2(p.x+.5,1.-p.y);h=p.y;vec3 w=vec3(mix(rt.xy,rt.zw,vec2(p.x+.5,p.y)),zf);vec2 g;float k=1.;
+      `layout(location=0) in vec2 p;uniform vec4 rt;uniform float zf,cx3,pl,tp;uniform vec2 smz;uniform vec3 L;out vec2 u;out float h;void main(){u=vec2(p.x+.5,1.-p.y);h=p.y;vec3 w=vec3(mix(rt.xy,rt.zw,vec2(p.x+.5,p.y)),zf);vec2 g;float k=1.;
 if(tp>2.5){if(pl<.5){float lx=(rt.z-rt.x)*.5+.16;g=vec2((rt.x+rt.z)*.5+p.x*2.*lx,zf+(p.y-.5)*2.*L.x);}else g=w.xy+vec2(0.,-.035);}
 else if(pl<.5){w.y=max(w.y,0.);k=max(L.y-w.y,.2);g=L.xz*k+(w.xz-L.xz)*L.y;}
 else{k=max(L.z-w.z,.12);g=L.xy*k+(w.xy-L.xy)*L.z;}
-gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+.2*k)/8.2)*2.-k,0.,k):vec4(((g.x-cx3*k)/13.)*2.,((g.y+.2*k)/4.4)*2.-k,0.,k);}`,
+gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+smz.x*k)/smz.y)*2.-k,0.,k):vec4(((g.x-cx3*k)/13.)*2.,((g.y+.2*k)/4.4)*2.-k,0.,k);}`,
       `in vec2 u;in float h;out vec4 o;uniform sampler2D c;uniform float tp,pl,forca,des;void main(){float a;if(tp>2.5&&pl<.5){vec2 d=abs(u-.5)*2.;d=smoothstep(vec2(1.),vec2(.45),d);a=d.x*d.y;}else a=smoothstep(.12,.85,textureLod(c,u,tp>2.5?des:mix(1.5,4.6,pl<.5?h:.35)).a)*(pl<.5&&tp<2.5?mix(1.,.5,h):1.);a*=forca;o=tp<.5?vec4(a,0.,0.,0.):tp<1.5?vec4(0.,a,0.,0.):tp<2.5?vec4(0.,0.,a,0.):vec4(0.,0.,0.,a);}`,
     ],
     halo: [
@@ -1409,6 +1451,14 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+.2*k)/8.2)*2.-k,0.,k):vec4(((g
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-0.5, 0, 0.5, 0, -0.5, 1, 0.5, 1]), gl.STATIC_DRAW);
       gl.enableVertexAttribArray(0);
       gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      b.fita = gl.createVertexArray();
+      gl.bindVertexArray(b.fita);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      const fi = [];
+      for (let i = 0; i <= 95; i++) fi.push(i / 95 - 0.5, 0, i / 95 - 0.5, 1);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(fi), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
       b.sc = alvo(640, 420);
       b.sp = alvo(640, 220);
       base = b;
@@ -1460,6 +1510,7 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+.2*k)/8.2)*2.-k,0.,k):vec4(((g
     const j = 2 * K.sx - 1;
     return new Float32Array([a, 0, 0, 0, 0, b * s, 0, 0, -j, -k, 0, -1, j * zc - a * cx, k * zc - b * OLHO, 0, zc]);
   }
+  const SMZ = () => (G.pista ? [7, 15] : [0.2, 8.2]);
   const usa3 = (n) => {
       const p = base.pr[n];
       gl.useProgram(p.p);
@@ -1477,7 +1528,7 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+.2*k)/8.2)*2.-k,0.,k):vec4(((g
   let CL = null; // clima do quadro
   function luzes(ce) {
     const n = nightK(S.t),
-      L = LUGAR[S.sc] || {},
+      L = LUGAR[CENA()] || {},
       l = [],
       jan = [],
       halos = [];
@@ -1561,6 +1612,12 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+.2*k)/8.2)*2.-k,0.,k):vec4(((g
       LP.set(q.p, i * 3);
       LC.set(q.c, i * 3);
     });
+    // dentro do túnel, o sol não entra
+    const breu = (G.pista && G.pista.breu) || 0;
+    if (breu)
+      l2.forEach((q, i) => {
+        if (q.f > 1e5) for (let j = 0; j < 3; j++) LC[i * 3 + j] *= 1 - breu;
+      });
     const fo = L.fora,
       mix3 = (a, b) => a.map((v, i) => v * n + b[i] * dia3),
       ch = chuva() ? 0.8 : 1;
@@ -1599,6 +1656,7 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+.2*k)/8.2)*2.-k,0.,k):vec4(((g
     gl.uniform3fv(u('sol'), CL.sol);
     gl.uniform3fv(u('solC'), CL.solC);
     gl.uniform1f(u('cx3'), K.cx);
+    gl.uniform2fv(u('smz'), SMZ());
     tx3(u, 'SC', 0, base.sc.t);
     tx3(u, 'SP', 1, base.sp.t);
   }
@@ -1606,7 +1664,7 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+.2*k)/8.2)*2.-k,0.,k):vec4(((g
   function planos(M, esp, w, h, ce) {
     const u = usa3('plano'),
       s = ce.sala,
-      L = LUGAR[S.sc] || {},
+      L = LUGAR[CENA()] || {},
       lg = s.larg / UN,
       alto = L.alto || 3.2,
       mt = (v, pd) => [...(v || pd)];
@@ -1721,9 +1779,10 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+.2*k)/8.2)*2.-k,0.,k):vec4(((g
     // a linha do chão lá no fundo: onde a calçada encontra as fachadas
     const es = KZ * 0.86,
       y0 = K.yh + (OLHO * K.F) / (K.zc + 2.4);
-    for (const q of ce.itens) {
+    for (const q of [...ce.itens, ...ce.cartas]) {
       if ((q.tp != 'longe' && q.tp != 'nuvem') || !q.f || !q.f.C) continue;
       const f = q.f,
+        dx = q.k ? (cam + (G.pista ? G.pista.ox : 0)) * q.k - (G.pista ? G.pista.ox : 0) : 0,
         nv = q.tp == 'nuvem',
         z = nv ? KZ : es,
         px = (x) => ((K.W * K.sx + (x - cam - vw * K.sx) * z) / K.W) * 2 - 1,
@@ -1732,21 +1791,25 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+.2*k)/8.2)*2.-k,0.,k):vec4(((g
           if (esp) r = 2 * K.yh - r;
           return 1 - (r / K.H) * 2;
         },
-        m = /^morro-1/.test(q.nome)
-          ? 0.62
-          : /^morro0/.test(q.nome)
-            ? 0.42
-            : /^morro1/.test(q.nome)
-              ? 0.26
-              : /M?0_/.test(q.nome)
-                ? 0.3
-                : nv
-                  ? 0.12
-                  : 0.1;
+        m =
+          q.nev != null
+            ? q.nev
+            : /^morro-1/.test(q.nome)
+              ? 0.62
+              : /^morro0/.test(q.nome)
+                ? 0.42
+                : /^morro1/.test(q.nome)
+                  ? 0.26
+                  : /M?0_/.test(q.nome)
+                    ? 0.3
+                    : nv
+                      ? 0.12
+                      : 0.1;
       tx3(u, 'c', 2, f.C);
       gl.uniform3fv(u('nev'), nv ? c1 : c2.map((v, i) => v * 0.6 + c1[i] * 0.4));
       gl.uniform1f(u('k'), m);
-      gl.uniform4f(u('rp'), px(f.x0), py(f.y0 + f.H0), px(f.x0 + f.W0), py(f.y0));
+      gl.uniform1f(u('alf'), q.alf ?? 1);
+      gl.uniform4f(u('rp'), px(f.x0 + dx), py(f.y0 + f.H0), px(f.x0 + f.W0 + dx), py(f.y0));
       quad();
     }
     gl.disable(gl.BLEND);
@@ -1754,7 +1817,8 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+.2*k)/8.2)*2.-k,0.,k):vec4(((g
     u = usa3('plano');
     comuns(u, esp, w, h, 1);
     gl.uniformMatrix4fv(u('M'), false, M);
-    const L = LUGAR[S.sc],
+    if (G.pista) return pista3(M, w, h, ce, n, c1, c2);
+    const L = LUGAR[CENA()],
       x0 = K.cx - 16,
       poe = (a) => {
         gl.uniform4f(u('ma'), a[1], a[2], a[3], 1.5);
@@ -1803,15 +1867,119 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+.2*k)/8.2)*2.-k,0.,k):vec4(((g
     }
     for (const p of ce.pisos) if (p.z1 > 2.7) pisa(p);
   }
+  // estrada: água embaixo, depois as fitas de chão, do horizonte até a câmera
+  function pista3(M, w, h, ce, n, c1, c2) {
+    const p = G.pista,
+      nev = c2.map((v, i) => v * 0.6 + c1[i] * 0.4),
+      xa = K.cx - 30,
+      n4 = 96;
+    let u = usa3('plano');
+    if (p.agua.length) {
+      gl.uniform1f(u('hb'), 0);
+      gl.uniform1f(u('alto'), 99);
+      gl.uniform1f(u('larg'), 1e4);
+      gl.uniform1f(u('umid'), 0);
+      gl.uniform3f(u('ct'), 1, 1, 1);
+      gl.uniform1f(u('temE'), 0);
+      gl.uniform1f(u('temD'), 0);
+      gl.uniform4f(u('ov'), 0, 0, 0, 0);
+      gl.uniform1f(u('tt'), T % 600);
+      gl.uniform1f(u('agua'), 0.9);
+      tx3(u, 'A', 2, material('cimento').t);
+      tx3(u, 'B', 3, material('cimento').t);
+      tx3(u, 'D', 4, material('cimento').t);
+      tx3(u, 'E', 5, material('cimento').t);
+      gl.uniform4f(u('ma'), 2, 1, 1, 1);
+      gl.bindVertexArray(base.quad);
+      for (const a of p.agua) {
+        gl.uniform3fv(u('ca'), hexL(a.cor));
+        gl.uniform1i(u('tipo'), 4);
+        gl.uniform3f(u('o'), a.x0 / UN, a.y, a.z0);
+        gl.uniform3f(u('u'), (a.x1 - a.x0) / UN, 0, 0);
+        gl.uniform3f(u('v'), 0, 0, a.z1 - a.z0);
+        quad();
+      }
+      gl.uniform1f(u('agua'), 0);
+    }
+    u = usa3('pista');
+    comuns(u, 0, w, h, 1);
+    gl.uniformMatrix4fv(u('M'), false, M);
+    const al = new Float32Array(n4),
+      av = new Float32Array(n4);
+    for (let i = 0; i < n4; i++) {
+      const x = (xa + (i * 60) / 95) * UN;
+      al[i] = p.h(x);
+      av[i] = p.hv(x);
+    }
+    gl.uniform4fv(u('al'), al);
+    gl.uniform4fv(u('av'), av);
+    tx3(u, 'A', 2, material('asfalto').t);
+    tx3(u, 'B', 3, material('grama').t);
+    const f = ce.chao.f;
+    gl.uniform1f(u('temD'), f && f.C ? 1 : 0);
+    tx3(u, 'D', 4, f && f.C ? f.C : material('reboco').t);
+    if (f && f.C) gl.uniform4f(u('cr'), f.x0, f.y0, f.W0, f.H0);
+    gl.uniform3fv(u('vg'), hexL(p.vg));
+    gl.uniform3fv(u('pc'), hexL(p.pc || '#8a8a88'));
+    gl.uniform3fv(u('asf'), hexL('#5a5d66'));
+    gl.uniform3fv(u('nev'), nev);
+    gl.uniform4f(u('dz'), p.d0, p.dk, p.ox, 0);
+    gl.uniform4f(u('tun'), p.tun ? p.tun[0] : 0, p.tun ? p.tun[1] : 0, p.tun ? 1 : 0, p.breu || 0);
+    gl.uniform4f(u('pt'), ...(p.patio || [0, 1]), p.patio ? 1 : 0, 0);
+    gl.uniform1f(u('umid'), chuva() && !p.breu ? 1 : 0);
+    gl.uniform1f(u('areia'), p.areia || 0);
+    gl.uniform1f(u('noi'), n);
+    gl.uniform1f(u('nvo'), p.nevoa || 0);
+    gl.uniform1i(u('tipo'), 0);
+    gl.bindVertexArray(base.fita);
+    const fita = (z0, z1, q0, q1, road, lg = 30) => {
+        gl.uniform4f(u('fx'), K.cx - lg, K.cx + lg, z0, z1);
+        gl.uniform3f(u('ax'), xa, 95 / 60, road);
+        gl.uniform4f(u('qd'), q0, q1, 0, 0);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 192);
+      },
+      { za, zb } = p,
+      zf = p.zmar ?? -170,
+      cam3 = K.zc - 0.4;
+    if (zf < -40) fita(zf, -40, 0, 0.1, 0, 160);
+    if (zf < -14) fita(Math.max(zf, -40), -14, 0.1, 0.55, 0, 70);
+    if (za > -14) fita(Math.max(zf, -14), za, 0.55, 1, 0);
+    fita(zb, cam3, 1, 1, 0);
+    fita(za, zb, 1, 1, 1);
+    if (p.ponte) {
+      // a beirada de concreto da ponte, vista de frente
+      gl.uniform1i(u('tipo'), 1);
+      const a = Math.max(p.ponte[0] / UN, K.cx - 30),
+        b = Math.min(p.ponte[1] / UN, K.cx + 30);
+      if (a < b) {
+        gl.uniform4f(u('fx'), a, b, zb, zb);
+        gl.uniform3f(u('ax'), xa, 95 / 60, 1);
+        gl.uniform4f(u('qd'), 0, 0, 0, 0.62);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 192);
+      }
+    }
+    gl.bindVertexArray(base.quad);
+  }
   const clareia = (k) => {
     const v = hex(k).map((q) => Math.round((q * 0.55 + 0.42) * 255));
     return '#' + v.map((q) => q.toString(16).padStart(2, '0')).join('');
   };
   // retângulo da folha em metros: x0, y0 (embaixo), x1, y1
   const ret = (q) => {
+    if (q.pronta) {
+      const f = q.f,
+        e = q.esc || 1,
+        b = (FL - q.y) / UN;
+      return [
+        (q.x + f.x0 * e) / UN,
+        b + ((FL - f.y0 - f.H0) * e) / UN,
+        (q.x + (f.x0 + f.W0) * e) / UN,
+        b + ((FL - f.y0) * e) / UN,
+      ];
+    }
     const f = q.f,
       // quem está na rua pisa um degrau abaixo da calçada
-      yr = (q.eh && q.y >= FL - 16 ? q.y : FL) - (!SALA() && !LUGAR[S.sc].plano && q.eh && q.z > 2.6 ? 0.14 * UN : 0);
+      yr = (q.eh && q.y >= FL - 16 ? q.y : FL) - (!SALA() && !LUGAR[CENA()].plano && q.eh && q.z > 2.6 ? 0.14 * UN : 0);
     if (q.nome == 'carro') {
       const e = 0.86,
         l = (v) => (q.x + (v - q.x) * e) / UN,
@@ -1843,12 +2011,21 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+.2*k)/8.2)*2.-k,0.,k):vec4(((g
       if (q.eh) {
         gl.uniform1f(u('zf'), q.z);
         // ônibus e carro na frente dele ficam translúcidos: ninguém perde o Téo de vista
-        const tapa = q.nome == 'carro' && !P.r && q.rt[0] < S.x / UN + 0.5 && q.rt[2] > S.x / UN - 0.5;
+        const hx3 = (CENA() == 'estrada' ? V.x : S.x) / UN,
+          tapa =
+            (q.nome == 'carro' || q.tapa) &&
+            q.z > K.fx &&
+            (!P.r || CENA() == 'estrada') &&
+            q.rt[0] < hx3 + 0.5 &&
+            q.rt[2] > hx3 - 0.5;
         q.f.vej = (q.f.vej ?? 1) + ((tapa ? 0.32 : 1) - (q.f.vej ?? 1)) * 0.12;
         gl.uniform1f(u('vej'), q.f.vej);
+        gl.uniform4f(u('gi'), (q.x || 0) / UN, (FL - (q.pronta ? q.y : FL)) / UN, q.gira || 0, q.inc || 0);
       }
       if (!q.eh) {
         tx3(u, 'Pf', 3, q.f.P);
+        gl.uniform1f(u('chz'), q.gh || 0);
+        gl.uniform2f(u('ic'), (q.xm ?? q.x ?? 0) / UN, q.pronta ? q.inc || 0 : 0);
         gl.uniform1f(u('zf'), q.zf);
         gl.uniform1f(u('D'), q.d);
         gl.uniform1f(u('parede'), q.pe || q.tp == 'lamp' ? 0 : 1);
@@ -1870,6 +2047,8 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+.2*k)/8.2)*2.-k,0.,k):vec4(((g
     gl.blendFunc(gl.ONE, gl.ONE);
     gl.bindVertexArray(base.quad);
     gl.uniform1f(u('cx3'), K.cx);
+    gl.uniform2fv(u('smz'), SMZ());
+    const PT = !!G.pista;
     for (const pl of [0, 1]) {
       const a = pl ? base.sp : base.sc;
       gl.bindFramebuffer(gl.FRAMEBUFFER, a.f);
@@ -1877,29 +2056,32 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+.2*k)/8.2)*2.-k,0.,k):vec4(((g
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.uniform1f(u('pl'), pl);
+      if (pl && PT) continue; // na estrada não há parede para receber sombra
       for (const q of ordem) {
-        if (!q.f || !q.f.C || q.tp == 'janela' || q.longe || q.tp == 'predio') continue;
+        if (!q.f || !q.f.C || q.tp == 'janela' || q.longe || q.tp == 'predio' || q.semS) continue;
+        const gh = q.gh || 0,
+          rt = gh ? [q.rt[0], q.rt[1] - gh, q.rt[2], q.rt[3] - gh] : q.rt;
         const pe = q.eh || q.pe,
           zm = q.eh ? q.z : q.zf - q.d * 0.5;
         tx3(u, 'c', 2, q.f.C);
-        gl.uniform4fv(u('rt'), q.rt);
+        gl.uniform4fv(u('rt'), rt);
         if (pe || q.tp == 'lamp' || pl) {
           gl.uniform1f(u('forca'), 1);
           CL.som3.forEach((l, i) => {
             if (!l || (q.tp == 'lamp' && Math.abs(l[0] - (q.x || 0) / UN) < 0.4)) return;
             // colada na lâmpada, a sombra explode
-            if (Math.hypot((q.rt[0] + q.rt[2]) / 2 - l[0], zm - l[2]) < 0.16 && q.rt[3] > l[1] - 0.3) return;
+            if (Math.hypot((rt[0] + rt[2]) / 2 - l[0], zm - l[2]) < 0.16 && rt[3] > l[1] - 0.3) return;
             if (pl && l[2] - zm < 0.1) return;
             gl.uniform1f(u('tp'), i);
             gl.uniform3fv(u('L'), l);
             for (const z of q.eh || q.d < 0.2 ? [zm] : [q.zf, q.zf - q.d]) {
-              gl.uniform1f(u('zf'), Math.max(0.01, z));
+              gl.uniform1f(u('zf'), Math.max(PT ? -30 : 0.01, z));
               quad();
             }
           });
         }
         gl.uniform1f(u('tp'), 3);
-        if (!pl && pe && q.rt[1] < 0.12) {
+        if (!pl && pe && rt[1] < 0.12) {
           gl.uniform1f(u('forca'), q.eh ? 0.8 : 0.9);
           gl.uniform1f(u('zf'), q.eh ? q.z : q.zf - q.d / 2);
           gl.uniform3f(u('L'), q.eh ? 0.22 : q.d / 2 + 0.14, 0, 0);
@@ -1979,7 +2161,8 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+.2*k)/8.2)*2.-k,0.,k):vec4(((g
     NK = nightK(S.t);
     const ce = monta(),
       FO = !SALA(),
-      E = cl(KZ * K.d * 0.96, 1.4, 3),
+      // na estrada a lente abre com a velocidade: a nitidez das peças fica fixa, para não refazer tudo
+      E = cl((G.pista && CENA() == 'estrada' ? sk * 0.85 : KZ) * K.d * 0.96, 1.4, 3),
       nk = nightK(S.t);
     if (!ce.sala && !FO) return false;
     const sc = S.sc + ':',
@@ -1992,6 +2175,7 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+.2*k)/8.2)*2.-k,0.,k):vec4(((g
       conta[n] = (conta[n] || 0) + 1;
       folha(q, sc + n + '#' + conta[n], E, nk);
     });
+    for (const q of ce.cartas) folha(q, 'K' + q.ch, E * (q.nit || 1), nk);
     const ch = ce.chao;
     if (ch.ops.length) {
       const l = ch.ops.filter((o) => !sombra2d(o));
@@ -2000,12 +2184,13 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+.2*k)/8.2)*2.-k,0.,k):vec4(((g
         ch.d = 0.1;
         ch.tp = 'bicho';
         for (const o of l) junta(ch.bb, o.bb);
-        ch.bb = [
-          Math.max(ch.bb[0], FO ? cam - vw * 0.3 : 0),
-          Math.max(ch.bb[1], FL - 6),
-          Math.min(ch.bb[2], FO ? cam + vw * 1.3 : ce.sala.larg),
-          Math.min(ch.bb[3], FL + (FO ? 170 : 76)),
-        ];
+        if (!G.pista)
+          ch.bb = [
+            Math.max(ch.bb[0], FO ? cam - vw * 0.3 : 0),
+            Math.max(ch.bb[1], FL - 6),
+            Math.min(ch.bb[2], FO ? cam + vw * 1.3 : ce.sala.larg),
+            Math.min(ch.bb[3], FL + (FO ? 170 : 76)),
+          ];
         folha(ch, sc + 'chao', E, 0);
       }
     }
@@ -2018,7 +2203,7 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+.2*k)/8.2)*2.-k,0.,k):vec4(((g
         : folha(Object.assign(q, { d: 0.1 }), sc + 'b' + n + conta[n], E, 0);
     }
     if (qdr % 120 == 0) limpa();
-    const ordem = [...ce.itens, ...ce.gente].filter((q) => q.f && q.f.C);
+    const ordem = [...ce.itens, ...ce.gente, ...ce.cartas].filter((q) => q.f && q.f.C);
     for (const q of ordem) {
       q.rt = ret(q);
       q.longe = q.tp == 'longe' || q.tp == 'nuvem';
@@ -2057,6 +2242,7 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+.2*k)/8.2)*2.-k,0.,k):vec4(((g
     larga = v ? d : 0;
   };
   let jyVe = null,
+    piVe = false,
     ui = false;
   const NOME = {
     home: 'Em casa',
@@ -2074,6 +2260,7 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+.2*k)/8.2)*2.-k,0.,k):vec4(((g
     praca: 'Centro',
     feira: 'Feira livre',
     parada: 'Beira da estrada',
+    estrada: 'Na estrada',
     mirante: 'Mirante',
     praia: 'Praia',
     avenida: 'Av. Rei Pelé',
@@ -2122,6 +2309,17 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+.2*k)/8.2)*2.-k,0.,k):vec4(((g
       const e = K.F / (K.zc - z);
       return [cam + (K.W * K.sx + e * (x / UN - K.cx)) / KZ, (K.yh - e * ((ch - y) / UN - OLHO) - KY) / KZ];
     },
+    // onde um ponto a uma distância z aparece, nas medidas do desenho (para o que vai no papel de cima)
+    tela(x, y, z) {
+      const e = K.F / (K.zc - z);
+      return [
+        cam + (K.W * K.sx + e * (x / UN - K.cx)) / KZ,
+        (K.yh - e * ((FL - y) / UN - OLHO) - KY) / KZ,
+        e / (KZ * UN),
+      ];
+    },
+    // quanto de rua cabe na tela a essa distância, para cada lado do centro
+    meia: (z) => (K.F ? ((K.W / 2 / K.F) * (K.zc - z) + 0.4) * UN : vw),
     LUGAR,
     get on() {
       return on;
@@ -2130,9 +2328,11 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+.2*k)/8.2)*2.-k,0.,k):vec4(((g
     abre() {
       // o painel novo vale para o passeio inteiro; a cena em 3D, para os lugares que já foram montados
       const naTV = typeof TV == 'undefined' || TV || TX, // o modo TV carrega por último
-        pode = !naTV && !C3.on && C3.quer && !falhou && !naPista() && !D && !E && prepara(),
+        pode = !naTV && !C3.on && C3.quer && !falhou && !D && !E && prepara(),
         u = pode && mode != 'title',
-        v = pode && !!LUGAR[S.sc];
+        v = pode && !!LUGAR[CENA()],
+        pi = u && naPista();
+      if (pi != piVe) $('game').classList.toggle('pista', (piVe = pi));
       if (u != ui || (u && !C3.on && $('c3ui').hidden)) {
         ui = u;
         $('game').classList.toggle('m3', ui);
@@ -2153,14 +2353,14 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+.2*k)/8.2)*2.-k,0.,k):vec4(((g
         } else if (base) limpa(1);
       }
       if (ui) {
-        C3.topo(NOME[S.sc] || '');
-        const jy = mode == 'walk' && !MENU;
+        C3.topo(NOME[CENA()] || '');
+        const jy = mode == 'walk' && !MENU && !pi;
         if (jy != jyVe) $('c3jy').hidden = !(jyVe = jy);
       }
       if (!on) return false;
       G.zera();
       NK = nightK(S.t);
-      G.dens = cl(KZ * Math.min(q3, devicePixelRatio || 1) * 0.96, 1.4, 3);
+      G.dens = cl((CENA() == 'estrada' ? sk * 0.85 : KZ) * Math.min(q3, devicePixelRatio || 1) * 0.96, 1.4, 3);
       R.liso = true;
       c = G;
       folga(1);
@@ -2215,6 +2415,68 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+.2*k)/8.2)*2.-k,0.,k):vec4(((g
     lua: (x, y) => (G.astro = [x, y, 0.78]),
     // luz sem lâmpada desenhada: (x, y) do desenho, alcance, cor, força e distância da parede
     luz: (x, y, r, cor, a, z) => G.luzes.push({ x: x + G.m[4], y, r, cor, a, z, so: 1 }),
+    brilho: (x, y, r, cor, a, z) => G.luzes.push({ x: x + G.m[4], y, r, cor, a, z }),
+    pista: (o) => (G.pista = o),
+    cru(f) {
+      G.cru = 1;
+      try {
+        f();
+      } finally {
+        G.cru = 0;
+      }
+    },
+    /* carta: peça desenhada uma vez na origem (0, FL) e reaproveitada em qualquer lugar.
+       ch: chave do desenho; x, y: onde pisa; z: distância; tp: 'bicho' (chapa com volume), 'peca' (com espessura) ou 'longe' */
+    carta(o, f) {
+      let g = o.vivo ? null : GUARDA.get(o.ch);
+      if (!g) {
+        const v = [G.m, G.st, G.grupo, G.luzes, G.pilha, G.lista];
+        G.m = [1, 0, 0, 1, 0, 0];
+        G.st = NADA;
+        G.pilha = [];
+        G.luzes = [];
+        G.lista = [];
+        G.grupo = { ops: [] };
+        try {
+          M3.cru(f);
+        } finally {
+          const bb = [1e9, 1e9, -1e9, -1e9],
+            ops = G.grupo.ops.filter((q) => !sombra2d(q));
+          for (const q of ops) junta(bb, q.bb);
+          if (o.tp == 'longe') bb[3] = Math.min(bb[3], o.lin + 40);
+          if (o.corta) ((bb[0] = Math.max(bb[0], o.corta[0])), (bb[2] = Math.min(bb[2], o.corta[1])));
+          g = { ops, bb, luz: G.luzes };
+          [G.m, G.st, G.grupo, G.luzes, G.pilha, G.lista] = v;
+        }
+        if (!o.vivo) {
+          if (GUARDA.size > 420) for (const [k, q] of GUARDA) if (q.u < qdr - 600) GUARDA.delete(k);
+          GUARDA.set(o.ch, g);
+        }
+      }
+      g.u = qdr;
+      const e = o.esc || 1,
+        x = o.x + (o.tp == 'longe' ? 0 : G.m[4]),
+        y = o.y ?? FL;
+      for (const l of g.luz)
+        if (!l.jan)
+          G.luzes.push({ ...l, x: x + l.x * e, y: y + (l.y - FL) * e, r: l.r * e, z: l.z ?? o.z + 0.3, g: null });
+      if (!g.ops.length || !(g.bb[2] > g.bb[0] && g.bb[3] > g.bb[1])) return;
+      const eh = o.tp == 'bicho';
+      G.cartas.push({
+        d: 0.1,
+        ...o,
+        x,
+        y,
+        ops: g.ops,
+        bb: g.bb,
+        pronta: 1,
+        eh,
+        zf: o.z,
+        n: 0,
+        k: o.k,
+        nome: o.nome || o.ch,
+      });
+    },
     grupo: (o, f) => comGrupo({ tp: 'fixa', sol: 1, pe: 0, ...o }, f),
     // refletor: um facho colorido de (x, y) até (xb, yb), a luz dele em quem está embaixo e nada mais
     facho(x, y, xb, yb, meia, cor, k, z, zb) {

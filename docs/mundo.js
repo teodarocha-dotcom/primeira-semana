@@ -166,7 +166,7 @@ function moto(g, x, y, f = 1, roll = 0, on = 0, lean = 0) {
   R(g, 24, -54, 7, 6, 2, '#fff6d8');
   if (!on) Ln(g, 2.6, '#30343a', -8, -15, -13, -1);
   g.restore();
-  if (on > 1 || (on && nightK(S.t) > 0.2)) {
+  if (!g.eh3 && (on > 1 || (on && nightK(S.t) > 0.2))) {
     // on = 2 força o farol aceso, como dentro do túnel
     const n = on > 1 ? Math.max(0.85, nightK(S.t)) : nightK(S.t);
     // facho do farol: forte perto da lanterna, sumindo aos poucos
@@ -3718,7 +3718,10 @@ const SC = {
           moita(122, 44, 24, n, '#f2a0b8', 4);
         });
       for (let i = Math.floor((L - 200) / 300); i * 300 < L + V + 300; i++) {
-        const x = i * 300 + 205,
+        // o quarto poste fica antes do CAPS, longe da porta
+        const px = (k) => k * 300 + 205 - (k == 3 ? 108 : 0),
+          x = px(i),
+          x2 = px(i + 1),
           wc = mix('#3a3340', '#0f2a33', n);
         // na frente da Matriz a fiação é enterrada: nada de poste cortando a igreja
         const tem = (q) => q < RUA.parque - 60 && Math.abs(q - RUA.ponte) >= 250 && Math.abs(q - RUA.matriz) >= 200;
@@ -3726,12 +3729,12 @@ const SC = {
         R(c, x - 2.6, FL - 60, 5.2, c.eh3 ? 63 : 58, [1, 1, 0, 0], wc);
         Ln(c, 4, wc, x, FL - 40, x, FL - 212);
         Ln(c, 3, wc, x - 16, FL - 203, x + 16, FL - 203);
-        for (let k = 0; k < (tem(x + 300) ? 3 : 0); k++) {
+        for (let k = 0; k < (tem(x2) ? 3 : 0); k++) {
           c.strokeStyle = wc + 'aa';
           c.lineWidth = 1.1;
           c.beginPath();
           c.moveTo(x - 14 + k * 14, FL - 205);
-          c.quadraticCurveTo(x + 150 - 14 + k * 14, FL - 186 + k * 5, x + 300 - 14 + k * 14, FL - 205);
+          c.quadraticCurveTo((x + x2) / 2 - 14 + k * 14, FL - 186 + k * 5, x2 - 14 + k * 14, FL - 205);
           c.stroke();
         }
         if (i % 2) R(c, x - 6, FL - 190, 12, 18, 3, mix('#8d949c', '#23424c', n));
