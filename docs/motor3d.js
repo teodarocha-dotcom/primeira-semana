@@ -404,12 +404,12 @@ const M3 = (() => {
       banqueta: [1.42, 0.34],
       plant: [0.62, 0.4],
       violao: [0.4, 0.12],
-      poste: [1.12, 0.09],
-      orelhao: [0.9, 0.4],
+      // fincados no chão (1): ninguém que passa os empurra para a frente
+      poste: [1.12, 0.09, 1],
+      orelhao: [0.9, 0.4, 1],
       bancoPraca: [1.0, 0.42],
-      floreira: [0.9, 0.4],
-      lampiao: [1.1, 0.1],
-      lanternaJardim: [0.9, 0.12],
+      lampiao: [1.1, 0.1, 1],
+      lanternaJardim: [0.9, 0.12, 1],
       fonte: [1.1, 0.9],
       coreto: [1.2, 1.0],
       barraca: [1.0, 0.8],
@@ -479,28 +479,6 @@ const M3 = (() => {
     troca('calcadaoChao', () => {
       // calçadão de parede a parede; dali em diante, a avenida com calçada e rua
       G.pisos.push({ x: -600, w: CALC.av + 600, z0: -3, z1: 9, liso: 1, m: ['mosaico', 1.6, 0.9, 0.8, '#cbb799'] });
-      comGrupo({ tp: 'chao' }, () => {
-        for (let i = Math.floor((cam - 80) / 46); i * 46 < Math.min(cam + vw + 80, CALC.av - 20); i++)
-          for (const [d, e] of [
-            [20, 1],
-            [96, 1.7],
-          ])
-            Pt(c, '#a8452f', [
-              'M',
-              i * 46 + 23,
-              FL + d,
-              'L',
-              i * 46 + 35,
-              FL + d + 13 * e,
-              'L',
-              i * 46 + 23,
-              FL + d + 26 * e,
-              'L',
-              i * 46 + 11,
-              FL + d + 13 * e,
-              'Z',
-            ]);
-      });
     });
     troca('vitral', (v, a) => {
       const cs = a[4],
@@ -655,7 +633,9 @@ const M3 = (() => {
     });
     troca('tapete', (v, a) => comGrupo({ tp: 'chao' }, () => v(...a)));
     for (const n in PECAS)
-      troca(n, (v, a) => comGrupo({ tp: 'movel', nome: n, zf: PECAS[n][0], d: PECAS[n][1] }, () => v(...a)));
+      troca(n, (v, a) =>
+        comGrupo({ tp: 'movel', nome: n, zf: PECAS[n][0], d: PECAS[n][1], sol: PECAS[n][2] }, () => v(...a)),
+      );
     for (const n of BICHOS)
       troca(n, (v, a) => {
         const pl = typeof a[0] == 'number',
@@ -999,7 +979,8 @@ const M3 = (() => {
               q.zf = Math.max(q.zf, o.zf + q.d);
         if (q.pe && q.pe != 2 && !q.sol)
           for (const o of antes) {
-            if (o.eh && o.n < q.n && cruza(o.bb, q.bb, -5)) q.zf = Math.max(q.zf, o.z + 0.1 + Math.min(q.d, 0.3));
+            if (o.eh && o.n < q.n && o.z < q.zf + 1.3 && cruza(o.bb, q.bb, -5))
+              q.zf = Math.max(q.zf, o.z + 0.1 + Math.min(q.d, 0.3));
           }
       }
       if (q.tp == 'predio')

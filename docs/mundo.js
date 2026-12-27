@@ -2000,6 +2000,94 @@ function coreto(x, n, fase) {
 }
 // pombos da praça: ciscam no chão e levantam voo quando alguém chega perto
 const POMBO = { k: 0, T: 0 };
+// no visual novo cada pombo é um bicho em pé: cisca, dá uns passinhos e bate asa
+function pombo3(x0, i, e) {
+  const f = i % 2 ? 1 : -1,
+    esc = i % 3 != 0,
+    x = x0 - 46 + i * 19 + Math.sin(T * 0.6 + i * 2) * 5 + f * e * (40 + i * 16),
+    voa = e > 0.02,
+    bica = !voa && Math.sin(T * 2.2 + i * 1.3) > 0.55,
+    pose = voa ? 'v' + (Math.floor(T * 12 + i) % 3) : bica ? 'b' : 'p';
+  M3.carta(
+    {
+      ch: `pombo${+esc}${f}${pose}`,
+      tp: 'bicho',
+      nome: 'pombo',
+      x,
+      y: FL - e * (150 + i * 26),
+      z: 2.1 + (i % 3) * 0.22,
+      esc: 1.15,
+    },
+    () => {
+      const [co, es, pe] = esc ? ['#9aa5b1', '#737e8b', '#4f7f78'] : ['#7f8a97', '#5c6672', '#6b5a8a'],
+        hx = f * (bica ? 8.4 : 6),
+        hy = FL - (bica ? 3.6 : 12.4);
+      if (!voa)
+        for (const k of [-1.4, 1.6]) Ln(c, 0.9, '#d9694a', k * f, FL - 4, k * f, FL - 0.4, k * f + f * 1.6, FL - 0.4);
+      Pt(c, es, ['M', -f * 4, FL - 8, 'L', -f * 12, FL - 5.4, 'L', -f * 11, FL - 3.6, 'L', -f * 3, FL - 4.4, 'Z']);
+      O(c, 0, FL - 6.4, 6, co, 3.9);
+      Pt(c, pe, [
+        'M',
+        f * 1.5,
+        FL - 9.6,
+        'Q',
+        f * 4,
+        FL - 13,
+        hx - f * 1.4,
+        hy - 1.4,
+        'L',
+        hx + f * 0.8,
+        hy + 1.8,
+        'Q',
+        f * 6.4,
+        FL - 7,
+        f * 4.6,
+        FL - 4.6,
+        'Z',
+      ]);
+      O(c, hx, hy, 2.5, es);
+      O(c, hx + f * 0.8, hy - 0.5, 0.7, '#1c1a22');
+      Pt(c, '#e8a04a', ['M', hx + f * 2.1, hy - 0.8, 'L', hx + f * 5, hy + 0.5, 'L', hx + f * 2, hy + 0.9, 'Z']);
+      if (voa) {
+        const a = [-10, -1, 7][+pose[1]];
+        Pt(c, es, [
+          'M',
+          -f * 4,
+          FL - 8,
+          'Q',
+          -f * 3,
+          FL - 9 + a,
+          f * 2,
+          FL - 10 + a * 1.5,
+          'Q',
+          f * 5,
+          FL - 9 + a * 0.4,
+          f * 4,
+          FL - 7.4,
+          'Z',
+        ]);
+      } else {
+        Pt(c, es, [
+          'M',
+          f * 2.6,
+          FL - 9,
+          'Q',
+          -f * 3,
+          FL - 11,
+          -f * 8,
+          FL - 5.4,
+          'Q',
+          -f * 2,
+          FL - 4,
+          f * 2.6,
+          FL - 5.6,
+          'Z',
+        ]);
+        Ln(c, 0.8, '#4a535e', -f * 1.4, FL - 8, -f * 3.4, FL - 5.2);
+      }
+    },
+  );
+}
 function pombos(x0, n) {
   // com pipoca na mão ninguém voa: eles vêm é fazer roda
   const milho = P.mao && P.mao.k == 'pipoca' && Math.abs(S.x - x0) < 110,
@@ -2016,6 +2104,10 @@ function pombos(x0, n) {
     cz = mix('#8b96a3', '#2a4a55', n),
     cz2 = mix('#6f7a88', '#203e48', n);
   for (let i = 0; i < 6; i++) {
+    if (c.eh3) {
+      pombo3(x0, i, e);
+      continue;
+    }
     const f = i % 2 ? 1 : -1,
       bx = x0 - 46 + i * 19 + Math.sin(T * 0.6 + i * 2) * 5 + f * e * (40 + i * 16),
       by = FL + 2 + (i % 3) * 3 - e * (150 + i * 26) - (e > 0 ? 0 : Math.max(0, Math.sin(T * 5 + i * 1.7)) * 1.6),
@@ -3371,6 +3463,17 @@ function predioMural(n, y0) {
 }
 // floreira do calçadão, na frente de quem passa
 function floreira(x, n) {
+  if (c.eh3)
+    return noChao('floreira' + x, 3.1, 0.4, () => {
+      // vaso de barro com friso, e a moita transbordando da boca
+      c.save();
+      c.translate(0, -19);
+      moita(x - 22, 44, 23, n, '#e0568a', 7);
+      c.restore();
+      Pt(c, '#b98a63', ['M', x - 21, FL - 21, 'L', x + 21, FL - 21, 'L', x + 17, FL, 'L', x - 17, FL, 'Z']);
+      R(c, x - 23, FL - 25, 46, 6, 1.6, '#cfa27a');
+      R(c, x - 18.6, FL - 12, 37.2, 1.6, 0, '#a5764f');
+    });
   O(c, x, FL + 59, 32, '#1a10202e', 4);
   c.save();
   c.translate(0, 38);
@@ -3449,19 +3552,6 @@ function calcadaoChao(n, L, V) {
     }
   }
   c.stroke();
-  c.fillStyle = mix('#b5523a', '#3a2c34', n * 0.7);
-  for (let i = Math.floor(L / 46) - 1; i * 46 < L + w + 46; i++) {
-    const x = i * 46 + 23;
-    c.beginPath();
-    c.moveTo(x, y + 30);
-    c.lineTo(x + 12, y + 38);
-    c.lineTo(x, y + 46);
-    c.lineTo(x - 12, y + 38);
-    c.fill();
-  }
-  c.fillStyle = mix('#8f897c', '#2b4850', n * 0.8) + '99';
-  c.fillRect(L, y + 27, w, 1.5);
-  c.fillRect(L, y + 47.5, w, 1.5);
   c.restore();
 }
 // chão da avenida e da praça: calçada de bloquete, meio-fio caiado e as vagas pintadas no asfalto
@@ -3583,7 +3673,19 @@ function pracaOdilon(n, L, V) {
   if (vis(1150, 90)) {
     ipe(1150, 1.12, n);
     caiado(1150, n);
-    for (let i = 0; i < 9; i++) O(c, 1112 + ((i * 29) % 80), FL + 2 + (i % 3) * 4, 1.8, mix('#f6c62e', '#5a5a2a', n));
+    // flores caídas em volta do pé, cada uma de um jeito
+    for (let i = 0; i < 22; i++) {
+      const a = sorte(i, 5) * 6.28,
+        r = Math.sqrt(sorte(i, 9));
+      O(
+        c,
+        1150 + Math.cos(a) * r * 58,
+        FL + 7 + Math.sin(a) * r * 9,
+        1 + sorte(i, 3) * 0.9,
+        mix(i % 3 ? '#f6c62e' : '#e0a81e', '#5a5a2a', n),
+        0.9,
+      );
+    }
   }
   for (const [x, s] of [
     [236, 1],
@@ -5515,7 +5617,7 @@ const SC = {
       c.fillStyle = grad(FL - 8, FL + 6, '#1a102055', '#1a102000');
       c.fillRect(L, FL - 8, V, 14);
       c.fillStyle = '#ffffff66';
-      for (let i = Math.floor(L / 60); i * 60 < L + V; i++) c.fillRect(i * 60, FL + 62, 30, 4);
+      if (!c.eh3) for (let i = Math.floor(L / 60); i * 60 < L + V; i++) c.fillRect(i * 60, FL + 62, 30, 4);
       // bandeirinhas de ponta a ponta
       const cs = ['#d8432f', '#f6b93b', '#0f6b68', '#fff6e6', '#c2417a', '#3c6fb0'];
       for (let k = -1; k < 5; k++) {

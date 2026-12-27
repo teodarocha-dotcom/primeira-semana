@@ -5,6 +5,7 @@ const NITIDO = (() => {
   // amplia sem borrar: curva que respeita as bordas, realce preso às cores vizinhas (sem auréola)
   const FRAG = `#version 300 es
 precision highp float;in vec2 u;out vec4 o;uniform sampler2D c;uniform vec2 px;uniform float k;
+float lu(vec3 v){return dot(v,vec3(.3,.59,.11));}
 void main(){vec2 s=u/px-.5,f=fract(s),b=(floor(s)+.5)*px;
 vec2 w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),wm=w1+w2,p0=b-px,p3=b+2.*px,pm=b+px*w2/wm;
 vec3 n=texture(c,vec2(pm.x,p0.y)).rgb,l=texture(c,vec2(p0.x,pm.y)).rgb,m=texture(c,pm).rgb,r=texture(c,vec2(p3.x,pm.y)).rgb,t=texture(c,vec2(pm.x,p3.y)).rgb;
@@ -14,7 +15,13 @@ vec3 x=texture(c,u+vec2(px.x,0.)).rgb,y=texture(c,u-vec2(px.x,0.)).rgb,z=texture
 vec3 mn=min(min(x,y),min(z,min(w,m))),mx=max(max(x,y),max(z,max(w,m)));
 // realça menos onde já há muito contraste, e quase nada no liso, para não acender o grão
 vec3 g=mx-mn;float d=max(g.r,max(g.g,g.b)),a=k*smoothstep(.02,.1,d)*(1.-.55*smoothstep(.35,.9,d));
-o=vec4(clamp(v+(v-(x+y+z+w)*.25)*a,mn,mx),1.);}`;
+v=clamp(v+(v-(x+y+z+w)*.25)*a,mn,mx);
+// escadinha no contorno: onde a claridade dá um salto, mistura ao longo da borda, e não através dela
+if(d>.16){vec2 h=px*.5;float A=lu(texture(c,u+vec2(-h.x,h.y)).rgb),B=lu(texture(c,u+h).rgb),C=lu(texture(c,u-h).rgb),D=lu(texture(c,u+vec2(h.x,-h.y)).rgb),M=lu(m);
+vec2 g2=vec2(-(A+B-C-D),A+C-B-D);float rd=max((A+B+C+D)*.03,.008),q2=1./(min(abs(g2.x),abs(g2.y))+rd);vec2 j=clamp(g2*q2,-6.,6.)*px;
+vec3 p1=.5*(texture(c,u-j*.1667).rgb+texture(c,u+j*.1667).rgb),p2=p1*.5+.25*(texture(c,u-j*.5).rgb+texture(c,u+j*.5).rgb);float lp=lu(p2),l0=min(M,min(min(A,B),min(C,D))),l1=max(M,max(max(A,B),max(C,D)));
+vec3 s2=lp<l0||lp>l1?p1:p2;v=mix(v,s2,smoothstep(.16,.36,d)*.85);}
+o=vec4(v,1.);}`;
   const VERT = `#version 300 es
 layout(location=0) in vec2 p;out vec2 u;void main(){u=vec2(p.x+.5,p.y);gl_Position=vec4(p.x*2.,p.y*2.-1.,0.,1.);}`;
   // o passo final de um motor: (textura da cena, tamanho dela) → tela
