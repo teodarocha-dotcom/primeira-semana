@@ -1053,13 +1053,11 @@ const M3 = (() => {
     base = null,
     on = false,
     falhou = false,
-    q3 = 2,
+    q3 = 2, // pontos por pixel com que a cena é pintada (o tamanho entregue é sempre o da tela)
     espelho = 1,
-    med = 16,
-    cont = 0,
-    auto = true,
     leve = 0, // poucas luzes, para celular mais simples
-    antesQ = null;
+    auto = true,
+    regua = null; // quem sobe e desce a qualidade
   const FOL = new Map(), // chave da peça → textura
     rc = document.createElement('canvas'),
     rp = document.createElement('canvas'),
@@ -1305,9 +1303,10 @@ precision highp float;precision highp int;precision highp sampler2D;
       `layout(location=0) in vec2 p;uniform mat4 M;uniform vec3 o,u,v;out vec3 w;void main(){w=o+u*(p.x+.5)+v*p.y;gl_Position=M*vec4(w,1.);}`,
       `in vec3 w;out vec4 o;${COM}uniform sampler2D A,B,D,E;uniform int tipo;uniform vec4 ma,mb;uniform vec3 ca,cb,ct;uniform float hb,alto,larg,temE,temD,umid,agua,tt,refl;uniform vec3 orla,raso;uniform vec4 ov;uniform vec3 cx2;uniform float xad;uniform vec4 cr;${GRADE}${LUZ3}${FIM}
 vec2 GX,GY;vec3 rel(sampler2D t,vec2 u,float k,float z){vec2 e=vec2(1.4/512.),a=GX/z,b=GY/z;float x=textureGrad(t,u+vec2(e.x,0.),a,b).g-textureGrad(t,u-vec2(e.x,0.),a,b).g,y=textureGrad(t,u+vec2(0.,e.y),a,b).g-textureGrad(t,u-vec2(0.,e.y),a,b).g;return normalize(vec3(-vec2(x,y)*k*2.6,1.));}
+vec3 rel1(sampler2D t,vec2 u,float k,float z,float g){float e=2./512.;vec2 a=GX/z,b=GY/z;return normalize(vec3((g-textureGrad(t,u+vec2(e,0.),a,b).g)*k*3.64,(g-textureGrad(t,u+vec2(0.,e),a,b).g)*k*3.64,1.));}
 void main(){bool ch=tipo==1||tipo==4||tipo==6;vec2 q=ch||tipo==2?w.xz:tipo==3?w.zy:w.xy;GX=dFdx(q);GY=dFdy(q);if(esp>.5&&w.y<-.01)discard;if(ov.z>0.){vec2 v=(w.xz-ov.xy)/ov.zw;if(dot(v,v)>1.)discard;}vec3 m,n,b;float br,ao=1.,co=1.;vec3 sh=vec3(0.);
 bool baixo=(tipo==0||tipo==3)&&w.y<hb;
-if(baixo){vec2 u=q/mb.x;m=textureGrad(B,u,GX/mb.x,GY/mb.x).rgb;n=rel(B,u,mb.y,mb.x);b=cb*pow(m.r*2.,mb.w);br=m.b*mb.z;}else{vec2 u=q/ma.x;m=textureGrad(A,u,GX/ma.x,GY/ma.x).rgb;n=rel(A,u,ma.y,ma.x);b=ca*pow(m.r*2.,ma.w);br=m.b*ma.z;}
+if(baixo){vec2 u=q/mb.x;m=textureGrad(B,u,GX/mb.x,GY/mb.x).rgb;n=rel1(B,u,mb.y,mb.x,m.g);b=cb*pow(m.r*2.,mb.w);br=m.b*mb.z;}else{vec2 u=q/ma.x;m=textureGrad(A,u,GX/ma.x,GY/ma.x).rgb;n=rel1(A,u,ma.y,ma.x,m.g);b=ca*pow(m.r*2.,ma.w);br=m.b*ma.z;}
 br=clamp(br,0.,.95);float poc=0.;if(tipo==1&&xad>.01){vec2 k=w.xz/xad,f=abs(fract(k)-.5);if(mod(floor(k.x)+floor(k.y),2.)>.5)b=cx2*pow(m.r*2.,1.5);b*=mix(1.,.55,smoothstep(.485,.5,max(f.x,f.y)));}
 if(tipo==4||tipo==6){float pz=texture(B,w.xz/7.3+.13).b*.6+texture(B,w.xz/2.9).b*.4;poc=smoothstep(mix(.72,.5,umid),mix(.82,.6,umid),pz)*umid;if(tipo==4&&w.z>2.5&&abs(agua)<.5){b=ct;n=normalize(vec3(0.,(w.z-2.57)*5.,1.));br=.35;}
 if(tipo==6){float fx=(1.-smoothstep(.028,.045,abs(w.z-4.35)))*step(fract(w.x/3.4),.5);b=mix(b,vec3(.62,.6,.5)*(.5+m.r),fx*.8);}
@@ -1340,20 +1339,22 @@ float al(vec2 u,float l){return textureLod(c,u,l).a;}
 vec2 fc(vec2 v){float p=textureLod(Pf,v,0.).r;return parede>.5?vec2(D*(1.-p),D):D*.5*vec2(1.-p,1.+p);}
 void main(){vec2 tm=vec2(textureSize(c,0)),u0=uv(w.xy)*tm,gx=dFdx(w.xy),gy=dFdy(w.xy);float l0=max(0.,.5*log2(max(dot(dFdx(u0),dFdx(u0)),dot(dFdy(u0),dFdy(u0)))+1e-6)),l1=max(l0-.5,0.);vec2 d=(w.xy-olho.xy)/(olho.z-zf);
 // o raio entra na peça: passos curtos até cruzar a superfície e depois a conta fina do ponto exato
-vec2 u=uv(w.xy);float t=0.,lo=0.,am=0.;bool ach=false,la=false;vec2 vam=u;
-if(parte<.5||parte>1.5){float dt=length(d*D/vec2(rt.z-rt.x,rt.w-rt.y)*tm);int n=int(clamp(ceil(dt/1.2),3.,30.));bool fr0=false;
+vec2 u=uv(w.xy);float t=0.,lo=0.,am=0.;bool ach=false,la=false,liso=false;vec2 vam=u;
+if(parte<.5||parte>1.5){float dt=length(d*D/vec2(rt.z-rt.x,rt.w-rt.y)*tm);int n=int(clamp(ceil(dt/(1.2*exp2(l0))),3.,esp>.5?8.:30.));bool fr0=false;
+// parede lisa em volta: o encontro do raio sai direto da conta, sem procurar passo a passo
+float lm=log2(max(dt*.5,1.))+.5,pq=textureLod(Pf,u,0.).r,tp=max(.012,.004/D),tq=max(fc(u).x,0.);vec2 vm=uv(w.xy+d*D*.5);if(textureLod(c,vm,lm+1.).a>.992&&abs(textureLod(Pf,vm,lm).r-pq)<tp&&abs(textureLod(Pf,uv(w.xy+d*tq),0.).r-pq)<tp){ach=liso=true;t=lo=tq;}else{
 for(int i=0;i<=n;i++){float ti=D*float(i)/float(n);vec2 v=uv(w.xy+d*ti);if(v.x<0.||v.x>1.||v.y<0.||v.y>1.){if(fr0&&v.y>1.&&esp<.5)am=0.;lo=ti;fr0=false;continue;}float a=textureLod(c,v,l1).a;vec2 f=fc(v);bool na=a>=.5;
 // passou pela frente e saiu por baixo sem encostar: ali se vê o chão, não a parede repetida
 if(fr0&&!na&&esp<.5&&textureLod(c,v-vec2(0.,7./tm.y),l1).a>=.5){am=0.;fr0=false;lo=ti;continue;}
-if(na&&ti>=f.x-.0015&&(ti<=f.y+.0015||fr0)){ach=true;t=ti;break;}if(a>am&&ti<=f.y+D*.1&&(parede>.5||esp>.5||ti>=f.x-D*.1)){am=a;vam=v;}fr0=na&&ti<f.x;lo=ti;}
-if(ach&&t>0.){float hi=t;for(int i=0;i<7;i++){float m=(lo+hi)*.5;vec2 v=uv(w.xy+d*m);if(textureLod(c,v,l1).a>=.5&&m>=fc(v).x-.0015)hi=m;else lo=m;}t=hi;}
-if(ach){u=uv(w.xy+d*t);la=t-fc(u).x>.004+D*.02;am=1.;}else{u=vam;am=esp<.5&&w.y+d.y*D*.5<chz+.03?0.:clamp(am*2.,0.,1.);}}
+if(na&&ti>=f.x-.0015&&(ti<=f.y+.0015||fr0)){ach=true;t=ti;break;}if(a>am&&ti<=f.y+D*.1&&(parede>.5||esp>.5||ti>=f.x-D*.1)){am=a;vam=v;}fr0=na&&ti<f.x;lo=ti;}}
+if(ach&&t>0.&&lo<t){float hi=t;for(int i=0;i<7;i++){float m=(lo+hi)*.5;vec2 v=uv(w.xy+d*m);if(textureLod(c,v,l1).a>=.5&&m>=fc(v).x-.0015)hi=m;else lo=m;}t=hi;}
+if(ach){u=uv(w.xy+d*t);la=!liso&&t-fc(u).x>.004+D*.02;am=1.;}else{u=vam;am=esp<.5&&w.y+d.y*D*.5<chz+.03?0.:clamp(am*2.,0.,1.);}}
 vec4 k=textureLod(c,u,l0);
 // corpo da construção: uma caixa lisa atrás da fachada, cortada pelo raio com conta exata
 vec4 cx=vec4(0.);
 if(fundo>0.&&parte<1.5){vec2 p=w.xy+d*D;float tx=p.x<corpo.x?(d.x>1e-5?(corpo.x-w.x)/d.x:1e3):p.x>corpo.z?(d.x<-1e-5?(corpo.z-w.x)/d.x:1e3):D,ty=p.y>corpo.w?(d.y<-1e-5?(corpo.w-w.y)/d.y:1e3):D,tb=max(tx,ty);vec3 h=w+vec3(d*tb,-tb);float fim2=D+fundo,e=.012;
 float cob=clamp((fim2-tb)/max(fwidth(tb),.004)+.5,0.,1.)*step(corpo.x-e,h.x)*step(h.x,corpo.z+e)*smoothstep(-.012,.0,corpo.w-h.y+.004)*step(chz-.01,h.y)*step(D+.0005,tb+(tx>D||ty>D?1.:0.));
-if(cob>0.&&tb<900.){bool topo=ty>tx;vec3 N=topo?vec3(0.,1.,0.):vec3(p.x>corpo.z?1.:-1.,0.,0.);vec2 q=topo?h.xz:h.zy;vec2 dq=vec2(fwidth(q.x),fwidth(q.y));float gr=textureLod(MG,q*.7,clamp(log2(max(dq.x,dq.y)*360.),0.,7.)).r*2.;vec3 b=cor3*mix(1.,gr,.45)*(topo?.9:h.y-chz<.2?.74:1.);float dz=(tb-D)/fundo;vec3 s=ilumina(b,h,normalize(N+vec3(0.,0.,.18)),.12,vec3(0.),(1.-.4*exp(-max(h.y-chz,0.)*5.))*mix(.82,.5,dz));cx=vec4(fim(grade(s)),1.)*cob;}}
+vec3 fh=fwidth(h);if(cob>0.&&tb<900.&&am<1.){bool topo=ty>tx;vec3 N=topo?vec3(0.,1.,0.):vec3(p.x>corpo.z?1.:-1.,0.,0.);vec2 q=topo?h.xz:h.zy;vec2 dq=topo?fh.xz:fh.zy;float gr=textureLod(MG,q*.7,clamp(log2(max(dq.x,dq.y)*360.),0.,7.)).r*2.;vec3 b=cor3*mix(1.,gr,.45)*(topo?.9:h.y-chz<.2?.74:1.);float dz=(tb-D)/fundo;vec3 s=ilumina(b,h,normalize(N+vec3(0.,0.,.18)),.12,vec3(0.),(1.-.4*exp(-max(h.y-chz,0.)*5.))*mix(.82,.5,dz));cx=vec4(fim(grade(s)),1.)*cob;}}
 if(am<.05&&cx.a<.02)discard;vec3 h=w+vec3(d*t,-t);if(esp>.5&&h.y<0.)discard;vec4 fr=vec4(0.);
 if(am>=.05){vec2 e=1./vec2(textureSize(c,0));vec4 pf=textureLod(Pf,u,max(0.,l0-1.));vec3 b=pow(k.rgb/max(k.a,.01),vec3(2.2));vec3 N;
 if(la){vec2 g=vec2(al(u-vec2(e.x*4.,0.),1.5)-al(u+vec2(e.x*4.,0.),1.5),al(u+vec2(0.,e.y*4.),1.5)-al(u-vec2(0.,e.y*4.),1.5)),f=2./vec2(textureSize(Pf,0));vec2 gp=vec2(textureLod(Pf,u-vec2(f.x,0.),0.).r-textureLod(Pf,u+vec2(f.x,0.),0.).r,textureLod(Pf,u+vec2(0.,f.y),0.).r-textureLod(Pf,u-vec2(0.,f.y),0.).r);g+=gp*step(length(g),.35);N=normalize(vec3(g+vec2(0.,.001),.1));
@@ -1497,7 +1498,6 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+smz.x*k)/smz.y)*2.-k,0.,k):vec
         antialias: false,
         alpha: false,
         powerPreference: 'high-performance',
-        preserveDrawingBuffer: !!M3.foto,
       });
       if (!gl) throw Error('sem WebGL 2');
       cvm.addEventListener('webglcontextlost', (e) => {
@@ -1505,7 +1505,7 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+smz.x*k)/smz.y)*2.-k,0.,k):vec
         falhou = true;
         base = null;
       });
-      const b = { pr: {} };
+      const b = { pr: {}, nitido: NITIDO.passe(gl) };
       for (const k in FONTE) b.pr[k] = programa(k);
       b.quad = gl.createVertexArray();
       gl.bindVertexArray(b.quad);
@@ -1524,6 +1524,25 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+smz.x*k)/smz.y)*2.-k,0.,k):vec
       b.sc = alvo(640, 420);
       b.sp = alvo(640, 220);
       base = b;
+      const nv = NITIDO.niveis(),
+        poe = (n) => ({ q: q3, leve, espelho } = nv.niveis[n]),
+        CH = 'rockpsi-nivel';
+      // começa perto de onde parou da última vez: sem repetir os mesmos engasgos a cada partida
+      try {
+        const g = localStorage.getItem(CH);
+        if (g != null) nv.comeco = cl(+g - 1 || 0, 0, nv.niveis.length - 1);
+      } catch {}
+      regua = NITIDO.regulador({
+        ...nv,
+        muda(n) {
+          poe(n);
+          try {
+            if (NITIDO.modo == 'auto') localStorage.setItem(CH, n);
+          } catch {}
+        },
+        desiste: () => (falhou = true),
+      });
+      if (auto) poe(nv.comeco);
     } catch (e) {
       console.warn('Motor 3D indisponível:', e.message);
       falhou = true;
@@ -1535,20 +1554,29 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+smz.x*k)/smz.y)*2.-k,0.,k):vec
 
   /* ---------- câmera: sempre de frente, para o toque e os balões continuarem no lugar ---------- */
   const K = { W: 0, H: 0, F: 1, zc: 9, cx: 0, yh: 0 };
-  let espT = null;
+  let espT = null, // o reflexo do chão
+    telT = null; // a cena, antes de ir para a tela
+  // refaz a superfície só quando o tamanho muda
+  const cabe = (a, w, h) => {
+    if (a && a.w == w && a.h == h) return a;
+    if (a) (gl.deleteFramebuffer(a.f), gl.deleteTexture(a.t));
+    return alvo(w, h);
+  };
+  // a nitidez dos desenhos não acompanha a da cena: se acompanhasse, cada troca refaria tudo
+  const NIT = () => Math.min(2, devicePixelRatio || 1);
   function mede() {
     const w = W,
       h = H,
-      d = Math.min(q3, devicePixelRatio || 1),
-      pw = Math.round(w * d),
-      ph = Math.round(h * d);
+      n = Math.min(3, devicePixelRatio || 1),
+      q = Math.min(q3, n),
+      pw = Math.round(w * n),
+      ph = Math.round(h * n);
     if (cvm.width != pw || cvm.height != ph) {
       cvm.width = pw;
       cvm.height = ph;
-      if (espT) (gl.deleteFramebuffer(espT.f), gl.deleteTexture(espT.t));
-      espT = null;
     }
-    if (espelho && !espT) espT = alvo(Math.max(8, pw >> 1), Math.max(8, ph >> 1));
+    telT = cabe(telT, Math.round(w * q), Math.round(h * q));
+    if (espelho) espT = cabe(espT, Math.max(8, Math.round(w * q * 0.42)), Math.max(8, Math.round(h * q * 0.42)));
     K.W = w;
     K.H = h;
     K.F = Math.max(h * 0.95, w * 0.86);
@@ -1561,7 +1589,7 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+smz.x*k)/smz.y)*2.-k,0.,k):vec
     K.sx = mode == 'title' ? vitCx() : 0.5;
     K.cx = (cam + vw * K.sx) / UN;
     K.yh = KY + (FL + 9) * KZ - (OLHO * K.F) / dl;
-    K.d = d;
+    K.d = NIT();
     // perto da câmera a beirada da sala fica fora do quadro: na beira, ele volta para junto da parede (e das portas)
     // (só com a câmera parada no limite: enquanto ela corre atrás dele, ninguém é empurrado)
     const quieta = Math.abs(cam - (K.ca ?? 1e9)) < 0.3;
@@ -1809,7 +1837,6 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+smz.x*k)/smz.y)*2.-k,0.,k):vec
     let u = usa3('ceu');
     const n = 1 - CL.dia,
       ch = chuva(),
-      e = K.d,
       S0 = (k, n0) => hex(k).map((v, i) => v * (1 - n) + n0[i] * n),
       [a, b] = sky(S.t),
       azul = (k, z, f) => {
@@ -2330,7 +2357,8 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+smz.x*k)/smz.y)*2.-k,0.,k):vec
     gl.disable(gl.CULL_FACE);
     gl.disable(gl.BLEND);
     sombras(ordem);
-    if (espelho && espT && !(LUGAR[CENA()] || {}).vazio) {
+    // na rua seca de dia e na estrada, nada reflete: nem se pinta o reflexo
+    if (espelho && !(LUGAR[CENA()] || {}).vazio && (!FO || (!G.pista && (chuva() || CL.dia < 0.95)))) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, espT.f);
       gl.viewport(0, 0, espT.w, espT.h);
       // abaixo do rodapé nada é desenhado: sem limpar, sobrava ali um pedaço do lugar anterior
@@ -2340,12 +2368,21 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+smz.x*k)/smz.y)*2.-k,0.,k):vec
       (FO ? fora3 : planos)(M, 1, espT.w, espT.h, ce);
       cartas(M, 1, espT.w, espT.h, ordem);
     }
+    const { f, t, w, h } = telT;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+    gl.viewport(0, 0, w, h);
+    // tudo vai ser pintado de novo: o celular não precisa buscar o quadro anterior na memória
+    gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.COLOR_ATTACHMENT0]);
+    const M = matriz();
+    (FO ? fora3 : planos)(M, 0, w, h, ce);
+    cartas(M, 0, w, h, ordem);
+    brilhos(M);
+    // e daí para a tela, no tamanho exato dela
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, cvm.width, cvm.height);
-    const M = matriz();
-    (FO ? fora3 : planos)(M, 0, cvm.width, cvm.height, ce);
-    cartas(M, 0, cvm.width, cvm.height, ordem);
-    brilhos(M);
+    gl.disable(gl.BLEND);
+    gl.bindVertexArray(base.quad);
+    base.nitido(t, w, h, cl(0.45 + (cvm.width / w - 1) * 0.8, 0.45, 0.9));
     return true;
   }
 
@@ -2475,10 +2512,7 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+smz.x*k)/smz.y)*2.-k,0.,k):vec
         on = v;
         if (cvm) cvm.hidden = !on;
         P.z3 = 0;
-        if (on) {
-          med = 16;
-          cont = -40;
-        } else if (base) limpa(1);
+        if (!on && base) limpa(1);
       }
       if (ui) {
         C3.topo(NOME[CENA()] || '');
@@ -2491,7 +2525,7 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+smz.x*k)/smz.y)*2.-k,0.,k):vec
       if (D) ((hReal = S.t), (S.t = 1046));
       G.zera();
       NK = nightK(S.t);
-      G.dens = cl((CENA() == 'estrada' ? sk * 0.85 : KZ) * Math.min(q3, devicePixelRatio || 1) * 0.96, 1.4, 3);
+      G.dens = cl((CENA() == 'estrada' ? sk * 0.85 : KZ) * NIT() * 0.96, 1.4, 3);
       R.liso = true;
       c = G;
       folga(1);
@@ -2528,24 +2562,7 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+smz.x*k)/smz.y)*2.-k,0.,k):vec
       } finally {
         if (hReal != null) ((S.t = hReal), (hReal = null));
       }
-      if (!auto || !(bruto > 0 && bruto < 250)) return;
-      med = med * 0.95 + bruto * 0.05;
-      if (++cont < 80) return;
-      cont = 0;
-      if (antesQ && med > antesQ.med * 0.9 && med < 40) {
-        q3 = antesQ.q3;
-        espelho = antesQ.espelho;
-        auto = false;
-        return;
-      }
-      if (med <= 25) return (antesQ = null);
-      antesQ = { med, q3, espelho };
-      if (q3 > 1.1) q3 = Math.max(1, Math.min(q3, devicePixelRatio || 1) - 0.5);
-      else if (espelho) espelho = 0;
-      else if (!leve) leve = 1;
-      else if (q3 > 0.75) q3 = 0.7;
-      else if (med > 60) falhou = true;
-      else antesQ = null;
+      if (auto) regua.quadro(bruto, CENA());
     },
     // chão diferente num trecho: água, asfalto de outra rua, grama
     piso: (o) => G.pisos.push({ ...o, x: o.x + G.m[4] }),
@@ -2643,7 +2660,9 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+smz.x*k)/smz.y)*2.-k,0.,k):vec
       falhou,
       q3,
       espelho,
-      med: Math.round(med),
+      leve,
+      nivel: regua && regua.nivel,
+      med: regua && Math.round(regua.med),
       folhas: FOL.size,
       pecas: ordemU.map((q) => [
         q.nome || q.k || q.tp || (q.pe ? 'pe' : 'pa'),

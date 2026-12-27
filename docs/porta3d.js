@@ -18,10 +18,8 @@ const C3 = (() => {
     vistas = {}, // texturas de cada variante
     q3 = 2, // pontos por pixel da tela
     espelho = 1,
-    med = 16,
-    cont = 0,
     auto = true,
-    antes = null, // como estava antes da última redução de qualidade
+    regua = null, // quem sobe e desce a qualidade
     W3 = 0,
     H3 = 0;
   try {
@@ -240,7 +238,6 @@ float k=max(L.y-w.y,.16);vec2 g=vec2(L.x*k+(w.x-L.x)*L.y,L.z*k+(w.z-L.z)*L.y);gl
         antialias: true,
         alpha: false,
         powerPreference: 'high-performance',
-        preserveDrawingBuffer: !!C3.foto,
       });
       if (!gl) throw Error('sem WebGL 2');
       cv3.addEventListener('webglcontextlost', (e) => {
@@ -1531,8 +1528,6 @@ float k=max(L.y-w.y,.16);vec2 g=vec2(L.x*k+(w.x-L.x)*L.y,L.z*k+(w.z-L.z)*L.y);gl
     $('c3ui').hidden = false;
     UI.t = null;
     retrato();
-    med = 16;
-    cont = -40;
   }
   function desliga() {
     on = false;
@@ -1556,26 +1551,27 @@ float k=max(L.y-w.y,.16);vec2 g=vec2(L.x*k+(w.x-L.x)*L.y,L.z*k+(w.z-L.z)*L.y);gl
       falhou = true;
       return desliga();
     }
-    // celular que não acompanha: menos pontos, depois sem reflexo e, por fim, volta a avenida de sempre
-    if (!auto || !(bruto > 0 && bruto < 250)) return;
-    med = med * 0.95 + bruto * 0.05;
-    if (++cont < 80) return;
-    cont = 0;
-    // a última redução não ajudou: o limite é da tela (modo de economia, 30 quadros), não do desenho
-    if (antes && med > antes.med * 0.9 && med < 40) {
-      q3 = antes.q3;
-      espelho = antes.espelho;
-      auto = false;
-      return;
+    // celular que não acompanha: menos pontos aos poucos, depois sem reflexo e, por fim, a avenida de sempre
+    if (!auto) return;
+    if (!regua) {
+      const d = Math.min(2, devicePixelRatio || 1),
+        niveis = [
+          [1, 1],
+          [0.88, 1],
+          [0.76, 1],
+          [0.76, 0],
+          [0.65, 0],
+        ].map(([k, e]) => ({ q: Math.max(0.72, d * k), espelho: e }));
+      regua = NITIDO.regulador({
+        niveis,
+        muda: (n) => ({ q: q3, espelho } = niveis[n]),
+        desiste: () => {
+          falhou = true;
+          desliga();
+        },
+      });
     }
-    if (med <= 25) return (antes = null);
-    antes = { med, q3, espelho };
-    if (q3 > 1.1) q3 = Math.max(1, Math.min(q3, devicePixelRatio || 1) - 0.5);
-    else if (espelho) espelho = 0;
-    else if (med > 45) {
-      falhou = true;
-      desliga();
-    } else antes = null;
+    regua.quadro(bruto, var3);
   }
   const troca = (v) => {
     querer = v;
@@ -1767,7 +1763,7 @@ float k=max(L.y-w.y,.16);vec2 g=vec2(L.x*k+(w.x-L.x)*L.y,L.z*k+(w.z-L.z)*L.y);gl
       q3 = q;
       espelho = e;
     },
-    estado: () => ({ on, falhou, var3, q3, espelho, med: Math.round(med), trava, pronto: !!base }),
+    estado: () => ({ on, falhou, var3, q3, espelho, nivel: regua && regua.nivel, trava, pronto: !!base }),
     leva(x, z) {
       eu.x = x;
       eu.z = z;

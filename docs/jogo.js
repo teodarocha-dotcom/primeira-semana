@@ -3589,7 +3589,7 @@ function celular() {
       ['off', 'Silêncio', 'só os sons do jogo'],
     ];
     h =
-      `<div class="cfg" style="margin:0 0 12px"><button id="bvol">Música: ${S.vol >= 1 ? 'alta' : S.vol >= 0.65 ? 'média' : 'baixa'}</button><button id="bsfx">Efeitos: ${S.sfx ? 'ligados' : 'desligados'}</button>${window.WebGL2RenderingContext ? `<button id="b3d" style="grid-column:1/-1">Visual em 3D: ${C3.quer ? 'ligado' : 'desligado'}</button>` : ''}${TV ? '<button id="btv" style="grid-column:1/-1">Modo TV ligado: tocar desliga</button>' : ''}</div><p class="sm">O que toca no seu fone:</p>` +
+      `<div class="cfg" style="margin:0 0 12px"><button id="bvol">Música: ${S.vol >= 1 ? 'alta' : S.vol >= 0.65 ? 'média' : 'baixa'}</button><button id="bsfx">Efeitos: ${S.sfx ? 'ligados' : 'desligados'}</button>${window.WebGL2RenderingContext ? `<button id="b3d" style="grid-column:1/-1">Visual em 3D: ${C3.quer ? 'ligado' : 'desligado'}</button>${C3.quer ? `<button id="bnit" style="grid-column:1/-1">Imagem: ${{ auto: 'automática', max: 'sempre nítida', leve: 'mais leve' }[NITIDO.modo]}</button>` : ''}` : ''}${TV ? '<button id="btv" style="grid-column:1/-1">Modo TV ligado: tocar desliga</button>' : ''}</div><p class="sm">O que toca no seu fone:</p>` +
       l
         .map(
           (q) =>
@@ -3689,6 +3689,12 @@ function celular() {
     fecha();
     save();
   };
+  if ($('bnit'))
+    $('bnit').onclick = () => {
+      NITIDO.troca();
+      click();
+      celular();
+    };
   if ($('bvol'))
     $('bvol').onclick = () => {
       S.vol = S.vol >= 1 ? 0.4 : S.vol >= 0.65 ? 1 : 0.7;
@@ -5801,8 +5807,12 @@ function quadro(ts) {
   const bruto = ts - (frame.l || ts);
   if (bruto > 0 && bruto < 250) {
     fMed = fMed * 0.96 + bruto * 0.04;
-    if (++fN > 150 && fMed > 24 && QD > 1) {
-      QD = Math.max(1, QD - 0.25);
+    // com a cena em 3D, este papel só leva balões e marcas: fica sempre nítido
+    if (M3.on || C3.on) {
+      fN = 0;
+      if (QD < 2) ((QD = 2), size(true));
+    } else if (++fN > 150 && fMed > 24 && QD > 1.25) {
+      QD -= 0.25;
       fN = 0;
       size(true);
     }
