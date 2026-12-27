@@ -1042,7 +1042,7 @@ const M3 = (() => {
   const FOL = new Map(), // chave da peça → textura
     rc = document.createElement('canvas'),
     rp = document.createElement('canvas'),
-    GG = [0, 1].map(() => {
+    GG = [0, 1, 2, 3].map(() => {
       const k = document.createElement('canvas');
       return [k, k.getContext('2d')];
     }),
@@ -1050,7 +1050,8 @@ const M3 = (() => {
     gp = rp.getContext('2d', { willReadFrequently: true });
   const GUARDA = new Map(); // desenhos guardados das cartas
   let qdr = 0,
-    feitas = 0;
+    feitas = 0, // folhas de objeto refeitas neste quadro
+    feitasG = 0; // e as de gente, com cota própria: um não deixa o outro parado
   const novaTex = (w, h, n) => {
     const t = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, t);
@@ -1223,14 +1224,15 @@ const M3 = (() => {
     gp.globalCompositeOperation = go;
   };
   // gente: uma folha por pessoa, refeita algumas vezes por segundo
-  const EG = 3.2;
+  const EG1 = 3.2,
+    EG2 = 2.6;
   function folhaGente(q, chave) {
     let f = FOL.get(chave);
     if (!f) FOL.set(chave, (f = { w: 0 }));
     f.u = qdr;
     q.f = f;
     const o = q.o,
-      larga = o.guit || o.toca || o.taco || o.mao || o.bate ? 1 : 0,
+      larga = o.guit || o.toca || o.taco || o.mao || o.bate || o.show ? 1 : 0,
       L = larga ? 190 : 130,
       A = 150;
     f.x0 = q.x - (L / 2) * q.s;
@@ -1238,13 +1240,16 @@ const M3 = (() => {
     f.W0 = L * q.s;
     f.H0 = A * q.s;
     const eu = q.k == 'teo' || q.k == 'casa';
-    if (f.C && f.larga == larga && (T < f.prox || (!eu && feitas > 3))) return;
-    feitas++;
+    if (f.C && f.larga == larga && (T < f.prox || (!eu && feitasG > 2))) return;
+    feitasG++;
     f.larga = larga;
-    f.prox = T + (o.mv ? (eu ? 0 : 0.03) : eu ? 0.045 : 0.08);
+    // no palco, o gesto tem de cair junto com a batida: refeito mais vezes por segundo
+    f.prox = T + (o.show || o.guit ? 0.04 : o.mv ? (eu ? 0 : 0.03) : eu ? 0.045 : 0.09);
+    // quem está mais longe da câmera não precisa de tanto ponto quanto o Téo
+    const EG = eu ? EG1 : EG2;
     const w = Math.round(L * EG),
       a = Math.round(A * EG);
-    const [rg, gg] = GG[larga];
+    const [rg, gg] = GG[larga + (eu ? 0 : 2)];
     papel(rg, gg, w, a);
     // a fase do desenho (respiração, piscada) depende do lugar: desenha no x de verdade
     gg.setTransform(EG * (q.inv ? -1 : 1), 0, 0, EG, (L / 2) * EG - q.x * EG * (q.inv ? -1 : 1), (A - 6) * EG);
@@ -2280,6 +2285,7 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+smz.x*k)/smz.y)*2.-k,0.,k):vec
     mede();
     qdr++;
     feitas = 0;
+    feitasG = 0;
     NK = nightK(S.t);
     const ce = monta(),
       FO = !SALA(),
@@ -2316,14 +2322,15 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+smz.x*k)/smz.y)*2.-k,0.,k):vec
         folha(ch, sc + 'chao', E, 0);
       }
     }
-    // o Téo primeiro: a folha dele nunca espera
-    for (const q of [...ce.gente].sort((a, b) => (b.k == 'teo' || b.k == 'casa') - (a.k == 'teo' || a.k == 'casa'))) {
+    // o Téo primeiro: a folha dele nunca espera; os outros, por ordem de quem está há mais tempo parado
+    for (const q of ce.gente) {
       const n = q.k || q.nome;
       conta[n] = (conta[n] || 0) + 1;
-      q.tp == 'gente'
-        ? folhaGente(q, sc + 'g' + n + conta[n])
-        : folha(Object.assign(q, { d: 0.1 }), sc + 'b' + n + conta[n], E, 0);
+      q.ch = sc + (q.tp == 'gente' ? 'g' : 'b') + n + conta[n];
+      q.vez = n == 'teo' || n == 'casa' ? -1 : (FOL.get(q.ch) || 0).prox || 0;
     }
+    for (const q of [...ce.gente].sort((a, b) => a.vez - b.vez))
+      q.tp == 'gente' ? folhaGente(q, q.ch) : folha(Object.assign(q, { d: 0.1 }), q.ch, E, 0);
     if (qdr % 120 == 0) limpa();
     const ordem = [...ce.itens, ...ce.gente, ...ce.cartas].filter((q) => q.f && q.f.C);
     for (const q of ordem) {
@@ -2624,7 +2631,8 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+smz.x*k)/smz.y)*2.-k,0.,k):vec
       x += m[4];
       xb += m[4];
       G.fachos.push({ x, y, xb, yb, meia, cor, k, z, zb });
-      G.luzes.push({ x: xb, y: yb - 62, r: 100, cor, a: k * 2.4, z: zb + 0.7, so: 1 });
+      // a luz vem do alto e da frente, para pegar o corpo todo sem estourar o rosto de quem está embaixo
+      G.luzes.push({ x: xb * 0.8 + x * 0.2, y: yb - 118, r: 130, cor, a: k * 1.55, z: zb + 1.35, so: 1 });
     },
     firme(q, e = 1) {
       auto = false;

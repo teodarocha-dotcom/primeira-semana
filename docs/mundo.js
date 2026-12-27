@@ -2217,7 +2217,8 @@ const RUA = {
   // Av. Rei Pelé, que sai da rua de casa rumo ao Peró: a volta para a rua, a porta do Queens Pub e o fim do trecho
   AV = { volta: 40, pub: 560, fim: 1180 },
   // dentro do pub: a mesa da turma, a sinuca e o palco
-  QUEENS = { mesa: 540, sinuca: 710, palco: 1000 },
+  // palco: de onde ele assiste; voz: a vocalista; meio: o bumbo
+  QUEENS = { mesa: 540, sinuca: 710, palco: 946, voz: 1006, meio: 1088 },
   // Pousada Bougainville, vista por dentro: portão, recepção, chalés, deck do café e a rede
   POU = { volta: 46, vinci: 196, porta: 246, sil: 306, bufe: 858, mesa: 950, rede: 1104, fim: 1222 },
   // o canto de sol onde o Fuzz dorme, ao lado do lugar da sesta da Maya
@@ -4022,7 +4023,8 @@ const SC = {
         O(c, 493 + i * 6, FL - 39.4, 0.7, '#2b2320');
       }
       R(c, 498, FL - 48, 16, 3, 1.4, '#3a3640');
-      guit(548, FL - 4, 0.13);
+      // enquanto ele toca, a guitarra está com ele, e não encostada na parede
+      if (!(P.gt > T)) guit(548, FL - 4, 0.13);
       win(588, 92, 66, 66);
       // cama de casal: estrado, colchão, lençol dobrado, colcha com caimento e dois travesseiros
       O(c, 632, FL + 1, 70, '#1a102033', 4);
@@ -6766,11 +6768,60 @@ const SC = {
         R(c, 896, 58, 350, 13, 0, '#5a0f1b');
       });
       trecho(440, () => {
+        // pano de fundo com o nome de quem toca, preso na cortina
+        tresD({ zf: 0.17, d: 0.02, nome: 'faixa' + sh }, () => {
+          const w = 74;
+          Pt(c, sh ? '#17151c' : '#1f3a2e', [
+            'M',
+            648 - w,
+            76,
+            'Q',
+            648,
+            81,
+            648 + w,
+            76,
+            'L',
+            648 + w - 2,
+            112,
+            'Q',
+            648,
+            118,
+            648 - w + 2,
+            112,
+            'Z',
+          ]);
+          Pt(
+            c,
+            0,
+            [
+              'M',
+              648 - w + 5,
+              81,
+              'Q',
+              648,
+              85.6,
+              648 + w - 5,
+              81,
+              'M',
+              648 - w + 6,
+              108,
+              'Q',
+              648,
+              113.6,
+              648 + w - 6,
+              108,
+            ],
+            sh ? '#d8432f' : '#e2b23c',
+            1.1,
+          );
+          txt(sh ? 'FUZZ DA SERRA' : 'TRIO CAPIVARA', 648, 101.6, 17, sh ? '#ffcf6a' : '#fff1cf');
+          for (const l of [-1, 1]) Ln(c, 0.9, '#2b2320', 648 + l * (w - 3), 77, 648 + l * (w - 1), 60);
+        });
         tresD({ zf: 1.42, d: 1.38, pe: 1 }, () => {
           R(c, 460, FL - 18, 330, 18, 2, '#141317');
           R(c, 460, FL - 20, 330, 4, 1, '#2a2830');
         });
-        for (const x of [474, 740])
+        for (const x of [462, 757])
           tresD({ zf: 1.0, d: 0.46, pe: 1 }, () => {
             R(c, x, FL - 74, 34, 55, 2.4, '#1d1e23');
             for (const [yy, r] of [
@@ -6803,30 +6854,16 @@ const SC = {
               'Z',
             ]),
           );
-        // a baterista (ou o baterista da Fuzz) marca o tempo com o braço
-        person(c, sh ? 'bandaD' : 'capD', 652, FL - 24 - pulo(2) * 0.4, 0.95, {
-          f: -1,
-          z3: 0.44,
-          bate: { s: Som.faz('s'), h: Math.min(Som.faz('h'), Som.faz('b')), k: Som.faz('k') },
-          mood: 1,
-        });
-        tresD({ zf: 0.86, d: 0.3, pe: 1 }, () => {
-          O(c, 650, FL - 40, 19, '#d8432f');
-          O(c, 650, FL - 40, 15 + bk * 0.7, '#fff6e6');
-          txt(sh ? 'FS' : 'TC', 650, FL - 35.4, 12.5, '#2b2320');
-          for (const x of [624, 676]) O(c, x, FL - 52, 11, '#d8432f', 7);
-          for (const x of [612, 690]) {
-            Ln(c, 1.6, '#c9ced4', x, FL - 20, x, FL - 76);
-            // o prato balança a cada pancada
-            c.save();
-            c.translate(x, FL - 77);
-            c.rotate(Math.sin(T * 16) * 0.16 * cx);
-            O(c, 0, 0, 13, '#f6b93b', 2.5);
-            c.restore();
-          }
-          Ln(c, 2, '#c9ced4', 560, FL - 20, 560, FL - 78);
-          O(c, 561, FL - 81, 4, '#17181b');
-        });
+        // a banda inteira de frente para a casa: cada um olha o que está soando agora
+        const EV = PALCO.agora(B),
+          palcoY = FL - 20,
+          cena = (k, x, y, z3, f, ex) => person(c, k, x, y, 0.95, { f, z3, mood: 1, show: { ...EV, ...ex } });
+        PALCO.ampli(528, palcoY, 32, 32, '#8d7a55', 0.34);
+        PALCO.ampli(742, palcoY, 32, 50, '#4a4650', 0.34);
+        cena(sh ? 'bandaD' : 'capD', 648, palcoY - 12, 0.4, Math.sin(EV.b / 9) > -0.2 ? -1 : 1, { tp: 'bat' });
+        PALCO.bateria(648, palcoY, sh ? '#c4281f' : '#2f7d5b', sh ? 'FS' : 'TC', EV);
+        // o baixista toca para a casa e, de vez em quando, procura o baterista com o olho
+        const olha = Math.floor(EV.b / 16) % 3 == 2 ? -1 : 1;
         const hue = ['#ff6a4d', '#c45cff', '#4a9bff'];
         for (let i = 0; i < 3; i++) {
           const x = 520 + i * 90,
@@ -6837,42 +6874,24 @@ const SC = {
             (toca ? 0.1 + 0.13 * B.f : 0.12) + (calm ? 0 : (i == 1 ? cx : bk) * (0.1 + 0.16 * (toca ? B.f : 0)));
           c.fillStyle = toca ? hue[(i + 'IABSPF'.indexOf(B.parte)) % 3] : '#ffcf8a';
           if (c.eh3) M3.facho(x, 70, x + a, FL - 20, 46, c.fillStyle, c.globalAlpha, 1.5, 0.9);
-          c.beginPath();
-          c.moveTo(x - 4, 66);
-          c.lineTo(x + 4, 66);
-          c.lineTo(x + a + 46, FL - 20);
-          c.lineTo(x + a - 46, FL - 20);
-          c.fill();
+          // no visual novo o facho é luz de verdade; o desenho dele no papel virava um vulto na cortina
+          else {
+            c.beginPath();
+            c.moveTo(x - 4, 66);
+            c.lineTo(x + 4, 66);
+            c.lineTo(x + a + 46, FL - 20);
+            c.lineTo(x + a - 46, FL - 20);
+            c.fill();
+          }
           c.restore();
           R(c, x - 7, 58, 14, 13, 3, '#17181b');
         }
         if (sh) {
           // quem abre a noite depende do que ficou das sessões: o Caio, na primeira hora, e o Rafael no pandeiro
           const frente = brotou('caio', 7) && S.t < 1260 ? 'caio' : 'bandaV';
-          if (brotou('banda', 3)) {
-            const b = calm ? 0 : Math.sin(T * 7) * 3.4;
-            person(c, 'rafael', 508, FL - 20 - pulo(3), 0.95, { f: -1, z3: 1.1, arm: 1, mood: 1 });
-            O(c, 487, FL - 84 + b, 9, '#d99a4a');
-            O(c, 487, FL - 84 + b, 6.4, '#fff6e6');
-            for (let i = 0; i < 5; i++)
-              O(c, 487 + Math.cos(i * 1.26 + T * 2) * 9, FL - 84 + b + Math.sin(i * 1.26 + T * 2) * 9, 1.5, '#c9ced4');
-          }
-          person(c, frente, 590, FL - 20 - pulo(0), 0.95, {
-            f: -1,
-            z3: 1.12,
-            guit: 1,
-            toca: mao,
-            canta: coro,
-            mood: 1,
-          });
-          person(c, 'bandaB', 716, FL - 20 - pulo(1), 0.95, {
-            f: -1,
-            z3: 1.12,
-            guit: 'baixo',
-            toca: baixo,
-            canta: coro,
-            mood: 1,
-          });
+          if (brotou('banda', 3)) cena('rafael', 506, palcoY, 1.05, 1, { tp: 'pand', fz: 0.4 });
+          cena(frente, 566, palcoY, 1.12, -1, { tp: 'guit', mic: -78, canta: coro });
+          cena('bandaB', 716, palcoY, 1.12, olha, { tp: 'baixo', fz: 0.9, n: baixo.n, vn: EV.vk, no: baixo.no });
           if (!calm && toca && Math.random() < 0.06) part('nota', 520 + Math.random() * 200, FL - 96, 1, { s: 0.8 });
           // plateia colada no palco
           ['p1', 'p3', 'p2', 'p4'].forEach((k, i) =>
@@ -6891,21 +6910,8 @@ const SC = {
           );
         } else {
           // nas outras noites, a banda da casa: guitarra e voz na frente, baixo do lado, e dois fregueses batendo o pé
-          person(c, 'capV', 590, FL - 20 - pulo(0) * 0.5, 0.95, {
-            f: -1,
-            z3: 1.12,
-            guit: 1,
-            toca: mao,
-            canta: coro,
-            mood: 1,
-          });
-          person(c, 'capB', 716, FL - 20 - pulo(1) * 0.5, 0.95, {
-            f: -1,
-            z3: 1.12,
-            guit: 'baixo',
-            toca: baixo,
-            mood: 1,
-          });
+          cena('capV', 566, palcoY, 1.12, -1, { tp: 'guit', mic: -78, canta: coro });
+          cena('capB', 716, palcoY, 1.12, olha, { tp: 'baixo', fz: 0.9, n: baixo.n, vn: EV.vk, no: baixo.no });
           if (!calm && toca && Math.random() < 0.035) part('nota', 520 + Math.random() * 200, FL - 96, 1, { s: 0.8 });
           ['p2', 'p4'].forEach((k, i) =>
             person(c, k, 372 + i * 68, FL + 3 - pulo(i * 1.7) * 0.3, 0.97, {
@@ -7211,7 +7217,7 @@ function palcoFala(B) {
   if (!fim && !vem) return;
   const k = showOn() ? 'bandaV' : 'capV';
   balao(
-    pes(k, QUEENS.palco + 6, { y: -138 }),
+    pes(k, QUEENS.voz, { y: -138 }),
     fim
       ? gira([
           'Valeu, Três Corações!',

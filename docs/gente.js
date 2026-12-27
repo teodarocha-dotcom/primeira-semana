@@ -366,7 +366,7 @@ const LOOK = {
     h: '#2b1d16',
     hs: 'afro',
     faixa: '#d8432f',
-    c: '#efe6d4',
+    c: '#2d5f78',
     ct: 'camiseta',
     c2: '#ffffff',
     p: '#33333b',

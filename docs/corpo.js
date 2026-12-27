@@ -1204,6 +1204,8 @@ const CORPO = (() => {
 
   /* ---------- a pessoa inteira ---------- */
   function person(g, k, x, y, s, o = {}) {
+    // quem toca é desenhado de frente, com o instrumento nas mãos certas
+    if (o.show || o.guit) return PALCO.musico(g, k, x, y, s, { ...o, show: o.show || PALCO.solo(k) });
     const L = LOOK[k],
       F = forma(k, L),
       w = o.walk || 0,
@@ -1768,6 +1770,8 @@ const CORPO = (() => {
   return {
     person,
     cabeca,
+    cabecaDe,
+    forma,
     fem: (k) => FEM.has(k),
     membro,
     sapato,

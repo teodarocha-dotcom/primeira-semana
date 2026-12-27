@@ -1149,6 +1149,13 @@ async function show() {
   if (i == 2 || caro(15)) return;
   S.done.show = 1;
   S.fe.show = 1;
+  // no gargarejo: uns segundos de show de verdade, antes de a noite virar lembrança
+  if (!i && !P.ato)
+    await new Promise((r) => {
+      P.f = 1;
+      P.festa = T + 1.2;
+      ato({ l: 'No gargarejo…', d: calm ? 2 : 7, x: S.x + 9, som: 1, semMao: 1, fim: r, cancela: r });
+    });
   const an = (i ? 14 : 22) + (raf || caio ? 6 : 0);
   gasta(i ? 60 : 70, i ? -4 : -10, an, -15);
   good();
@@ -2357,7 +2364,7 @@ async function entraQueens() {
   if (S.sc != 'bar' || S.done.qb) return;
   S.done.qb = 1;
   const nome = musAgora();
-  if (!calm) PAN = { sc: 'bar', x: cl(QUEENS.palco + 93 - vw * 0.5, 0, SC.bar.w - vw), t0: T, d: 3.2 };
+  if (!calm) PAN = { sc: 'bar', x: cl(QUEENS.meio - vw * 0.5, 0, SC.bar.w - vw), t0: T, d: 3.2 };
   toast(
     showOn()
       ? `No palco, a Fuzz da Serra toca “${nome}”. O Queens está lotado e o bumbo bate no peito.`
@@ -2383,7 +2390,7 @@ async function pedeMusica() {
   fecha();
   if (i >= l.length) return;
   Som.pede(l[i]);
-  const p = pes(k == 'fuzz' ? 'bandaV' : 'capV', QUEENS.palco + 6, { y: -138 }),
+  const p = pes(k == 'fuzz' ? 'bandaV' : 'capV', QUEENS.voz, { y: -138 }),
     f = balao('eu', `Toca “${Som.MUS[l[i]].n}”!`);
   P.aceno = T + 1;
   balao(p, gira(['Boa! É a próxima.', 'Essa a gente toca com gosto. É a próxima!', 'Anotado! Já já ela vem.']), {
@@ -2403,10 +2410,10 @@ function ouvirBanda() {
   P.f = 1;
   ato({
     l: 'Ouvindo a banda…',
-    d: 3.6,
+    d: 6,
     x: S.x + 9,
-    y: 69,
-    mexe: 'pensa',
+    som: 1,
+    semMao: 1,
     cada: (u, dt) => {
       if (!calm && Math.random() < dt * 3) part('nota', S.x + rnd(-10, 40), FL - 90, 1, { s: 0.7 });
     },
@@ -4575,6 +4582,8 @@ async function tocaPalco() {
   for (let b = 0; b < 8; b++)
     for (const n of b % 4 == 3 ? alt : b > 3 && b % 2 ? [...base, [2.5, 1, 43]].sort((a, b) => a[0] - b[0]) : base)
       pat.push([b * 4 + n[0], n[1], n[2]]);
+  let ult = -1e4,
+    nota = 0;
   const r = await ritmo({
     lanes: 3,
     pat,
@@ -4586,12 +4595,54 @@ async function tocaPalco() {
       if (q == 2 || q == 6) Som.dr('s');
       Som.dr('h');
     },
-    hit: (n) => Som.gt(n.n, 0.42),
+    hit: (n) => {
+      Som.gt(n.n, 0.42);
+      ult = performance.now();
+      nota = n.n - 40;
+    },
+    // o Téo no microfone e a banda da noite segurando a base atrás dele
     ppl: (g, bw, bh, t, q) => {
-      const j = Math.abs(Math.sin(q * Math.PI)) * (calm ? 0 : 5);
-      person(g, 'cris', bw * 0.2, bh - 16 - j, 1, { arm: 1 });
-      person(g, 'casa', bw * 0.5, bh - 14 - j * 0.6, 1.15, { mood: 1, guit: 1 });
-      person(g, 'lu', bw * 0.83, bh - 16 - j, 1, { f: -1, arm: 1 });
+      const p = (((q * 2) % 8) + 8) % 8,
+        foi = (l) => Math.min(...l.map((v) => (p - v + 8) % 8)) * 0.25,
+        vem = (l) => Math.min(...l.map((v) => (v - p + 8) % 8 || 8)) * 0.25,
+        k = [0, 3, 4],
+        s = [2, 6],
+        h = [0, 1, 2, 3, 4, 5, 6, 7],
+        fz = showOn(),
+        n = (performance.now() - ult) / 1e3,
+        ev = {
+          fase: q < 0 ? 'conta' : 'toca',
+          f: 0.9,
+          fz: 0,
+          b: q,
+          no: nota,
+          n,
+          vn: 9,
+          l: 9,
+          k: foi(k),
+          vk: vem(k),
+          s: foi(s),
+          vs: vem(s),
+          h: foi(h),
+          vh: vem(h),
+          c: 9,
+          canta: 0,
+          o: q % 16 < 2 ? (q % 16) * 0.5 : 9,
+          vo: 9,
+          bq: foi([0, 2, 4, 6]),
+          vb: vem([0, 2, 4, 6]),
+          aceno: 0,
+        },
+        c0 = c;
+      c = g;
+      try {
+        PALCO.ampli(bw * 0.13, bh - 18, 34, 34, '#8d7a55');
+        person(g, fz ? 'bandaD' : 'capD', bw * 0.7, bh - 30, 0.95, { show: { ...ev, tp: 'bat' }, f: -1, ns: 1 });
+        PALCO.bateria(bw * 0.7, bh - 18, fz ? '#c4281f' : '#2f7d5b', fz ? 'FS' : 'TC', ev);
+      } finally {
+        c = c0;
+      }
+      person(g, 'casa', bw * 0.34, bh - 8, 1.08, { show: { ...ev, tp: 'guit', mic: -78 }, f: -1 });
     },
   });
   return r;
@@ -6067,7 +6118,9 @@ function quadro(ts) {
     if ($('bat').textContent != tb) $('bat').textContent = tb;
   } else if (mode != 'walk') $('bat').hidden = true;
   const inD = !!(D || E || naPista()),
-    tx = D ? D.x : E ? E.x + E.vx * 0.22 + vw * 0.1 : S.x + (P.r ? P.v * 0.22 : 0),
+    // na beira do palco, a câmera se vira para a banda e não corta ninguém
+    show3 = S.sc == 'bar' ? cl((S.x - 800) / 130, 0, 1) * (QUEENS.meio - 26 - S.x) * 0.74 : 0,
+    tx = D ? D.x : E ? E.x + E.vx * 0.22 + vw * 0.1 : S.x + (P.r ? P.v * 0.22 : 0) + show3,
     ww = inD ? 1e9 : sc.w,
     want =
       mode == 'title'
@@ -6211,7 +6264,9 @@ function quadro(ts) {
           FL +
             9 -
             (P.festa > T && !P.mv ? Math.abs(Math.sin((P.festa - T) * 8.2)) * 8 : 0) -
-            (at && at.danca ? Math.abs(Math.sin(T * 6.4 + 1.2)) * 3.6 : 0),
+            (at && at.danca ? Math.abs(Math.sin(T * 6.4 + 1.2)) * 3.6 : 0) -
+            // na frente do palco, o corpo dele também marca o tempo da banda
+            (at && at.som && !calm ? Math.abs(Math.sin(Som.tempo() * Math.PI)) * 3 : 0),
           1,
           {
             guit: P.gt > T && !P.mv && k == 'casa',

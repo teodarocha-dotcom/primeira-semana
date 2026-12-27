@@ -77,7 +77,7 @@ const Som = (() => {
       lp.frequency.value = l < 0 ? 3300 : 3900;
       lp.Q.value = 0.6;
       const g = x.createGain();
-      g.gain.value = 0.185;
+      g.gain.value = 0.15;
       const p = pan(l * 0.65);
       w.connect(hp).connect(md).connect(lp).connect(g).connect(p);
       p.connect(mg);
@@ -152,6 +152,12 @@ const Som = (() => {
       as.connect(af).connect(ag).connect(fg);
       as.start();
       setInterval(tick, 50);
+      // os tambores ficam prontos aos poucos, antes de alguém precisar deles
+      ['k', 's', 'h', 'c', 'o'].forEach((k, i) =>
+        [0, 1, 2].forEach((n) => {
+          if (k != 'c' || n < 2) setTimeout(() => amostra(k + '#' + n, ...TAMBOR[k]), 400 + (i * 3 + n) * 160);
+        }),
+      );
     }
     if (x.state != 'running') x.resume();
     return x;
@@ -191,6 +197,254 @@ const Som = (() => {
     s.start(t, Math.random() * 0.2);
     s.stop(t + d + 0.02);
   }
+  /* ---------- corda e tambor calculados ----------
+     Cada nota de corda é a física de uma corda solta no computador: um puxão que vai e volta perdendo o agudo antes
+     do grave. Cada tambor é a pele, a madeira e o ar somados. Calcula uma vez, guarda e toca como se fosse gravação. */
+  const AMO = new Map();
+  function amostra(id, sr, seg, faz) {
+    let b = AMO.get(id);
+    if (!b) {
+      b = x.createBuffer(1, (sr * seg) | 0, sr);
+      const a = b.getChannelData(0);
+      faz(a, sr);
+      let p = 1e-6;
+      for (let i = 0; i < a.length; i++) p = Math.max(p, Math.abs(a[i]));
+      for (let i = 0; i < a.length; i++) a[i] /= p;
+      // o fim da gravação morre em silêncio, sem estalo
+      const n = Math.min(a.length, (sr * 0.03) | 0);
+      for (let i = 0; i < n; i++) a[a.length - 1 - i] *= i / n;
+      if (AMO.size > 260) AMO.delete(AMO.keys().next().value);
+      AMO.set(id, b);
+    }
+    return b;
+  }
+  // t: quanto soa (s); s: abafamento; b: brilho do puxão; p: onde a palheta pega; c: onde o captador ouve; seg: duração
+  const CORDA = {
+      gt: { t: 7, s: 0.16, b: 0.75, p: 0.12, c: 0.1, seg: 2.6 },
+      pm: { t: 0.34, s: 0.42, b: 0.6, p: 0.1, c: 0.1, seg: 0.5 },
+      cg: { t: 4.6, s: 0.22, b: 0.8, p: 0.19, c: 0.22, seg: 2.6 },
+      ac: { t: 3, s: 0.26, b: 0.9, p: 0.21, c: 0, seg: 2.4, caixa: 1 },
+      bs: { t: 5, s: 0.42, b: 0.5, p: 0.14, c: 0.13, seg: 2.2 },
+    },
+    SR = 22050;
+  const corda = (tp, m, v = 0) =>
+    amostra(`${tp}${m}|${v}`, SR, CORDA[tp].seg, (a, sr) => {
+      const q = CORDA[tp],
+        f = hz(m),
+        P = sr / f,
+        // corda fina morre mais depressa que corda grossa
+        t60 = q.t * Math.min(1.25, Math.sqrt(110 / f)),
+        g = 10 ** (-3 / (f * t60)),
+        L = P - q.s, // o filtro do abafamento já atrasa um tanto
+        N0 = Math.ceil(P),
+        e = new Float32Array(N0 * 2 + 4);
+      let lp = 0,
+        md = 0;
+      for (let i = 0; i < N0; i++) {
+        lp += (Math.random() * 2 - 1 - lp) * q.b;
+        e[i] = lp;
+        md += lp / N0;
+      }
+      const pp = Math.max(1, Math.round(P * q.p));
+      for (let i = N0 - 1; i >= 0; i--) e[i] -= md;
+      for (let i = N0 + pp - 1; i >= pp; i--) e[i] -= e[i - pp];
+      let ant = 0;
+      for (let i = 0; i < a.length; i++) {
+        let r = i < e.length ? e[i] : 0;
+        const z = i - L;
+        if (z >= 1) {
+          // lê entre duas amostras, para a nota sair afinada
+          const k = z | 0,
+            u = z - k,
+            y0 = a[k - 1] || 0,
+            y1 = a[k],
+            y2 = a[k + 1],
+            y3 = a[k + 2],
+            v0 =
+              (-u * (u - 1) * (u - 2) * y0) / 6 +
+              ((u + 1) * (u - 1) * (u - 2) * y1) / 2 -
+              ((u + 1) * u * (u - 2) * y2) / 2 +
+              ((u + 1) * u * (u - 1) * y3) / 6,
+            w = v0 * (1 - q.s) + ant * q.s;
+          ant = v0;
+          r += g * w;
+        }
+        a[i] = r;
+      }
+      if (q.c) {
+        const c = Math.max(1, Math.round(P * q.c));
+        for (let i = a.length - 1; i >= c; i--) a[i] -= a[i - c] * 0.85;
+      }
+      if (q.caixa) {
+        // o corpo do violão: três ressonâncias da madeira
+        const o = a.slice();
+        for (const [fr, qq, vv] of [
+          [104, 9, 0.5],
+          [212, 12, 0.42],
+          [405, 14, 0.24],
+        ]) {
+          const w = (2 * Math.PI * fr) / sr,
+            r0 = 1 - w / qq / 2,
+            c1 = 2 * r0 * Math.cos(w),
+            c2 = -r0 * r0,
+            k = (1 - r0) * 2 * vv;
+          let y1 = 0,
+            y2 = 0;
+          for (let i = 0; i < a.length; i++) {
+            const y = k * o[i] + c1 * y1 + c2 * y2;
+            y2 = y1;
+            y1 = y;
+            a[i] += y * 6;
+          }
+        }
+      }
+    });
+  // toca uma corda: d é quanto a mão deixa soar; vib, o vibrato do dedo; sobe, a nota chega de baixo
+  function dedo(tp, m, t, d, v, out, { det = 0, send = 0, vr = 0, vib = 0, sobe = 0, solta = 0.05 } = {}) {
+    const s = x.createBufferSource(),
+      g = x.createGain(),
+      r = 2 ** (det / 1200),
+      fim = t + Math.max(0.03, d);
+    s.buffer = corda(tp, m, vr);
+    s.playbackRate.setValueAtTime(sobe ? r * 2 ** (-sobe / 12) : r, t);
+    if (sobe) s.playbackRate.linearRampToValueAtTime(r, t + 0.07);
+    g.gain.setValueAtTime(v, t);
+    g.gain.setValueAtTime(v, fim);
+    g.gain.setTargetAtTime(0, fim, solta / 3);
+    s.connect(g).connect(out || mg);
+    if (send) {
+      const q = x.createGain();
+      q.gain.value = send;
+      g.connect(q).connect(rv);
+    }
+    if (vib) {
+      const l = x.createOscillator(),
+        lg = x.createGain();
+      l.frequency.value = 5.4 + Math.random() * 0.5;
+      lg.gain.setValueAtTime(0, t);
+      lg.gain.setValueAtTime(0, t + Math.min(0.16, d * 0.3));
+      lg.gain.linearRampToValueAtTime(vib * r, t + Math.min(0.55, d * 0.8));
+      l.connect(lg).connect(s.playbackRate);
+      l.start(t);
+      l.stop(fim + solta * 2);
+    }
+    s.start(t);
+    s.stop(fim + solta * 2.4);
+    return g;
+  }
+  // corta o grave de uma amostra, duas passadas
+  const seco = (a, sr, fc, n = 2) => {
+    const k = Math.exp((-2 * Math.PI * fc) / sr);
+    for (let j = 0; j < n; j++) {
+      let y = 0,
+        p = 0;
+      for (let i = 0; i < a.length; i++) {
+        y = k * (y + a[i] - p);
+        p = a[i];
+        a[i] = y;
+      }
+    }
+  };
+  const TAMBOR = {
+    k: [
+      44100,
+      0.42,
+      (a, sr) => {
+        let f = 0,
+          lp = 0;
+        for (let i = 0; i < a.length; i++) {
+          const t = i / sr;
+          f += (57 + 80 * Math.exp(-t * 32) + 460 * Math.exp(-t * 210)) / sr;
+          lp += (Math.random() * 2 - 1 - lp) * 0.4;
+          a[i] = Math.tanh(1.7 * Math.sin(2 * Math.PI * f) * Math.exp(-t * 14)) + lp * Math.exp(-t * 200) * 1.1;
+        }
+      },
+    ],
+    s: [
+      44100,
+      0.36,
+      (a, sr) => {
+        const r = new Float32Array(a.length);
+        for (let i = 0; i < a.length; i++) r[i] = Math.random() * 2 - 1;
+        seco(r, sr, 1300, 2);
+        let lp = 0;
+        for (let i = 0; i < a.length; i++) {
+          const t = i / sr;
+          lp += (r[i] - lp) * 0.7;
+          const pele =
+            Math.sin(2 * Math.PI * (186 * t + 1.1 * (1 - Math.exp(-t * 60)))) * Math.exp(-t * 21) * 0.75 +
+            Math.sin(2 * Math.PI * 333 * t) * Math.exp(-t * 31) * 0.4 +
+            Math.sin(2 * Math.PI * 487 * t) * Math.exp(-t * 44) * 0.18;
+          a[i] = Math.tanh(1.5 * (pele + lp * (0.85 * Math.exp(-t * 17) + 0.9 * Math.exp(-t * 120))));
+        }
+      },
+    ],
+    h: [44100, 0.12, (a, sr) => metal(a, sr, 58, 7000)],
+    o: [44100, 0.6, (a, sr) => metal(a, sr, 7.5, 6000)],
+    // prato de ataque: dezenas de vozes desencontradas, com o agudo morrendo antes
+    c: [
+      44100,
+      2.4,
+      (a, sr) => {
+        for (let j = 0; j < 40; j++) {
+          const f = 420 * 2 ** (Math.random() * 4.6),
+            k = 2 * Math.cos((2 * Math.PI * f) / sr),
+            dc = Math.exp(-(1.1 + f / 3400) / sr),
+            v = 0.5 + Math.random() * 0.5;
+          let y1 = Math.sin(Math.random() * 6) * v,
+            y2 = Math.sin(Math.random() * 6) * v;
+          for (let i = 0; i < a.length; i++) {
+            const y = (k * y1 - y2 * dc) * dc;
+            y2 = y1;
+            y1 = y;
+            a[i] += y * 0.05;
+          }
+        }
+        const r = new Float32Array(a.length);
+        for (let i = 0; i < r.length; i++) r[i] = Math.random() * 2 - 1;
+        seco(r, sr, 3800, 2);
+        for (let i = 0; i < a.length; i++) {
+          const t = i / sr;
+          a[i] = a[i] * Math.min(1, t * 90) + r[i] * (0.8 * Math.exp(-t * 26) + 0.42 * Math.exp(-t * 2.6));
+        }
+        seco(a, sr, 500, 1);
+      },
+    ],
+  };
+  function metal(a, sr, cai, fc) {
+    for (const f of [205.3, 304.4, 369.6, 522.7, 540, 800])
+      for (let i = 0; i < a.length; i++) a[i] += ((i * f * 2.13) / sr) % 1 < 0.5 ? 0.3 : -0.3;
+    for (let i = 0; i < a.length; i++) a[i] += (Math.random() * 2 - 1) * 0.9;
+    seco(a, sr, fc, 3);
+    for (let i = 0; i < a.length; i++) a[i] *= Math.exp((-i / sr) * cai);
+  }
+  // uma pancada: nunca duas iguais, porque muda a gravação, a força e um fio da afinação
+  function pancada(k, t, v, { send = 0, lado = 0, lp = 0 } = {}) {
+    const n = k == 'c' ? 2 : 3,
+      s = x.createBufferSource(),
+      g = x.createGain();
+    s.buffer = amostra(k + '#' + ((Math.random() * n) | 0), ...TAMBOR[k]);
+    s.playbackRate.value = 0.985 + Math.random() * 0.03;
+    g.gain.value = v;
+    let o = s;
+    if (lp) {
+      const f = x.createBiquadFilter();
+      f.type = 'lowpass';
+      f.frequency.value = lp;
+      o = s.connect(f);
+    }
+    o.connect(g);
+    if (lado) {
+      const p = pan(lado);
+      g.connect(p).connect(mg);
+    } else g.connect(mg);
+    if (send) {
+      const q = x.createGain();
+      q.gain.value = send;
+      g.connect(q).connect(rv);
+    }
+    s.start(t);
+  }
   const hu = () => 0.86 + Math.random() * 0.28;
   const V = {
     // piano elétrico: fundamental, sino curto e leve trêmulo
@@ -205,100 +459,49 @@ const Som = (() => {
       osc('sine', hz(m) * 4, t, 0.5, h);
       osc('triangle', hz(m + 12), t, 0.5, h);
     },
-    // violão: corda dedilhada
+    // violão: corda dedilhada, com a caixa de madeira por trás
     ac(m, t, d, v) {
       v *= hu();
       const p = pan((((m * 5) % 9) - 4) / 11);
       p.connect(mg);
-      const f = x.createBiquadFilter();
-      f.type = 'lowpass';
-      f.Q.value = 1.2;
-      f.frequency.setValueAtTime(3400 * v + 700, t);
-      f.frequency.exponentialRampToValueAtTime(420, t + d * 0.8);
-      const g = env(t, d, v * 0.115, p, 0.28, 0.004);
-      f.connect(g);
-      for (const k of [-4, 4]) {
-        const o = x.createOscillator();
-        o.type = 'sawtooth';
-        o.frequency.value = hz(m);
-        o.detune.value = k;
-        o.connect(f);
-        o.start(t);
-        o.stop(t + d + 0.03);
-      }
-      rui(t, 0.018, 0.03 * v, 'bandpass', 2600, 1.4);
+      dedo('ac', m, t, d, v * 0.2, p, { send: 0.28, vr: (Math.random() * 2) | 0, solta: 0.12 });
     },
-    // guitarra limpa: nota palhetada, com brilho que fecha rápido
+    // guitarra limpa: nota palhetada
     cg(m, t, d, v) {
       v *= hu();
-      const f = x.createBiquadFilter();
-      f.type = 'lowpass';
-      f.Q.value = 1.6;
-      f.frequency.setValueAtTime(4200 * Math.min(1, v) + 900, t);
-      f.frequency.exponentialRampToValueAtTime(700, t + d * 0.9);
-      const g = env(t, d, v * 0.5, cr[m % 2], 0, 0.003);
-      f.connect(g);
-      for (const k of [-5, 5]) {
-        const o = x.createOscillator();
-        o.type = 'sawtooth';
-        o.frequency.value = hz(m);
-        o.detune.value = k;
-        o.connect(f);
-        o.start(t);
-        o.stop(t + d + 0.03);
-      }
-      rui(t, 0.012, 0.02 * v, 'bandpass', 3200, 1.4);
+      dedo('cg', m, t, d, v * 0.72, cr[m % 2], { vr: (Math.random() * 2) | 0, solta: 0.09 });
     },
     // abafada com a mão: tônica e quinta, curtinha e grave
     pm(m, t, d, v) {
       ds.forEach((w, i) => {
-        const f = x.createBiquadFilter();
-        f.type = 'lowpass';
-        f.frequency.setValueAtTime(1500, t);
-        f.frequency.exponentialRampToValueAtTime(380, t + d);
-        const g = env(t, d, v * 0.34 * hu(), w, 0, 0.003);
-        f.connect(g);
-        for (const k of [0, 7]) {
-          const o = x.createOscillator();
-          o.type = 'sawtooth';
-          o.frequency.value = hz(m + k);
-          o.detune.value = i ? 5 : -5;
-          o.connect(f);
-          o.start(t);
-          o.stop(t + d + 0.03);
-        }
+        const a = t + Math.random() * 0.006;
+        for (const k of [0, 7])
+          dedo('pm', m + k, a + k * 0.0004, d * 1.15, v * 0.62 * hu(), w, { det: i ? 4 : -4, vr: i, solta: 0.03 });
       });
     },
     // duas cordas do blues: tônica com a quinta, a sexta ou a sétima
     bg(m, iv, t, d, v) {
       cr.forEach((w, i) => {
-        const g = env(t, d, v * 0.42 * hu(), w, 0, 0.004);
-        for (const k of [0, iv]) osc('sawtooth', hz(m + k), t, d, g, 0, i ? 5 : -5);
+        for (const k of [0, iv])
+          dedo('gt', m + k, t + Math.random() * 0.006, d, v * 0.6 * hu(), w, { det: i ? 4 : -4, vr: i });
       });
     },
-    // guitarra base: quinta e oitava, tocada duas vezes
+    // guitarra base: quinta e oitava, gravada duas vezes, uma de cada lado
     gt(m, t, d, v) {
       ds.forEach((w, i) => {
-        const a = t + (i ? 0.011 * Math.random() : 0),
-          g = env(a, d, v * 0.3 * hu(), w, 0, 0.004);
-        for (const k of [0, 7, 12]) osc('sawtooth', hz(m + k), a, d, g, 0, (i ? 6 : -5) + Math.random() * 4);
+        const a = t + (i ? 0.004 + 0.009 * Math.random() : 0),
+          q = v * 0.44 * hu();
+        [0, 7, 12].forEach((k, j) =>
+          dedo('gt', m + k, a + j * 0.0045, d, q, w, { det: (i ? 5 : -4) + Math.random() * 3, vr: i, solta: 0.07 }),
+        );
       });
     },
-    // solo, com vibrato
+    // solo: a nota chega de baixo, sustenta e ganha vibrato
     ld(m, t, d, v) {
-      d *= 1.35;
-      const g = env(t, d, v * 0.26, ds[1], 0, 0.012),
-        g2 = env(t, d, v * 0.16, ds[0], 0, 0.012);
-      const o = osc('sawtooth', hz(m), t, d, g);
-      o.connect(g2);
-      const l = x.createOscillator(),
-        lg = x.createGain();
-      l.frequency.value = 5.6;
-      lg.gain.setValueAtTime(0, t);
-      lg.gain.linearRampToValueAtTime(16, t + d * 0.6);
-      l.connect(lg).connect(o.detune);
-      l.start(t);
-      l.stop(t + d);
+      d *= 1.25;
+      const sobe = Math.random() < 0.3 ? 1 : 0.12;
+      dedo('gt', m, t, d, v * 0.86, ds[1], { vib: 0.0085, sobe, vr: 1, solta: 0.09, send: 0.02 });
+      dedo('gt', m, t + 0.012, d, v * 0.46, ds[0], { vib: 0.007, sobe, vr: 0, solta: 0.09 });
     },
     pd(m, t, d, v) {
       const g = x.createGain();
@@ -310,27 +513,23 @@ const Som = (() => {
       osc('triangle', hz(m), t, d, g, 0, -6);
       osc('triangle', hz(m), t, d, g, 0, 7);
     },
+    // baixo: corda grossa tocada com o dedo, com um tanto de fundamental para o peito
     bs(m, t, d, v) {
+      v *= 0.94 + Math.random() * 0.12;
       const f = x.createBiquadFilter();
       f.type = 'lowpass';
-      f.frequency.setValueAtTime(900, t);
-      f.frequency.exponentialRampToValueAtTime(260, t + d);
-      const g = env(t, d, v * 0.27, 0, 0, 0.006);
-      f.connect(g);
-      const o = x.createOscillator();
-      o.type = 'sawtooth';
-      o.frequency.value = hz(m);
-      o.connect(f);
-      o.start(t);
-      o.stop(t + d + 0.03);
-      osc('sine', hz(m), t, d, env(t, d, v * 0.16));
+      f.frequency.value = 1900;
+      f.connect(mg);
+      dedo('bs', m, t + Math.random() * 0.004, d, v * 0.23, f, { vr: (Math.random() * 2) | 0, solta: 0.06 });
+      osc('sine', hz(m), t, d, env(t, d, v * 0.035));
     },
   };
   // riff: uma corda só, grave e distorcida
   V.rf = (m, t, d, v) => {
     ds.forEach((w, i) => {
-      const g = env(t, d, v * 0.36 * hu(), w, 0, 0.004);
-      for (const k of [0, 12]) osc('sawtooth', hz(m + k), t, d, g, 0, i ? 6 : -6);
+      const a = t + Math.random() * 0.005;
+      for (const k of [0, 12])
+        dedo('gt', m + k, a, d, v * (k ? 0.36 : 0.62) * hu(), w, { det: i ? 5 : -5, vr: i, solta: 0.05 });
     });
   };
   // coro da plateia: várias vozes desafinadas em “ô”, no fundo da mistura
@@ -374,23 +573,17 @@ const Som = (() => {
       rui(t, 0.03, 0.22 * v, 'bandpass', 2100, 3, 0.3);
       osc('triangle', 1250, t, 0.04, env(t, 0.04, 0.08 * v, 0, 0.2, 0.001));
     },
-    k(t, v) {
-      osc('sine', 150, t, 0.24, env(t, 0.24, 0.6 * v, 0, 0, 0.002), 46);
-      rui(t, 0.012, 0.12 * v, 'highpass', 2500);
-    },
+    k: (t, v) => pancada('k', t, 0.46 * v, { send: 0.03 }),
     s(t, v) {
+      // de leve, a caixa também soa mais escura
       v *= hu();
-      rui(t, 0.17, 0.2 * v, 'highpass', 1500, 0.7, 0.22);
-      rui(t, 0.09, 0.16 * v, 'bandpass', 420, 0.8);
-      osc('triangle', 210, t, 0.1, env(t, 0.1, 0.17 * v, 0, 0.15, 0.002), 160);
+      pancada('s', t, 0.4 * v, { send: 0.2, lp: v < 0.6 ? 5200 : 0 });
     },
-    h(t, v) {
-      v *= hu();
-      rui(t, 0.035, 0.055 * v, 'highpass', 8200);
-    },
-    o(t, v) {
-      rui(t, 0.5, 0.06 * v, 'highpass', 6500, 0.7, 0.2);
-    },
+    h: (t, v) => pancada('h', t, 0.24 * v * hu(), { lado: 0.28 }),
+    // chimbal aberto
+    o: (t, v) => pancada('o', t, 0.16 * v, { lado: 0.28, send: 0.12 }),
+    // prato de ataque, na entrada de cada parte
+    c: (t, v) => pancada('c', t, 0.28 * v, { lado: -0.3, send: 0.16 }),
   };
   const PM = [0, 3, 5, 7, 10, 12, 15, 17],
     PJ = [0, 2, 4, 7, 9, 12, 14, 16];
@@ -672,7 +865,7 @@ const Som = (() => {
         D[k](at + Math.random() * 0.004, p.dv * (h == 'X' ? 1.25 : k == 'h' && s % 4 ? 0.7 : 1));
     }
     if (p.vira && (st >> 4) % 4 == 3 && s > 11) D.s(at, p.dv * (0.5 + s * 0.03));
-    if (p.cr && st % 64 == 0) D.o(at, 1.3);
+    if (p.cr && st % 64 == 0) D.c(at, 0.85);
     const b = p.ba[s];
     if (b && b != '.')
       V.bs(
@@ -717,7 +910,7 @@ const Som = (() => {
       vira = t.rk && (st >> 4) % 4 == 3;
     for (const k in t.dr) if (t.dr[k][s] == 'x') D[k](at + Math.random() * 0.004, t.dv * (k == 'h' && s % 4 ? 0.7 : 1));
     if (vira && s > 11 && t.dv) D.s(at, t.dv * (0.5 + s * 0.03));
-    if (t.rk && s == 0 && st % 64 == 0) D.o(at, 1.5);
+    if (t.rk && s == 0 && st % 64 == 0) D.c(at, 1);
     if (t.ba[s] == 'x') V.bs((t.rk ? c[0] : c[0] - 12) + (s == 14 && !t.rk ? 7 : 0), at, s16 * 3, t.rk ? 0.68 : 0.8);
     const q = t.s[s];
     if (q != '.' && c[q] != null)
@@ -734,7 +927,7 @@ const Som = (() => {
   const AV = {};
   let alvo = '', // o conjunto que está no palco
     fila = [], // o que já foi marcado para soar e ainda não chegou a hora
-    PAL = { k: -9, s: -9, n: -9, c: -9, l: -9, no: 0, f: 0, fase: 'palmas', mu: null, t: 0 },
+    PAL = { k: -9, s: -9, h: -9, b: -9, o: -9, n: -9, c: -9, l: -9, no: 0, f: 0, fase: 'palmas', mu: null, t: 0 },
     mudo = 0;
   const estado = (k) => (AV[k] = AV[k] || { i: 0, fase: 'conta', s: 0, p: 0, pede: 0 }),
     SEMI = '0123456789abc',
@@ -769,8 +962,8 @@ const Som = (() => {
       marca(k == 'p' ? 'c' : k);
       if (!voz) continue;
       const v = h == 'X' ? 1.15 : k == 'h' && s % 4 ? 0.7 : 1;
-      if (h == 'X' && k == 'h') D.o(at, 0.55);
-      D[k](at + Math.random() * 0.005, v);
+      if (h == 'X' && k == 'h') D.o(at, 0.8);
+      else D[k](at + Math.random() * 0.005, v);
     }
     // virada na caixa antes de mudar de parte, e prato na entrada
     const ult = i >= (nc - 1) * 16;
@@ -778,7 +971,10 @@ const Som = (() => {
       marca('s');
       if (voz) D.s(at, 0.45 + s * 0.035);
     }
-    if (!i && t.ord[e.p] != 'I' && voz) D.o(at, 1.5);
+    if (!i && t.ord[e.p] != 'I') {
+      marca('o');
+      if (voz) D.c(at, 1);
+    }
     const b = p.ba && p.ba[i % p.ba.length];
     if (voz && b && b != '.' && b != '-')
       V.bs(36 + ((r - 36) % 12) + (b == 'x' ? 0 : SEMI.indexOf(b)), at, s16 * dura(p.ba, i % p.ba.length) * 1.25, 0.78);
@@ -997,6 +1193,14 @@ const Som = (() => {
     },
     // há quanto tempo soou k ('k' bumbo, 's' caixa, 'h' chimbal, 'n' guitarra, 'l' solo, 'c' coro ou palmas, 'b' baqueta)
     faz: (k) => (alvo ? cl(relogio() - PAL[k], 0, 9) : 9),
+    // em quanto tempo vem o próximo k (o que já está na fila; 9 quando não há nada marcado)
+    vem(k) {
+      const t = relogio();
+      for (const q of fila) if (q[1] == k && q[0] > t) return q[0] - t;
+      return 9;
+    },
+    // há quanto tempo começou esta fase: contagem, música ou palmas
+    desde: () => (PAL.t0 ? relogio() - PAL.t0 : 9),
     // em que tempo da música ela está (1 = um tempo do compasso)
     tempo: () => (PAL.mu ? ((relogio() - PAL.t0) * PAL.mu.b) / 60 : 0),
     // pedir uma música: entra logo depois da que está tocando
