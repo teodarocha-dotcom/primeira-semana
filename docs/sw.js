@@ -1,6 +1,6 @@
 // Guarda o jogo no aparelho para abrir sem internet.
 // Com internet, busca sempre a versão mais nova; sem internet, usa a cópia guardada.
-const CACHE = 'rockpsi-v58';
+const CACHE = 'rockpsi-v59';
 const ARQUIVOS = [
   './',
   'index.html',
@@ -27,6 +27,7 @@ const ARQUIVOS = [
   'jogo.js',
   'controle.js',
   'elo.js',
+  'pausa.js',
   'tv.html',
   'manifest.json',
   'icone-192.png',

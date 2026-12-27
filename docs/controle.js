@@ -18,6 +18,7 @@ document.body.classList.toggle('tv', TV);
 
 /* foco: quais botões existem na tela de cima e qual está escolhido */
 function focoRaiz() {
+  if (PARADO) return $('paz');
   if (!$('ov').hidden) return $('box');
   if (!$('esc').hidden) return $('esc');
   if (!$('intro').hidden) return $('intro');

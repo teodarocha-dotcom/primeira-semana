@@ -383,7 +383,16 @@ async function say(h, k, m = 1, b = 'Certo') {
   await ask(h, [b], k, m);
   fecha();
 }
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+// pausa: PARADO guarda a hora em que parou (0 = andando); ATRASO, quanto tempo já ficou parado.
+// EPOCA muda quando ele sai do meio de algo: o que estava esperando daquela vez não continua
+let PARADO = 0,
+  ATRASO = 0,
+  EPOCA = 0;
+const hora3 = () => performance.now() - ATRASO,
+  wait = (ms) => {
+    const e = EPOCA;
+    return new Promise((r) => setTimeout(() => e == EPOCA && r(), ms));
+  };
 async function fade(f) {
   mode = 'ui';
   iris(1);
@@ -2447,10 +2456,12 @@ async function voltaCasa() {
 async function irAvenida() {
   if (comAco() || comPipoca()) return;
   // a porta do Queens tem o visual novo: espera ele chegar, sem prender ninguém na esquina
-  const av = setTimeout(() => toast('Virando a esquina da Av. Rei Pelé…', 3000), 500);
+  const av = setTimeout(() => toast('Virando a esquina da Av. Rei Pelé…', 3000), 500),
+    ep = EPOCA;
   mode = 'ui';
   await Promise.race([C3.prepara(), new Promise((r) => setTimeout(r, 7000))]);
   clearTimeout(av);
+  if (ep != EPOCA) return;
   mode = 'walk';
   go('avenida', AV.volta + 36);
 }
@@ -3531,7 +3542,7 @@ function celular() {
   let h = '';
   if (aba == 'mis') h = misTela();
   if (aba == 'hoje') {
-    h = `<h2>${DAYS[wd()]}, ${hm(S.t)}</h2><div class="cfg" style="margin:0 0 6px">${podeCasa() ? '<button id="bcasa" class="casa">Voltar para casa</button>' : ''}${S.sc == 'home' && podePedir() ? '<button id="brango" class="casa">Pedir comida: Rango Já</button>' : ''}</div><ul class="ag">${li('rit', 'até 11h', 'Café da manhã sentado')}${S.livre ? li('acolh', 'CAPS', tipoAt(quem('caps')) + LOOK[quem('caps')].n) + ['art', 'mus', 'hor'].map((k) => li(k, 'CAPS', { art: 'Oficina de arte', mus: 'Roda de música', hor: 'Horta' }[k])).join('') + li('on', 'em casa', LOOK[quem('on')].n + ', online') + li('vis', 'na rua', 'Visitar a casa da Dona Lurdes') + li('feira', 'na praça', 'Feira livre') + li('show', 'Queens', 'Show da Fuzz da Serra') + li('pal', 'Queens', 'Palco aberto') : `${util() ? li('acolh', 'CAPS', S.done.facolh ? curto(quem('caps')) + ' não veio hoje' : tipoAt(quem('caps')) + LOOK[quem('caps')].n) + li(ofHoje(), 'CAPS', nomeOf()) + (wd() == 3 ? li('vis', 'até 18h', 'Visitar a casa da Dona Lurdes') : '') + li('on', '18h às 22h', S.done.fon ? LOOK[quem('on')].n + ' desmarcou' : LOOK[quem('on')].n + ', online') : ''}${[3, 5, 6].includes(wd()) ? li('pal', 'após 18h', 'Palco aberto no Queens') : ''}${wd() == 4 ? li('show', '20h', 'Show no Queens: Fuzz da Serra') : ''}${util() ? '' : li('feira', 'até 13h', 'Feira livre')}${util() ? '' : li('tri', 'de dia', 'Trilha do mirante') + li('ped', 'R$ 12', 'Pedalinho')}`}${!util() || S.livre ? li('est', 'de moto', 'Pegar a estrada') : ''}</ul><div class="din"><p><b>R$ ${Math.round(S.m)}</b>na conta</p><p><b>R$ ${S.rec}</b>do CAPS, cai na sexta</p><p><b>R$ ${conta()[0] || 0}</b>${conta()[0] ? conta()[2] : 'contas em dia'}</p></div>${S.livre ? `<p class="sm">Modo livre · semana ${Math.floor(S.day / 7) + 1} · ${Math.round(S.km || 0)} km de estrada</p>` : ''}<div class="cfg"><button id="bdica">Aviso dourado: ${S.dica ? 'ligado' : 'desligado'}</button><button id="binicio">Tela inicial</button></div>`;
+    h = `<h2>${DAYS[wd()]}, ${hm(S.t)}</h2><div class="cfg" style="margin:0 0 6px">${podeCasa() ? '<button id="bcasa" class="casa">Voltar para casa</button>' : ''}${S.sc == 'home' && podePedir() ? '<button id="brango" class="casa">Pedir comida: Rango Já</button>' : ''}</div><ul class="ag">${li('rit', 'até 11h', 'Café da manhã sentado')}${S.livre ? li('acolh', 'CAPS', tipoAt(quem('caps')) + LOOK[quem('caps')].n) + ['art', 'mus', 'hor'].map((k) => li(k, 'CAPS', { art: 'Oficina de arte', mus: 'Roda de música', hor: 'Horta' }[k])).join('') + li('on', 'em casa', LOOK[quem('on')].n + ', online') + li('vis', 'na rua', 'Visitar a casa da Dona Lurdes') + li('feira', 'na praça', 'Feira livre') + li('show', 'Queens', 'Show da Fuzz da Serra') + li('pal', 'Queens', 'Palco aberto') : `${util() ? li('acolh', 'CAPS', S.done.facolh ? curto(quem('caps')) + ' não veio hoje' : tipoAt(quem('caps')) + LOOK[quem('caps')].n) + li(ofHoje(), 'CAPS', nomeOf()) + (wd() == 3 ? li('vis', 'até 18h', 'Visitar a casa da Dona Lurdes') : '') + li('on', '18h às 22h', S.done.fon ? LOOK[quem('on')].n + ' desmarcou' : LOOK[quem('on')].n + ', online') : ''}${[3, 5, 6].includes(wd()) ? li('pal', 'após 18h', 'Palco aberto no Queens') : ''}${wd() == 4 ? li('show', '20h', 'Show no Queens: Fuzz da Serra') : ''}${util() ? '' : li('feira', 'até 13h', 'Feira livre')}${util() ? '' : li('tri', 'de dia', 'Trilha do mirante') + li('ped', 'R$ 12', 'Pedalinho')}`}${!util() || S.livre ? li('est', 'de moto', 'Pegar a estrada') : ''}</ul><div class="din"><p><b>R$ ${Math.round(S.m)}</b>na conta</p><p><b>R$ ${S.rec}</b>do CAPS, cai na sexta</p><p><b>R$ ${conta()[0] || 0}</b>${conta()[0] ? conta()[2] : 'contas em dia'}</p></div>${S.livre ? `<p class="sm">Modo livre · semana ${Math.floor(S.day / 7) + 1} · ${Math.round(S.km || 0)} km de estrada</p>` : ''}<div class="cfg"><button id="bdica">Aviso dourado: ${S.dica ? 'ligado' : 'desligado'}</button><button id="binicio">Sair do jogo</button></div>`;
   }
   if (aba == 'rec') {
     const n = recados(),
@@ -3977,6 +3988,10 @@ function laco(m, f) {
   let last = performance.now();
   const r = (t) => {
     if (!m.isConnected || $('ov').hidden) return;
+    if (PARADO) {
+      last = t;
+      return requestAnimationFrame(r);
+    }
     const dt = Math.min(0.05, Math.max(0, t - last) / 1e3);
     last = t;
     if (f(dt) !== false) requestAnimationFrame(r);
@@ -4398,8 +4413,8 @@ async function ritmo({ lanes, pat, bt, back, hit, cor, ppl }) {
     fundoR = fundoMg(m, bw, bh, cor, { breu: lanes > 1 ? '#120a1c66' : '#1b152640' }),
     CN = lanes > 1 ? ['#ff4a6e', '#ffc04a', '#35d6b4'] : ['#ff4a6e'],
     N = pat.map((p) => ({ t: 2.4 + p[0] * bt, l: p[1], n: p[2], s: 0 })),
-    t0 = performance.now(),
-    now = () => (performance.now() - t0) / 1e3;
+    t0 = hora3(),
+    now = () => (hora3() - t0) / 1e3;
   let ok = 0,
     fl = [0, 0, 0],
     msg = '',
@@ -4597,7 +4612,7 @@ async function tocaPalco() {
     },
     hit: (n) => {
       Som.gt(n.n, 0.42);
-      ult = performance.now();
+      ult = hora3();
       nota = n.n - 40;
     },
     // o Téo no microfone e a banda da noite segurando a base atrás dele
@@ -4609,7 +4624,7 @@ async function tocaPalco() {
         s = [2, 6],
         h = [0, 1, 2, 3, 4, 5, 6, 7],
         fz = showOn(),
-        n = (performance.now() - ult) / 1e3,
+        n = (hora3() - ult) / 1e3,
         ev = {
           fase: q < 0 ? 'conta' : 'toca',
           f: 0.9,
@@ -5853,7 +5868,13 @@ function poseTeo(dt) {
     env = e0 * e0 * (3 - 2 * e0);
   return { fora, mao, ge, e0, env };
 }
+let suja = 0; // a tela mudou de tamanho durante a pausa: pinta mais um quadro
 function quadro(ts) {
+  if (PARADO && !suja) {
+    frame.l = ts;
+    return;
+  }
+  suja = 0;
   if (VSAI) VSAI();
   const bruto = ts - (frame.l || ts);
   if (bruto > 0 && bruto < 250) {
@@ -6393,6 +6414,7 @@ addEventListener('keyup', (e) => {
 addEventListener('blur', () => (keys = {}));
 addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('resize', size);
+addEventListener('resize', () => (suja = 1));
 addEventListener('pointerdown', () => {
   try {
     Som.ctx();

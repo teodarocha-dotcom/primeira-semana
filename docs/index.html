@@ -218,6 +218,16 @@ ul{list-style:none;margin:0 0 12px;padding:0}li{padding:7px 0;border-bottom:1px 
 #nome{background:#fff6e614;color:#fff6e6;border-color:#fff6e640}#nome:focus{outline-color:#ff2f63;border-color:#fff6e6}
 #title button:focus-visible,#intro button:focus-visible{outline-color:#ffcf7a}
 @media(orientation:landscape) and (max-height:520px){#title,#intro{background:#14101cf2;box-shadow:18px 0 40px #0006}.folha{background:none;border:0;box-shadow:none}#title .topo{background:none}}
+/* pausa: o botão fica por cima de tudo, e os cartões abrem embaixo dele */
+#pz{position:absolute;right:calc(14px + var(--sr));top:calc(max(10px,var(--st)) + 56px);width:44px;height:44px;border-radius:14px;z-index:4;display:grid;place-items:center;padding:0;background:#14101cd9;color:#fff6e6;border:1.5px solid #fff6e633}#pz svg{width:22px;height:22px}#pz:active{transform:scale(.94)}
+#game.m3 #pz,#game.c3 #pz{right:calc(70px + var(--sr));top:max(18px,calc(var(--st) + 8px));width:48px;height:48px;border-radius:15px}
+#game.m3 .c3top,#game.c3 .c3top{max-width:calc(100% - 142px - var(--sl) - var(--sr))}#guia{max-width:calc(100% - 74px)!important}#game.m3 #guia{max-width:calc(100% - 24px)!important}
+#ov{padding-top:calc(max(18px,calc(var(--st) + 8px)) + 56px)}
+#paz{position:absolute;inset:0;z-index:8;display:grid;place-items:center;padding:18px;background:#0b0812b8;-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px)}
+.pzc{width:100%;max-width:360px;max-height:100%;overflow:auto;background:#14101cf5;color:#fff6e6;border:1.5px solid #fff6e61f;border-radius:26px;padding:20px 18px 18px;box-shadow:0 18px 60px #000a}
+.pzc h2{font:700 28px/1 "Baloo 2",sans-serif;margin:0 0 6px;color:#fff6e6}.pzc p{margin:0 0 14px;color:#cbbfd2;font:600 15px/1.4 Nunito,sans-serif}
+.pzc .op{background:#fff6e612;border:1.5px solid #fff6e633;color:#fff6e6;text-align:center;font:700 17px/1.15 "Baloo 2",sans-serif;min-height:52px}.pzc .op.go{background:#ff2f63;border-color:#ffd0dc88;font-size:19px;min-height:56px}.pzc .op.sai{border-color:#ff2f63;color:#ff8fab}.pzc .op small{display:block;font:700 12.5px/1.2 Nunito,sans-serif;color:#cbbfd2;margin-top:1px}
+@media(orientation:landscape) and (max-height:520px){#game:has(#esc:not([hidden])) #pz{visibility:hidden}#ov{padding-top:max(12px,var(--st));padding-right:calc(72px + var(--sr))}#game.m3 #pz,#game.c3 #pz{top:calc(max(18px,calc(var(--st) + 8px)) + 56px);right:calc(14px + var(--sr))}#game.m3 .c3top,#game.c3 .c3top{max-width:none}.pzc{padding:14px 16px 14px}.pzc .op{min-height:42px;margin-top:6px;padding:7px 12px}.pzc .op.go{min-height:44px}.pzc .op small{display:inline;margin-left:6px}.pzc p{margin-bottom:8px}}
 /* modo TV e foco do controle */
 .foco{outline:4px solid var(--sun)!important;outline-offset:3px;box-shadow:0 0 0 9px #2b2320!important;position:relative;z-index:2}
 #title .lk.foco,#intro .lk.foco{outline-offset:6px;box-shadow:none!important;border-radius:8px}
@@ -320,4 +330,5 @@ li{border-bottom-color:#fff6e61c}li.ok{color:var(--ag)}
 <script src="pista3d.js"></script><script src="escritor.js"></script><script src="jogo.js"></script>
 <script src="controle.js"></script>
 <script src="elo.js"></script>
+<script src="pausa.js"></script>
 </body></html>

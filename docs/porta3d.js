@@ -1426,7 +1426,7 @@ float k=max(L.y-w.y,.16);vec2 g=vec2(L.x*k+(w.x-L.x)*L.y,L.z*k+(w.z-L.z)*L.y);gl
     p('t', `${DAYS[wd()]}, ${hm(S.t)}`, (v) => ($('h3t').textContent = v));
     p(
       'm',
-      (S.en < 25 ? 'Energia baixa' : S.an < 20 ? 'Ânimo baixo' : m) + ' · R$ ' + Math.round(S.m),
+      (S.en < 25 ? 'Energia baixa' : S.an < 20 ? 'Ânimo baixo' : m) + ' · R$\u00a0' + Math.round(S.m),
       (v) => ($('h3m').textContent = v),
     );
     p('b', S.en < 25 || S.an < 20, (v) => $('h3m').classList.toggle('baixo', v));
