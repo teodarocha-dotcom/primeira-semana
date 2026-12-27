@@ -1420,7 +1420,7 @@ const ECO = [
   [
     'mural',
     7,
-    'Nair: “O Wesley terminou a parede da oficina. É um ônibus visto de cima, pequenininho. Todo mundo para para olhar.”',
+    'Nair: “O Wesley terminou a parede da oficina. É um ônibus visto de cima, pequenininho. Todo mundo freia para olhar.”',
   ],
   [
     'caio',

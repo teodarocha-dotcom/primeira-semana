@@ -2536,7 +2536,9 @@ async function quiosque() {
 function guardaSol() {
   if (feito('g')) return toast('A cadeira já tem o seu formato.');
   if (P.ato) return;
-  vaiAte(aquiX(), () =>
+  // de costas para o encosto, de frente para o mar
+  vaiAte(338, () => {
+    P.f = -1;
     ato({
       l: 'Descansando…',
       senta: 1,
@@ -2546,8 +2548,8 @@ function guardaSol() {
         gasta(25, 10, 6);
         toast('Cadeira de praia, pé na areia. Energia +10');
       },
-    }),
-  );
+    });
+  });
 }
 function conchas() {
   if (feito('h')) return toast('O bolso da jaqueta já está cheio.');

@@ -190,8 +190,8 @@ async function escrever() {
   if ((S.done.esc || 0) >= 2) return toast('As melhores frases já saíram hoje. O resto fica para amanhã.');
   if (S.en < 12) return toast('Cansado, ele só escreve vírgula. Melhor dormir antes.');
   largaMao();
-  if (!S.esc || S.esc.t < 0) {
-    S.esc = S.esc || { p: 0, us: [], prontos: [] };
+  if (!(S.esc?.t >= 0)) {
+    S.esc = { t: -1, p: 0, us: [], prontos: [], ...S.esc };
     const l = OBRAS.map((o, i) => i).filter((i) => !S.esc.prontos.includes(i)),
       i = await ask(
         '<h2>Uma folha em branco</h2><p>Desde a faculdade ele escreve. Hoje começa um livro de verdade. Qual deles?</p>',

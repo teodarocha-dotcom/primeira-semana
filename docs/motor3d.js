@@ -1342,9 +1342,12 @@ void main(){vec2 tm=vec2(textureSize(c,0)),u0=uv(w.xy)*tm,gx=dFdx(w.xy),gy=dFdy(
 // o raio entra na peça: passos curtos até cruzar a superfície e depois a conta fina do ponto exato
 vec2 u=uv(w.xy);float t=0.,lo=0.,am=0.;bool ach=false,la=false;vec2 vam=u;
 if(parte<.5||parte>1.5){float dt=length(d*D/vec2(rt.z-rt.x,rt.w-rt.y)*tm);int n=int(clamp(ceil(dt/1.2),3.,30.));bool fr0=false;
-for(int i=0;i<=n;i++){float ti=D*float(i)/float(n);vec2 v=uv(w.xy+d*ti);if(v.x<0.||v.x>1.||v.y<0.||v.y>1.){lo=ti;fr0=false;continue;}float a=textureLod(c,v,l1).a;vec2 f=fc(v);bool na=a>=.5;if(na&&ti>=f.x-.0015&&(ti<=f.y+.0015||fr0)){ach=true;t=ti;break;}if(a>am&&ti<=f.y+D*.1){am=a;vam=v;}fr0=na&&ti<f.x;lo=ti;}
+for(int i=0;i<=n;i++){float ti=D*float(i)/float(n);vec2 v=uv(w.xy+d*ti);if(v.x<0.||v.x>1.||v.y<0.||v.y>1.){if(fr0&&v.y>1.&&esp<.5)am=0.;lo=ti;fr0=false;continue;}float a=textureLod(c,v,l1).a;vec2 f=fc(v);bool na=a>=.5;
+// passou pela frente e saiu por baixo sem encostar: ali se vê o chão, não a parede repetida
+if(fr0&&!na&&esp<.5&&textureLod(c,v-vec2(0.,7./tm.y),l1).a>=.5){am=0.;fr0=false;lo=ti;continue;}
+if(na&&ti>=f.x-.0015&&(ti<=f.y+.0015||fr0)){ach=true;t=ti;break;}if(a>am&&ti<=f.y+D*.1&&(parede>.5||esp>.5||ti>=f.x-D*.1)){am=a;vam=v;}fr0=na&&ti<f.x;lo=ti;}
 if(ach&&t>0.){float hi=t;for(int i=0;i<7;i++){float m=(lo+hi)*.5;vec2 v=uv(w.xy+d*m);if(textureLod(c,v,l1).a>=.5&&m>=fc(v).x-.0015)hi=m;else lo=m;}t=hi;}
-if(ach){u=uv(w.xy+d*t);la=t-fc(u).x>.004+D*.02;am=1.;}else{u=vam;am=clamp(am*2.,0.,1.);}}
+if(ach){u=uv(w.xy+d*t);la=t-fc(u).x>.004+D*.02;am=1.;}else{u=vam;am=esp<.5&&w.y+d.y*D*.5<chz+.03?0.:clamp(am*2.,0.,1.);}}
 vec4 k=textureLod(c,u,l0);
 // corpo da construção: uma caixa lisa atrás da fachada, cortada pelo raio com conta exata
 vec4 cx=vec4(0.);
@@ -1559,6 +1562,19 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+smz.x*k)/smz.y)*2.-k,0.,k):vec
     K.cx = (cam + vw * K.sx) / UN;
     K.yh = KY + (FL + 9) * KZ - (OLHO * K.F) / dl;
     K.d = d;
+    // perto da câmera a beirada da sala fica fora do quadro: na beira, ele volta para junto da parede (e das portas)
+    // (só com a câmera parada no limite: enquanto ela corre atrás dele, ninguém é empurrado)
+    const quieta = Math.abs(cam - (K.ca ?? 1e9)) < 0.3;
+    K.ca = cam;
+    if (quieta && mode == 'walk' && !P.r && !P.sit && !P.ato && !D && !E) {
+      const m = 24 * KZ,
+        dx = S.x / UN - K.cx,
+        lim = dx < 0 ? m : w - m,
+        px = (z) => w * K.sx + (K.F / (K.zc - FAIXA - z)) * dx,
+        fora = (z) => (dx < 0 ? px(z) < lim : px(z) > lim);
+      if (P.z3 > 0 && fora(P.z3)) P.z3 = cl(K.zc - FAIXA - (K.F * dx) / (lim - w * K.sx), 0, P.z3);
+      if (fora(P.z3 || 0)) S.x = (K.cx + ((lim - w * K.sx) * (K.zc - FAIXA - (P.z3 || 0))) / K.F) * UN;
+    }
   }
   function matriz(s = 1) {
     const { W: w, H: h, F, zc, cx, yh } = K,
@@ -2317,6 +2333,9 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+smz.x*k)/smz.y)*2.-k,0.,k):vec
     if (espelho && espT && !(LUGAR[CENA()] || {}).vazio) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, espT.f);
       gl.viewport(0, 0, espT.w, espT.h);
+      // abaixo do rodapé nada é desenhado: sem limpar, sobrava ali um pedaço do lugar anterior
+      gl.clearColor(0.05, 0.04, 0.07, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT);
       const M = matriz(-1);
       (FO ? fora3 : planos)(M, 1, espT.w, espT.h, ce);
       cartas(M, 1, espT.w, espT.h, ordem);
@@ -2375,7 +2394,7 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+smz.x*k)/smz.y)*2.-k,0.,k):vec
     anda(dt) {
       if (!on) return;
       // montado, quem anda é a moto: o direcional só vale para os lados
-      if (P.r) return void (P.z3 = 0);
+      if (P.r || P.sit) return void (P.z3 = 0);
       const vaiZ = (P.ato && P.ato.z3) || 0;
       if (vaiZ) {
         P.z3 = (P.z3 || 0) + (vaiZ - (P.z3 || 0)) * Math.min(1, dt * 5);
@@ -2385,7 +2404,7 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+smz.x*k)/smz.y)*2.-k,0.,k):vec
         z0 = P.z3 || 0;
       if (dy && !P.alvo) P.z3 = cl(z0 + dy * dt * 1.7, -0.2, 1.7);
       else if (P.ato || MENU || P.alvo || mode != 'walk')
-        P.z3 = Math.abs(z0) < 0.02 ? 0 : z0 - Math.sign(z0) * Math.min(Math.abs(z0), dt * 2.2);
+        P.z3 = Math.abs(z0) < 0.02 ? 0 : z0 - Math.sign(z0) * Math.min(Math.abs(z0), dt * 3.6);
       const d = Math.abs(P.z3 - z0);
       if (d > 0.001 && !P.mv) {
         P.mv = true;
@@ -2420,6 +2439,11 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+smz.x*k)/smz.y)*2.-k,0.,k):vec
         e / (KZ * UN),
       ];
     },
+    // tem algum objeto do cenário na frente deste trecho, mais perto da câmera que z?
+    tapado: (a, b, z) =>
+      ordemU.some(
+        (q) => !q.eh && q.pe && q.zf - (q.d || 0) / 2 > z + 0.05 && q.bb[0] < b && q.bb[2] > a && q.bb[1] < FL - 40,
+      ),
     // quanto de rua cabe na tela a essa distância, para cada lado do centro
     meia: (z) => (K.F ? ((K.W / 2 / K.F) * (K.zc - z) + 0.4) * UN : vw),
     // a altura do teto, nas medidas do desenho
@@ -2611,6 +2635,9 @@ gl_Position=pl<.5?vec4(((g.x-cx3*k)/12.)*2.,((g.y+smz.x*k)/smz.y)*2.-k,0.,k):vec
     },
     // entrega a próxima imagem da cena a quem pediu (o fundo desfocado das conversas)
     foto: (f) => (FT = f),
+    // quem está em cena: nome, x, altura do chão, tamanho, distância e se está sentado
+    gentes: () =>
+      ordemU.filter((q) => q.tp == 'gente').map((q) => [q.k, q.x, q.y - FL, q.s, +q.z.toFixed(2), q.o.sit ? 1 : 0]),
     estado: () => ({
       on,
       falhou,

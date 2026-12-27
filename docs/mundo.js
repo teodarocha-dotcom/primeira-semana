@@ -1155,6 +1155,7 @@ function pipCasa() {
 // no cenário em 3D a guia é traçada por cima, da mão dele até a coleira, cada ponta na sua distância
 function guiaPip() {
   if (!S.pas || P.sit || P.ato || PIP.car || Math.abs(S.x - PIP.x) > 90) return;
+  if (M3.tapado(Math.min(S.x, PIP.x) + 6, Math.max(S.x, PIP.x) - 6, 1.9)) return;
   const m = P.mg || [15, -50],
     [a, b] = M3.tela(S.x + (m[0] + 1.6) * P.f, FL + m[1] + 1, 1.95 + (P.z3 || 0)),
     [x, y] = M3.tela(PIP.gx, FL - PIP.guia, 1.86);
@@ -1956,20 +1957,22 @@ function coreto(x, n, fase) {
     al = mix('#e7dcc6', '#2f5560', n * 0.8),
     te = mix('#c8553d', '#5a3038', n * 0.8),
     vd = mix('#2f7d5b', '#143f3c', n * 0.8);
+  // pé-direito de gente: a banda toca em pé, com a cabeça livre debaixo do beiral
+  const alto = 40;
   if (!fase) {
     O(c, x, FL + 2, 80, '#0000001c', 5);
     // telhado, lanternim e pináculo
-    Pt(c, te, ['M', x - 80, FL - 108, 'L', x - 22, FL - 146, 'L', x + 22, FL - 146, 'L', x + 80, FL - 108, 'Z']);
-    Pt(c, '#00000016', ['M', x, FL - 146, 'L', x + 22, FL - 146, 'L', x + 80, FL - 108, 'L', x, FL - 108, 'Z']);
-    R(c, x - 14, FL - 158, 28, 13, 2, br);
-    Pt(c, te, ['M', x - 19, FL - 157, 'L', x, FL - 174, 'L', x + 19, FL - 157, 'Z']);
-    Ln(c, 2, mix('#2b2320', '#0d2229', n), x, FL - 174, x, FL - 184);
-    O(c, x, FL - 186, 2.6, '#f6b93b');
+    Pt(c, te, ['M', x - 80, FL - 148, 'L', x - 22, FL - 186, 'L', x + 22, FL - 186, 'L', x + 80, FL - 148, 'Z']);
+    Pt(c, '#00000016', ['M', x, FL - 186, 'L', x + 22, FL - 186, 'L', x + 80, FL - 148, 'L', x, FL - 148, 'Z']);
+    R(c, x - 14, FL - 198, 28, 13, 2, br);
+    Pt(c, te, ['M', x - 19, FL - 197, 'L', x, FL - 214, 'L', x + 19, FL - 197, 'Z']);
+    Ln(c, 2, mix('#2b2320', '#0d2229', n), x, FL - 214, x, FL - 224);
+    O(c, x, FL - 226, 2.6, '#f6b93b');
     // lambrequim sob o beiral
-    for (let i = 0; i < 16; i++) O(c, x - 75 + i * 10, FL - 106, 5, br, 4.4);
-    R(c, x - 80, FL - 110, 160, 4, 1, br);
+    for (let i = 0; i < 16; i++) O(c, x - 75 + i * 10, FL - 146, 5, br, 4.4);
+    R(c, x - 80, FL - 150, 160, 4, 1, br);
     // colunas do fundo e o teto por dentro
-    for (const k of [-44, 44]) R(c, x + k - 2, FL - 106, 4, 72, 0, mix('#d9d2c2', '#35606a', n * 0.8));
+    for (const k of [-44, 44]) R(c, x + k - 2, FL - 106 - alto, 4, 72 + alto, 0, mix('#d9d2c2', '#35606a', n * 0.8));
     // base
     R(c, x - 66, FL - 32, 132, 28, 3, al);
     R(c, x - 70, FL - 36, 140, 6, 2, br);
@@ -1978,9 +1981,9 @@ function coreto(x, n, fase) {
   } else {
     // colunas da frente
     for (const k of [-64, -22, 22, 64]) {
-      R(c, x + k - 2.5, FL - 106, 5, 72, 1, vd);
+      R(c, x + k - 2.5, FL - 106 - alto, 5, 72 + alto, 1, vd);
       R(c, x + k - 4, FL - 40, 8, 5, 1, vd);
-      R(c, x + k - 4, FL - 106, 8, 4, 1, vd);
+      R(c, x + k - 4, FL - 106 - alto, 8, 4, 1, vd);
     }
     // gradil, com a abertura da escada no meio
     for (const [a, b] of [
@@ -3663,15 +3666,16 @@ function pracaOdilon(n, L, V) {
   if (vis(850, 110)) {
     coreto(850, n, 0);
     if (bandaOn() || S.done.fst) {
-      const bt = Math.abs(Math.sin(T * 3.3)) * 1.6;
+      const bt = Math.abs(Math.sin(T * 3.3)) * 1.6,
+        piso = c.eh3 ? 26 : 34;
       if (S.fe.pand) {
-        person(c, 'rafael', 884, FL - 34 - bt, 0.9, { f: -1, arm: 1, mood: 1 });
+        person(c, 'rafael', 884, FL - piso - bt, 0.9, { f: -1, arm: 1, mood: 1 });
         O(c, 868, FL - 92 + Math.sin(T * 13) * 2, 8, '#d99a4a');
         O(c, 868, FL - 92 + Math.sin(T * 13) * 2, 5.6, '#fff6e6');
       }
       ['bandaM', 'bandaM2', 'bandaM3'].forEach((k, i) => {
         const px = 810 + i * 40,
-          py = FL - 34 - (i == 1 ? bt : 0);
+          py = FL - piso - (i == 1 ? bt : 0);
         person(c, k, px, py, 0.9, { f: i == 2 ? -1 : 1, arm: 1, mood: 1 });
         if (i == 0) {
           O(c, px + 5, py - 64, 12, '#d9a93a');
@@ -4660,7 +4664,9 @@ const SC = {
                 // a esteira na água
                 for (let i = 1; i < 4; i++)
                   Ln(c, 1.4, '#ffffff66', -22 - i * 9, FL - 23 + Math.sin(T * 6 + i) * 0.8, -28 - i * 9, FL - 23);
-                person(c, 'teo', -5, FL - 28, 0.44, { sit: 1, f: 1, mood: 1, air: 1 });
+                // faz parte do cisne: sem isso o motor o põe em pé na calçada, em miniatura
+                const ele = () => person(c, 'teo', -5, FL - 28, 0.44, { sit: 1, f: 1, mood: 1, air: 1 });
+                c.eh3 ? M3.cru(ele) : ele();
               }
               R(c, -20, FL - 34, 42, 12, [2, 2, 9, 9], '#f6b93b');
               Ln(c, 5, '#fff', 16, FL - 34, 18, FL - 54, 22, FL - 56);
@@ -7621,7 +7627,7 @@ botecoFachada = guardada(botecoFachada, 0, (n) => [1852, FL - 200, 186, 214], ab
 portalPousada = guardada(portalPousada, 1, (x, n) => [x - 70, FL - 178, 140, 184], aberto(420, 1260));
 queensFachada = guardada(queensFachada, 1, (x, n) => [x - 135, FL - 244, 270, 258]);
 predioMural = guardada(predioMural, 0, (n, y0) => [972, y0 - 194, 256, 208]);
-coreto = guardada(coreto, 1, (x, n) => [x - 86, FL - 192, 172, 204]);
+coreto = guardada(coreto, 1, (x, n) => [x - 86, FL - 232, 172, 244]);
 {
   // no visual novo a esquina é chão, faixa e placa, cada um na sua distância: nada de guardar tudo numa peça só
   const crua = esquinaRua,

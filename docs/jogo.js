@@ -315,10 +315,10 @@ function abre(html, mid) {
   keys = {};
   $('box').className = '';
   // nos cartões de resultado, vínculo, ânimo e energia viram etiquetas coloridas
-  $('box').innerHTML = html.replace(
-    /<b>(Vínculo|Ânimo|Energia)([^<+]*)\+(\d+)<\/b>\.?/g,
-    (m, k, r, n) =>
-      `<b class="ch ${k == 'Vínculo' ? 'vi' : k == 'Ânimo' ? 'an' : 'en'}">+${n} ${k.toLowerCase()}${r.trimEnd()}</b>`,
+  $('box').innerHTML = html.replace(/<b>(Vínculo|Ânimo|Energia)([^<+]*)\+(\d+)<\/b>\.?/g, (m, k, r, n) =>
+    +n
+      ? `<b class="ch ${k == 'Vínculo' ? 'vi' : k == 'Ânimo' ? 'an' : 'en'}">+${n} ${k.toLowerCase()}${r.trimEnd()}</b>`
+      : '',
   );
   $('ov').hidden = false;
   $('ov').className = mid ? 'mid' : '';
@@ -901,7 +901,11 @@ const atoEnv = () => {
 };
 function atoTick(dt) {
   const a = P.ato;
-  if (!a) return;
+  if (!a) {
+    // sem gesto não há carinho: a Pipoca nunca fica presa na pose
+    if (PIP.car && T - PIP.car.t0 > 0.3) PIP.car = null;
+    return;
+  }
   if (mode != 'walk' || P.r) {
     P.ato = null;
     a.cancela?.();
@@ -1476,7 +1480,7 @@ function culturaFotos_() {
   toast(
     [
       'A locomotiva da Minas & Rio, em 1884. O trem chegou, e a vila virou cidade no mesmo ano.',
-      'A ponte do Rio Verde em preto e branco, com meninos pescando onde hoje você para para olhar o rio.',
+      'A ponte do Rio Verde em preto e branco, com meninos pescando onde hoje você se encosta para olhar o rio.',
       'A Matriz numa foto amarelada. Alguém anotou a data a lápis, e o lápis sumiu.',
     ][(S.done.cft = (S.done.cft || 0) + 1) % 3],
     4400,
@@ -2875,7 +2879,9 @@ async function sinuca() {
     if (!parado() || tac <= 0) return;
     tecla = 0;
     puxa = 1;
-    m.setPointerCapture?.(e.pointerId);
+    try {
+      m.setPointerCapture(e.pointerId);
+    } catch {}
     mira(e);
   };
   m.onpointermove = (e) => puxa && mira(e);
@@ -5370,7 +5376,7 @@ async function wake(got, end, out) {
   snd(660, 0.1);
   setTimeout(() => snd(660, 0.1), 180);
   await say(
-    `<div class="sol"><i></i></div><h2>${DAYS[wd()]}, ${hm(S.t)}</h2><p>${out ? esc(S.nm) + ' apagou de cansaço, sem nem sonhar.' : end ? `Sonhou até o fim e juntou ${got} luzes.` : `Acordou no susto, com ${got} luzes no bolso.`} Energia +${Math.round(S.en) - e0}.${ex}</p>${resumo}<p class="msg">${MSG[S.day] ?? MSGL[wd()]}</p><p class="hj">${hojeTem()}</p>`,
+    `<div class="sol"><i></i></div><h2>${DAYS[wd()]}, ${hm(S.t)}</h2><p>${out ? esc(S.nm) + ' apagou de cansaço, sem nem sonhar.' : end ? `Sonhou até o fim e juntou ${got} luzes.` : `Acordou no susto, com ${got} luzes no bolso.`}${Math.round(S.en) > e0 ? ` Energia +${Math.round(S.en) - e0}.` : ''}${ex}</p>${resumo}<p class="msg">${MSG[S.day] ?? MSGL[wd()]}</p><p class="hj">${hojeTem()}</p>`,
     0,
     1,
     'Levantar',
@@ -5902,7 +5908,12 @@ function quadro(ts) {
     else {
       for (const s of sc.spots) {
         if (s.if && !s.if()) continue;
-        const a = Math.abs(s.x - S.x);
+        let a = Math.abs(s.x - S.x);
+        // do outro lado da pessoa também dá para falar com ela
+        if (a >= 34 && a < 90) {
+          const p = pessoaDoPonto(s);
+          if (p) a = Math.min(a, Math.abs(val(p.x) - S.x) + 6);
+        }
         if (a < bd) {
           bd = a;
           near = s;
